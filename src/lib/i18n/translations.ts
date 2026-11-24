@@ -1,0 +1,372 @@
+export type Language = "en" | "si" | "ta";
+
+export interface Translations {
+  appName: string;
+  tagline: string;
+  nav: {
+    home: string;
+    features: string;
+    cropIntelligence: string;
+    diseaseDetection: string;
+    forecasting: string;
+    markets: string;
+    login: string;
+    getStarted: string;
+    dashboard: string;
+    logout: string;
+  };
+  hero: {
+    badge: string;
+    headline: string;
+    description: string;
+    ctaPrimary: string;
+    ctaSecondary: string;
+    metric1Val: string;
+    metric1Label: string;
+    metric2Val: string;
+    metric2Label: string;
+    metric3Val: string;
+    metric3Label: string;
+  };
+  roles: {
+    farmer: string;
+    government: string;
+    buyer: string;
+    admin: string;
+    farmerDesc: string;
+    governmentDesc: string;
+    buyerDesc: string;
+    adminDesc: string;
+  };
+  cropRec: {
+    title: string;
+    subtitle: string;
+    selectDistrict: string;
+    selectSeason: string;
+    landSize: string;
+    soilType: string;
+    waterSource: string;
+    evaluateBtn: string;
+    resultsTitle: string;
+    suitabilityScore: string;
+    expectedHarvest: string;
+    expectedPrice: string;
+    oversupplyWarning: string;
+    alternativeTitle: string;
+    highlySuitable: string;
+    suitable: string;
+    conditional: string;
+    notRecommended: string;
+  };
+  disease: {
+    title: string;
+    subtitle: string;
+    selectCrop: string;
+    uploadPhoto: string;
+    dragDrop: string;
+    analyzeBtn: string;
+    analyzing: string;
+    diagnosisResult: string;
+    symptoms: string[];
+    prevention: string;
+    treatments: string;
+    officerAdvice: string;
+  };
+  markets: {
+    title: string;
+    subtitle: string;
+    wholesalePrice: string;
+    farmgatePrice: string;
+    retailPrice: string;
+    dailyChange: string;
+    transportCalculator: string;
+    originDistrict: string;
+    destinationMarket: string;
+    calculateBtn: string;
+  };
+  footer: {
+    ministryNotice: string;
+    quickLinks: string;
+    legalNotice: string;
+    allRightsReserved: string;
+  };
+}
+
+export const TRANSLATIONS: Record<Language, Translations> = {
+  en: {
+    appName: "AgriSmart Sri Lanka",
+    tagline: "AI-Powered National Agricultural Intelligence Platform",
+    nav: {
+      home: "Home",
+      features: "Features",
+      cropIntelligence: "Crop Intelligence",
+      diseaseDetection: "Disease AI",
+      forecasting: "National Demand",
+      markets: "Market Prices",
+      login: "Sign In",
+      getStarted: "Get Started",
+      dashboard: "Access Dashboard",
+      logout: "Sign Out",
+    },
+    hero: {
+      badge: "Sri Lanka Department of Agriculture & AI Sentinel Initiative",
+      headline: "Empowering Sri Lankan Agriculture with Artificial Intelligence",
+      description:
+        "Connecting farmers, markets and government through intelligent agricultural planning, climate insights and AI-powered recommendations.",
+      ctaPrimary: "Get Started",
+      ctaSecondary: "Explore Platform",
+      metric1Val: "25 Districts",
+      metric1Label: "Complete Agro-Ecological Mapping",
+      metric2Val: "94.2%",
+      metric2Label: "Cultivation Forecasting Accuracy",
+      metric3Val: "40% Less",
+      metric3Label: "Post-Harvest Waste Reduction",
+    },
+    roles: {
+      farmer: "Farmer",
+      government: "Government Officer",
+      buyer: "Agricultural Buyer",
+      admin: "Administrator",
+      farmerDesc: "Optimize what to plant, detect crop diseases, and connect with direct commercial buyers.",
+      governmentDesc: "Monitor national crop harvests, prevent gluts & shortages, and broadcast climate alerts.",
+      buyerDesc: "Source direct from verified farms, track upcoming harvest dates, and submit purchase bids.",
+      adminDesc: "Govern national crop datasets, agro-ecological boundaries, and user authorizations.",
+    },
+    cropRec: {
+      title: "Location-Based Crop Recommendation Engine",
+      subtitle: "Multi-factor agronomic analysis based on agro-ecological zones, soils, elevation, and national demand",
+      selectDistrict: "Select District",
+      selectSeason: "Cultivation Season",
+      landSize: "Land Size (Acres)",
+      soilType: "Soil Profile",
+      waterSource: "Water Availability",
+      evaluateBtn: "Analyze Suitability",
+      resultsTitle: "Agronomic Evaluation Results",
+      suitabilityScore: "Suitability Score",
+      expectedHarvest: "Estimated Harvest",
+      expectedPrice: "Expected Farm-Gate Price",
+      oversupplyWarning: "National Oversupply Alert",
+      alternativeTitle: "Recommended High-Profit Alternatives",
+      highlySuitable: "Highly Suitable",
+      suitable: "Suitable",
+      conditional: "Conditionally Suitable",
+      notRecommended: "Not Recommended",
+    },
+    disease: {
+      title: "AI Crop Disease Detection",
+      subtitle: "Instant diagnosis powered by Google Gemini Vision and DOA plant pathology archives",
+      selectCrop: "Select Crop",
+      uploadPhoto: "Upload or Capture Leaf Photograph",
+      dragDrop: "Click to upload leaf photo or drop image here",
+      analyzeBtn: "Run AI Disease Diagnosis",
+      analyzing: "Analyzing leaf pathology with Google Gemini Vision...",
+      diagnosisResult: "Diagnosis Report",
+      symptoms: ["Symptoms Observed"],
+      prevention: "Prevention Methods",
+      treatments: "DOA Verified Treatment Protocol",
+      officerAdvice: "Agrarian Instructor Advisory",
+    },
+    markets: {
+      title: "Agricultural Market Price Intelligence",
+      subtitle: "Live prices from Dambulla, Pettah, Keppetipola, Kandy, and Thambuththegama Economic Centres",
+      wholesalePrice: "Wholesale (Rs/kg)",
+      farmgatePrice: "Farm-gate (Rs/kg)",
+      retailPrice: "Retail (Rs/kg)",
+      dailyChange: "Daily Change",
+      transportCalculator: "Transport Cost Estimator",
+      originDistrict: "Farm Origin District",
+      destinationMarket: "Destination Economic Centre",
+      calculateBtn: "Calculate Logistics Cost",
+    },
+    footer: {
+      ministryNotice: "Empowering Sri Lanka's agrarian economy through digital transformation and food security.",
+      quickLinks: "Platform Portals",
+      legalNotice: "Agricultural recommendations are compiled in accordance with DOA Sri Lanka crop guidelines.",
+      allRightsReserved: "AgriSmart Sri Lanka. All Rights Reserved.",
+    },
+  },
+  si: {
+    appName: "ඇග්‍රිස්මාර්ට් ශ්‍රී ලංකා",
+    tagline: "කෘතිම බුද්ධියෙන් බලගැන්වුණු ජාතික කෘෂිකාර්මික තොරතුරු පද්ධතිය",
+    nav: {
+      home: "මුල් පිටුව",
+      features: "සේවාවන්",
+      cropIntelligence: "බෝග නිර්දේශ",
+      diseaseDetection: "රෝග හඳුනාගැනීම",
+      forecasting: "ජාතික ඉල්ලුම",
+      markets: "වෙළෙඳපොළ මිල",
+      login: "ඇතුල් වන්න",
+      getStarted: "ආරම්භ කරන්න",
+      dashboard: "පාලක පුවරුව",
+      logout: "ඉවත් වන්න",
+    },
+    hero: {
+      badge: "ශ්‍රී ලංකා කෘෂිකර්ම දෙපාර්තමේන්තුවේ AI මඟපෙන්වීම්",
+      headline: "කෘතිම බුද්ධියෙන් ශ්‍රී ලාංකේය ගොවිබිම් සවිබල ගන්වමු",
+      description:
+        "බුද්ධිමත් කෘෂිකාර්මික සැලසුම්කරණය, දේශගුණික තොරතුරු සහ AI නිර්දේශ හරහා ගොවීන්, වෙළඳපොළ සහ රජය එකිනෙක සම්බන්ධ කිරීම.",
+      ctaPrimary: "දැන්ම ආරම්භ කරන්න",
+      ctaSecondary: "විස්තර සොයාබලන්න",
+      metric1Val: "දිස්ත්‍රික්ක 25ම",
+      metric1Label: "පූර්ණ කෘෂි-පාරිසරික කලාප සිතියම්ගත කිරීම",
+      metric2Val: "94.2%",
+      metric2Label: "වගා ඉල්ලුම් පුරෝකථන නිරවද්‍යතාව",
+      metric3Val: "40% ක අඩුවක්",
+      metric3Label: "අස්වනු නාස්තිය අවම කිරීම",
+    },
+    roles: {
+      farmer: "ගොවි මහතා",
+      government: "කෘෂිකර්ම නිලධාරී",
+      buyer: "තොග ගැනුම්කරු",
+      admin: "පද්ධති පරිපාලක",
+      farmerDesc: "වගා කළ යුතු බෝග, රෝග හඳුනා ගැනීම සහ ඍජු ගැනුම්කරුවන් සම්බන්ධ කර ගැනීම.",
+      governmentDesc: "ජාතික අස්වැන්න අධීක්ෂණය, අතිරික්ත හා හිඟයන් පාලනය සහ අනතුරු ඇඟවීම්.",
+      buyerDesc: "සහතික කළ ගොවිපලවලින් ඍජුව මිලදී ගැනීම සහ අස්වනු කල්තියා වෙන්කරවා ගැනීම.",
+      adminDesc: "ජාතික බෝග දත්ත, පාරිසරික කලාප සහ පද්ධති පරිශීලක කළමනාකරණය.",
+    },
+    cropRec: {
+      title: "ස්ථානගත බෝග නිර්දේශ කිරීමේ බුද්ධි පද්ධතිය",
+      subtitle: "කෘෂි පාරිසරික කලාප, පස, උන්නතාංශය සහ ජාතික ඉල්ලුම පදනම් කරගත් බහුවිධ විශ්ලේෂණය",
+      selectDistrict: "දිස්ත්‍රික්කය තෝරන්න",
+      selectSeason: "වගා කන්නය",
+      landSize: "ඉඩමේ ප්‍රමාණය (අක්කර)",
+      soilType: "පස් වර්ගය",
+      waterSource: "ජල මූලාශ්‍රය",
+      evaluateBtn: "සුදුසුකම විශ්ලේෂණය කරන්න",
+      resultsTitle: "බෝග ඇගයීම් ප්‍රතිඵල",
+      suitabilityScore: "සුදුසුතා ලකුණු",
+      expectedHarvest: "ඇස්තමේන්තුගත අස්වැන්න",
+      expectedPrice: "අපේක්ෂිත ගොවිපළ මිල",
+      oversupplyWarning: "ජාතික අතිරික්ත අවදානම",
+      alternativeTitle: "විකල්ප ලාභදායී බෝග",
+      highlySuitable: "ඉතා සුදුසුයි",
+      suitable: "සුදුසුයි",
+      conditional: "කොන්දේසි සහිතව සුදුසුයි",
+      notRecommended: "නිර්දේශ නොකරයි",
+    },
+    disease: {
+      title: "AI ශාක රෝග හඳුනාගැනීම",
+      subtitle: "Google Gemini Vision සහ කෘෂිකර්ම දෙපාර්තමේන්තු පර්යේෂණාගාර දත්ත මගින් ක්ෂණික රෝග විනිශ්චය",
+      selectCrop: "බෝගය තෝරන්න",
+      uploadPhoto: "කොළයේ ඡායාරූපයක් එක් කරන්න",
+      dragDrop: "ඡායාරූපය මෙතැනට ඇද දමන්න හෝ ක්ලික් කරන්න",
+      analyzeBtn: "රෝගය පරීක්ෂා කරන්න",
+      analyzing: "Google Gemini හරහා කොළයේ රෝග ලක්ෂණ පරීක්ෂා කෙරේ...",
+      diagnosisResult: "රෝග විනිශ්චය වාර්තාව",
+      symptoms: ["නිරීක්ෂිත රෝග ලක්ෂණ"],
+      prevention: "වැළැක්වීමේ පියවර",
+      treatments: "කෘෂිකර්ම දෙපාර්තමේන්තුව අනුමත ප්‍රතිකාර",
+      officerAdvice: "කෘෂිකාර්මික උපදේශක සහාය",
+    },
+    markets: {
+      title: "කෘෂි වෙළඳපොළ මිල තොරතුරු",
+      subtitle: "දඹුල්ල, පිටකොටුව, කැප්පෙටිපොළ, මහනුවර සහ තඹුත්තේගම ආර්ථික මධ්‍යස්ථානවල සජීවී මිල ගණන්",
+      wholesalePrice: "තොග මිල (රු/කිලෝ)",
+      farmgatePrice: "ගොවිපළ මිල (රු/කිලෝ)",
+      retailPrice: "සිල්ලර මිල (රු/කිලෝ)",
+      dailyChange: "දෛනික වෙනස",
+      transportCalculator: "ප්‍රවාහන වියදම් ගණකය",
+      originDistrict: "ගොවිපළ පිහිටි දිස්ත්‍රික්කය",
+      destinationMarket: "ලඟා විය යුතු ආර්ථික මධ්‍යස්ථානය",
+      calculateBtn: "ප්‍රවාහන වියදම ගණනය කරන්න",
+    },
+    footer: {
+      ministryNotice: "ඩිජිටල් පරිවර්තනය සහ ආහාර සුරක්ෂිතතාවය තුළින් ශ්‍රී ලාංකේය ගොවි ආර්ථිකය සවිබල ගැන්වීම.",
+      quickLinks: "ක්ෂණික සබැඳි",
+      legalNotice: "සියලු කෘෂිකාර්මික නිර්දේශ ශ්‍රී ලංකා කෘෂිකර්ම දෙපාර්තමේන්තුවේ ප්‍රමිතීන්ට අනුකූල වේ.",
+      allRightsReserved: "ඇග්‍රිස්මාර්ට් ශ්‍රී ලංකා. සියලු හිමිකම් ඇවිරිණි.",
+    },
+  },
+  ta: {
+    appName: "அக்ரிஸ்மார்ட் இலங்கை",
+    tagline: "செயற்கை நுண்ணறிவு தேசிய விவசாய நுண்ணறிவு தளம்",
+    nav: {
+      home: "முகப்பு",
+      features: "அம்சங்கள்",
+      cropIntelligence: "பயிர் வழிகாட்டல்",
+      diseaseDetection: "நோய் கண்டறிதல்",
+      forecasting: "தேசிய தேவை",
+      markets: "சந்தை விலைகள்",
+      login: "உள்நுழைக",
+      getStarted: "தொடங்குக",
+      dashboard: "டாஷ்போர்டு",
+      logout: "வெளியேறு",
+    },
+    hero: {
+      badge: "இலங்கை விவசாயத் திணைக்களத்தின் வழிகாட்டல்",
+      headline: "செயற்கை நுண்ணறிவால் இலங்கை விவசாயத்தை வலுப்படுத்துவோம்",
+      description:
+        "புத்திசாலித்தனமான விவசாய திட்டமிடல், காலநிலை வழிகாட்டல் மற்றும் AI பரிந்துரைகள் மூலம் விவசாயிகள், சந்தை மற்றும் அரசை இணைக்கிறது.",
+      ctaPrimary: "தொடங்குங்கள்",
+      ctaSecondary: "ஆராயுங்கள்",
+      metric1Val: "25 மாவட்டங்கள்",
+      metric1Label: "முழுமையான விவசாய-சூழலியல் வரைபடம்",
+      metric2Val: "94.2%",
+      metric2Label: "பயிர் தேவை முன்னறிவிப்பு துல்லியம்",
+      metric3Val: "40% குறைவு",
+      metric3Label: "அறுவடைக்கு பிந்தைய கழிவு குறைப்பு",
+    },
+    roles: {
+      farmer: "விவசாயி",
+      government: "விவசாய அதிகாரி",
+      buyer: "மொத்த வாங்குபவர்",
+      admin: "நிர்வாகி",
+      farmerDesc: "என்ன பயிரிடுவது என்பதை அறிந்து கொள்ளுங்கள், பயிர் நோய்களைக் கண்டறியுங்கள் மற்றும் வாங்குபவர்களுடன் இணையுங்கள்.",
+      governmentDesc: "தேசிய அறுவடையைக் கண்காணிக்கவும், தட்டுப்பாடுகளைத் தடுக்கவும் மற்றும் காலநிலை எச்சரிக்கைகளை விடுக்கவும்.",
+      buyerDesc: "சரிபார்க்கப்பட்ட பண்ணைகளில் இருந்து நேரடியாக வாங்கவும், அறுவடை தேதிகளைக் கண்காணிக்கவும்.",
+      adminDesc: "தேசிய பயிர் தரவுகள், சுற்றுச்சூழல் மண்டலங்கள் மற்றும் பயனர் அனுமதிகளை நிர்வகிக்கவும்.",
+    },
+    cropRec: {
+      title: "இட அடிப்படையிலான பயிர் பரிந்துரை முறை",
+      subtitle: "சுற்றுச்சூழல் மண்டலம், மண் மற்றும் தேசிய தேவையை அடிப்படையாகக் கொண்ட பரிந்துரைகள்",
+      selectDistrict: "மாவட்டத்தைத் தேர்ந்தெடுக்கவும்",
+      selectSeason: "பருவகாலம்",
+      landSize: "நில அளவு (ஏக்கர்)",
+      soilType: "மண் வகை",
+      waterSource: "நீர் ஆதாரம்",
+      evaluateBtn: "பொருத்தத்தை ஆராயுங்கள்",
+      resultsTitle: "பயிர் மதிப்பீட்டு முடிவுகள்",
+      suitabilityScore: "பொருத்த மதிப்பெண்",
+      expectedHarvest: "எதிர்பார்க்கப்படும் அறுவடை",
+      expectedPrice: "பண்ணை விலை",
+      oversupplyWarning: "தேசிய மிகை உற்பத்தி எச்சரிக்கை",
+      alternativeTitle: "மாற்று இலாபகரமான பயிர்கள்",
+      highlySuitable: "மிகவும் பொருத்தமானது",
+      suitable: "பொருத்தமானது",
+      conditional: "நிபந்தனையுடன் பொருத்தமானது",
+      notRecommended: "பரிந்துரைக்கப்படவில்லை",
+    },
+    disease: {
+      title: "AI பயிர் நோய் கண்டறிதல்",
+      subtitle: "Google Gemini Vision மற்றும் விவசாயத் திணைக்கள தரவுத்தளத்தின் மூலமான உடனடி நோய் பகுப்பாய்வு",
+      selectCrop: "பயிரைத் தேர்ந்தெடுக்கவும்",
+      uploadPhoto: "இலை புகைப்படத்தைப் பதிவேற்றவும்",
+      dragDrop: "புகைப்படத்தை இழுத்து விடவும் அல்லது கிளிக் செய்யவும்",
+      analyzeBtn: "நோயைக் கண்டறியவும்",
+      analyzing: "Google Gemini மூலம் இலை ஆய்வு செய்யப்படுகிறது...",
+      diagnosisResult: "நோய் கண்டறிதல் அறிக்கை",
+      symptoms: ["கண்டறியப்பட்ட அறிகுறிகள்"],
+      prevention: "தடுப்பு முறைகள்",
+      treatments: "அங்கீகரிக்கப்பட்ட சிகிச்சை முறை",
+      officerAdvice: "விவசாய பயிற்றுவிப்பாளர் ஆலோசனை",
+    },
+    markets: {
+      title: "விவசாய சந்தை விலை நிலவரம்",
+      subtitle: "தம்புள்ளை, புறக்கோட்டை, கெப்பட்டிபொல மற்றும் தம்புத்தேகம நேரடி சந்தை விலைகள்",
+      wholesalePrice: "மொத்த விலை (ரூ/கிலோ)",
+      farmgatePrice: "பண்ணை விலை (ரூ/கிலோ)",
+      retailPrice: "சில்லறை விலை (ரூ/கிலோ)",
+      dailyChange: "தினசரி மாற்றம்",
+      transportCalculator: "போக்குவரத்து செலவு கணிப்பான்",
+      originDistrict: "பண்ணை அமைந்துள்ள மாவட்டம்",
+      destinationMarket: "பொருளாதார மையம்",
+      calculateBtn: "செலவைக் கணக்கிடுங்கள்",
+    },
+    footer: {
+      ministryNotice: "டிஜிட்டல் மாற்றம் மூலம் இலங்கை விவசாயப் பொருளாதாரத்தை மேம்படுத்துதல்.",
+      quickLinks: "இணைப்புகள்",
+      legalNotice: "விவசாயப் பரிந்துரைகள் இலங்கை விவசாயத் திணைக்களத்தின் வழிகாட்டலின்படி வழங்கப்படுகின்றன.",
+      allRightsReserved: "அக்ரிஸ்மார்ட் இலங்கை. அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை.",
+    },
+  },
+};
