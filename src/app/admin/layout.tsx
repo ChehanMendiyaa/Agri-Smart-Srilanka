@@ -17,7 +17,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       portalName="Administrator"
       badgeText="Admin"
       userName={DEMO_USERS.admin.name}
-      userMeta={DEMO_USERS.admin.organization}
+      userMeta={DEMO_USERS.admin.organization || "AgriSmart Administration"}
       homeHref="/admin"
       accent="violet"
       navItems={NAV_ITEMS}

@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { DEMO_FARMS } from "@/lib/data/demoFarms";
-import { Calendar, Plus, Sprout, CheckCircle2, Clock, AlertTriangle } from "lucide-react";
+import { Plus, CheckCircle2, X } from "lucide-react";
 import { formatKg } from "@/lib/utils";
 
 export default function CultivationsPage() {
@@ -29,159 +29,143 @@ export default function CultivationsPage() {
   };
 
   return (
-    <div className="space-y-8 max-w-5xl mx-auto">
-      {/* Top Banner */}
-      <div className="bg-gradient-to-r from-emerald-900 to-emerald-800 text-white rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-6">
+      <div className="card border-l-4 border-l-emerald-600 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-800/80 border border-emerald-700 text-xs font-bold text-lime-300 mb-2">
-            <Calendar className="w-3.5 h-3.5" />
-            <span>Maha 2026/27 Active Planting Records</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            My Cultivations & Field Plots
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+            My Cultivations
           </h1>
-          <p className="text-emerald-100 text-xs sm:text-sm mt-1 max-w-xl">
-            Register plot seed varieties, track growth phenology, and synchronize with national supply registers.
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            Track active field plots, growth stages, and expected harvest yields.
           </p>
         </div>
 
         <button
+          type="button"
           onClick={() => setShowAddModal(true)}
-          className="px-5 py-3 rounded-2xl bg-lime-400 hover:bg-lime-500 text-emerald-950 font-bold text-xs flex items-center gap-2 shadow-md transition-all shrink-0"
+          className="btn-primary shrink-0"
         >
           <Plus className="w-4 h-4" />
-          <span>Register New Cultivation Plot</span>
+          <span>Add Plot</span>
         </button>
       </div>
 
-      {/* Cultivations List */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {crops.map((crop, idx) => (
-          <div
-            key={idx}
-            className="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs flex flex-col justify-between space-y-4"
-          >
-            <div>
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <span className="font-extrabold text-slate-900 text-sm">{crop.cropName}</span>
-                <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
-                  {crop.status}
-                </span>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+        {crops.map((crop, idx) => {
+          const pct =
+            crop.status === "Harvesting"
+              ? "95%"
+              : crop.status === "Maturity"
+              ? "75%"
+              : crop.status === "Flowering"
+              ? "50%"
+              : "25%";
+
+          return (
+            <div key={idx} className="card flex flex-col justify-between space-y-4">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                  <span className="font-semibold text-sm text-slate-900">{crop.cropName}</span>
+                  <span className="badge bg-emerald-50 text-emerald-700">{crop.status}</span>
+                </div>
+
+                <div className="space-y-2 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Area</span>
+                    <span className="font-medium text-slate-900">{crop.acres} Acres</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Planted</span>
+                    <span className="font-medium text-slate-900">{crop.plantedDate}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Expected Harvest</span>
+                    <span className="font-medium text-emerald-700">{crop.expectedHarvestDate}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Est. Yield</span>
+                    <span className="font-medium text-slate-900">{formatKg(crop.expectedYieldKg)}</span>
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-slate-100 space-y-1.5">
+                  <div className="flex justify-between text-2xs text-slate-400">
+                    <span>Vegetative</span>
+                    <span>Flowering</span>
+                    <span>Harvesting</span>
+                  </div>
+                  <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                    <div className="bg-emerald-600 h-full rounded-full" style={{ width: pct }} />
+                  </div>
+                </div>
               </div>
 
-              <div className="mt-4 space-y-2 text-xs">
-                <div className="flex justify-between text-slate-500">
-                  <span>Cultivated Area:</span>
-                  <span className="font-bold text-slate-800">{crop.acres} Acres</span>
-                </div>
-                <div className="flex justify-between text-slate-500">
-                  <span>Planted Date:</span>
-                  <span className="font-semibold text-slate-700">{crop.plantedDate}</span>
-                </div>
-                <div className="flex justify-between text-slate-500">
-                  <span>Expected Harvest:</span>
-                  <span className="font-bold text-emerald-800">{crop.expectedHarvestDate}</span>
-                </div>
-                <div className="flex justify-between text-slate-500">
-                  <span>Est. Yield:</span>
-                  <span className="font-bold text-slate-900">{formatKg(crop.expectedYieldKg)}</span>
-                </div>
-              </div>
-
-              {/* Phenological Progress Bar */}
-              <div className="mt-4 pt-3 border-t border-slate-100 space-y-1.5">
-                <div className="flex justify-between text-[10px] text-slate-400 font-semibold">
-                  <span>Vegetative</span>
-                  <span>Flowering</span>
-                  <span>Harvesting</span>
-                </div>
-                <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                  <div
-                    className="bg-emerald-600 h-full rounded-full transition-all"
-                    style={{
-                      width:
-                        crop.status === "Harvesting"
-                          ? "95%"
-                          : crop.status === "Maturity"
-                          ? "75%"
-                          : crop.status === "Flowering"
-                          ? "50%"
-                          : "25%",
-                    }}
-                  />
-                </div>
+              <div className="text-xs text-emerald-700 font-medium flex items-center gap-1.5 pt-2">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Synced with Crop Register</span>
               </div>
             </div>
-
-            <div className="pt-2">
-              <span className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Synchronized with National Crop Register</span>
-              </span>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
-      {/* Modal to Register Cultivation */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl animate-in zoom-in-95">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl border border-slate-200 max-w-md w-full p-5 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="font-extrabold text-base text-slate-900">Add Cultivation Plot</h3>
+              <h3 className="font-semibold text-base text-slate-900">Add Cultivation Plot</h3>
               <button
+                type="button"
                 onClick={() => setShowAddModal(false)}
-                className="w-7 h-7 rounded-full bg-slate-100 text-slate-600 font-bold"
+                className="p-1 rounded-lg text-slate-500 hover:bg-slate-100"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="space-y-3 text-xs">
+            <div className="space-y-3">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Crop Variety</label>
+                <label className="label">Crop Variety</label>
                 <input
                   type="text"
                   value={newCropName}
                   onChange={(e) => setNewCropName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-emerald-500"
+                  className="input"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Area (Acres)</label>
+                <label className="label">Area (Acres)</label>
                 <input
                   type="number"
                   step="0.5"
                   value={newAcres}
                   onChange={(e) => setNewAcres(parseFloat(e.target.value) || 1)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-emerald-500"
+                  className="input"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Expected Yield (kg)</label>
+                <label className="label">Expected Yield (kg)</label>
                 <input
                   type="number"
                   value={newYield}
-                  onChange={(e) => setNewYield(parseInt(e.target.value) || 1000)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-emerald-500"
+                  onChange={(e) => setNewYield(parseInt(e.target.value, 10) || 1000)}
+                  className="input"
                 />
               </div>
             </div>
 
             <div className="pt-2 flex justify-end gap-2">
               <button
+                type="button"
                 onClick={() => setShowAddModal(false)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                className="btn-secondary"
               >
                 Cancel
               </button>
-              <button
-                onClick={handleAddCrop}
-                className="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs"
-              >
-                Add Cultivation
+              <button type="button" onClick={handleAddCrop} className="btn-primary">
+                Add Plot
               </button>
             </div>
           </div>

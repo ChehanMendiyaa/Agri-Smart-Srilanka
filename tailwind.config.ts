@@ -49,6 +49,9 @@ const config: Config = {
       fontSize: {
         "2xs": ["0.625rem", { lineHeight: "0.875rem" }],
       },
+      fontFamily: {
+        sans: ["var(--font-inter)", "ui-sans-serif", "system-ui", "sans-serif"],
+      },
     },
   },
   plugins: [require("tailwindcss-animate")],

@@ -148,7 +148,7 @@
 
 /* Mobile-safe touch targets */
 @media (pointer: coarse) {
-  .btn, button, a {
+  .btn, .btn-primary, .btn-secondary {
     min-height: 44px;
   }
 }

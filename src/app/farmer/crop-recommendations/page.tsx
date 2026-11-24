@@ -1,91 +1,70 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { SRI_LANKA_DISTRICTS } from "@/lib/data/sriLankaDistricts";
-import { DEMO_FARMS } from "@/lib/data/demoFarms";
+import { DEMO_FARMS, DemoFarm } from "@/lib/data/demoFarms";
 import { evaluateCropsForFarm, RecommendationResult } from "@/lib/intelligence/cropSuitabilityEngine";
-import {
-  Sprout,
-  Filter,
-  AlertTriangle,
-  CheckCircle,
-  HelpCircle,
-  ShieldAlert,
-  ChevronDown,
-  Layers,
-  ArrowRight,
-  Sparkles,
-} from "lucide-react";
+import { AlertTriangle, ArrowRight, X } from "lucide-react";
 import { formatCurrencyLKR, formatKg } from "@/lib/utils";
 
 export default function CropRecommendationsPage() {
-  const currentFarm = DEMO_FARMS[0]; // Nuwara Eliya
+  const currentFarm = DEMO_FARMS[0];
   const [districtId, setDistrictId] = useState(currentFarm.districtId);
   const [season, setSeason] = useState<"Maha" | "Yala">("Maha");
-  const [waterSource, setWaterSource] = useState(currentFarm.waterSource);
-  const [landType, setLandType] = useState(currentFarm.landType);
+  const [waterSource, setWaterSource] = useState<DemoFarm["waterSource"]>(currentFarm.waterSource);
+  const [landType, setLandType] = useState<DemoFarm["landType"]>(currentFarm.landType);
   const [landSize, setLandSize] = useState(currentFarm.landSizeAcres);
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [selectedCropModal, setSelectedCropModal] = useState<RecommendationResult | null>(null);
 
-  const recommendations = evaluateCropsForFarm({
-    districtId,
-    currentSeason: season,
-    landSizeAcres: landSize,
-    waterSource,
-    landType,
-  });
+  const recommendations = useMemo(
+    () =>
+      evaluateCropsForFarm({
+        districtId,
+        currentSeason: season,
+        landSizeAcres: landSize,
+        waterSource,
+        landType,
+      }),
+    [districtId, season, landSize, waterSource, landType]
+  );
 
-  const filtered = recommendations.filter((r) => {
-    if (statusFilter === "ALL") return true;
-    return r.suitabilityStatus === statusFilter;
-  });
+  const filtered = recommendations.filter((r) =>
+    statusFilter === "ALL" ? true : r.suitabilityStatus === statusFilter
+  );
 
   const selectedDistrict =
     SRI_LANKA_DISTRICTS.find((d) => d.id === districtId) || SRI_LANKA_DISTRICTS[0];
 
   return (
-    <div className="space-y-8">
-      {/* Top Banner */}
-      <div className="bg-gradient-to-r from-emerald-900 to-emerald-800 text-white rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="card border-l-4 border-l-emerald-600 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-800/80 border border-emerald-700 text-xs font-bold text-lime-300 mb-2">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Department of Agriculture Sri Lanka Formulation</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            Location-Based Crop Recommendation Engine
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+            Crop Recommendations
           </h1>
-          <p className="text-emerald-100 text-xs sm:text-sm mt-1 max-w-2xl">
-            10-Factor Multi-Criteria Agronomic Matrix. Recommends crops matching your agro-ecological zone ({selectedDistrict.agroZones.join(", ")}), elevation ({selectedDistrict.elevationMeters}m), and soil profile while safeguarding against market gluts.
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            Multi-criteria scoring across agro-zone ({selectedDistrict.agroZones.join(", ")}), elevation ({selectedDistrict.elevationMeters}m), and market demand.
           </p>
         </div>
-
-        <div className="bg-white/10 backdrop-blur-md px-4 py-3 rounded-2xl border border-white/20 text-xs">
-          <span className="text-emerald-200 block text-[10px] uppercase font-bold">Evaluated District</span>
-          <span className="font-extrabold text-sm text-white">{selectedDistrict.name}</span>
-          <span className="text-emerald-200/80 block text-[11px]">{selectedDistrict.climateZone}</span>
+        <div className="shrink-0 text-left sm:text-right">
+          <span className="text-xs text-slate-500 block">Selected District</span>
+          <span className="font-semibold text-sm text-slate-900">
+            {selectedDistrict.name} ({selectedDistrict.climateZone})
+          </span>
         </div>
       </div>
 
-      {/* Farm Evaluation Configuration Strip */}
-      <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-            Adjust Farm Parameters for Real-Time Simulation:
-          </span>
-          <span className="text-xs text-emerald-800 font-semibold">
-            {filtered.length} Crops Evaluated
-          </span>
-        </div>
-
+      {/* Filters */}
+      <div className="card space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <div>
-            <label className="block text-[11px] font-bold text-slate-700 mb-1">District</label>
+            <label className="label">District</label>
             <select
               value={districtId}
               onChange={(e) => setDistrictId(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium bg-slate-50 focus:ring-2 focus:ring-emerald-500"
+              className="select"
             >
               {SRI_LANKA_DISTRICTS.map((d) => (
                 <option key={d.id} value={d.id}>
@@ -96,11 +75,11 @@ export default function CropRecommendationsPage() {
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-slate-700 mb-1">Season</label>
+            <label className="label">Season</label>
             <select
               value={season}
-              onChange={(e) => setSeason(e.target.value as any)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium bg-slate-50 focus:ring-2 focus:ring-emerald-500"
+              onChange={(e) => setSeason(e.target.value as "Maha" | "Yala")}
+              className="select"
             >
               <option value="Maha">Maha Season</option>
               <option value="Yala">Yala Season</option>
@@ -108,38 +87,40 @@ export default function CropRecommendationsPage() {
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-slate-700 mb-1">Water Source</label>
+            <label className="label">Water Source</label>
             <select
               value={waterSource}
-              onChange={(e) => setWaterSource(e.target.value as any)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium bg-slate-50 focus:ring-2 focus:ring-emerald-500"
+              onChange={(e) => setWaterSource(e.target.value as DemoFarm["waterSource"])}
+              className="select"
             >
-              <option value="Drip / Sprinkler">Drip / Micro-Sprinkler</option>
-              <option value="Irrigated (Major Tank)">Major Irrigation Tank</option>
-              <option value="Tube Well">Agro Tube Well</option>
-              <option value="Rainfed">Purely Rainfed</option>
+              <option value="Drip / Sprinkler">Drip / Sprinkler</option>
+              <option value="Irrigated (Major Tank)">Irrigated (Major Tank)</option>
+              <option value="Irrigated (Minor Tank / Well)">Minor Tank / Well</option>
+              <option value="Tube Well">Tube Well</option>
+              <option value="Rainfed">Rainfed</option>
             </select>
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-slate-700 mb-1">Land Size (Acres)</label>
+            <label className="label">Land Size (Acres)</label>
             <input
               type="number"
               step="0.5"
+              min="0.5"
               value={landSize}
               onChange={(e) => setLandSize(parseFloat(e.target.value) || 1)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium bg-slate-50 focus:ring-2 focus:ring-emerald-500"
+              className="input"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-slate-700 mb-1">Status Filter</label>
+            <label className="label">Status Filter</label>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium bg-slate-50 focus:ring-2 focus:ring-emerald-500"
+              className="select"
             >
-              <option value="ALL">All Statuses</option>
+              <option value="ALL">All ({recommendations.length})</option>
               <option value="Highly Suitable">Highly Suitable</option>
               <option value="Suitable">Suitable</option>
               <option value="Conditionally Suitable">Conditionally Suitable</option>
@@ -147,193 +128,181 @@ export default function CropRecommendationsPage() {
             </select>
           </div>
         </div>
+
+        <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+          <span>
+            Terrain: <strong className="text-slate-800">{landType}</strong>
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setLandType((prev) =>
+                  prev === "Upland / Highlands" ? "Lowland (Paddy Field)" : "Upland / Highlands"
+                )
+              }
+              className="text-emerald-600 font-medium hover:underline"
+            >
+              Switch to {landType === "Upland / Highlands" ? "Lowland" : "Upland"}
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Results Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
         {filtered.map((item) => {
-          const isHighlySuitable = item.suitabilityStatus === "Highly Suitable";
-          const isSuitable = item.suitabilityStatus === "Suitable";
-          const isConditional = item.suitabilityStatus === "Conditionally Suitable";
+          const badgeStyle =
+            item.suitabilityStatus === "Highly Suitable"
+              ? "bg-emerald-50 text-emerald-700"
+              : item.suitabilityStatus === "Suitable"
+              ? "bg-slate-100 text-slate-700"
+              : item.suitabilityStatus === "Conditionally Suitable"
+              ? "bg-amber-50 text-amber-700"
+              : "bg-red-50 text-red-700";
 
           return (
-            <div
-              key={item.crop.id}
-              className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-lg transition-all flex flex-col justify-between"
-            >
-              {/* Image banner */}
-              <div className="relative h-44 bg-slate-900">
-                <img
-                  src={item.crop.image}
-                  alt={item.crop.name}
-                  className="w-full h-full object-cover opacity-90"
-                />
-                <div className="absolute top-3 left-3 flex flex-col gap-1">
-                  <span
-                    className={`px-3 py-1 rounded-full text-xs font-extrabold shadow-md ${
-                      isHighlySuitable
-                        ? "bg-emerald-600 text-white"
-                        : isSuitable
-                        ? "bg-teal-600 text-white"
-                        : isConditional
-                        ? "bg-amber-600 text-white"
-                        : "bg-red-600 text-white"
-                    }`}
-                  >
-                    {item.suitabilityStatus} ({item.suitabilityScore}/100)
+            <div key={item.crop.id} className="card flex flex-col justify-between space-y-4">
+              <div className="space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className="font-semibold text-base text-slate-900">{item.crop.name}</h3>
+                    <p className="text-xs text-slate-500">
+                      {item.crop.sinhalaName} · {item.crop.tamilName}
+                    </p>
+                  </div>
+                  <span className={`badge shrink-0 ${badgeStyle}`}>
+                    {item.suitabilityScore}/100
                   </span>
+                </div>
 
+                <div className="flex flex-wrap gap-1.5">
+                  <span className="badge bg-slate-100 text-slate-600">{item.suitabilityStatus}</span>
+                  <span className="badge bg-slate-100 text-slate-600">{item.crop.category}</span>
                   {item.oversupplyRisk && (
-                    <span className="px-2.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-bold shadow-md flex items-center gap-1">
+                    <span className="badge bg-red-50 text-red-700">
                       <AlertTriangle className="w-3 h-3" />
-                      Oversupply Risk Alert
+                      Oversupply Risk
                     </span>
                   )}
                 </div>
 
-                <div className="absolute bottom-2 right-2 bg-slate-950/80 backdrop-blur-sm text-white px-2 py-0.5 rounded text-[10px] font-semibold">
-                  {item.crop.category}
+                {/* Score Bar */}
+                <div className="space-y-1">
+                  <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-emerald-600 rounded-full"
+                      style={{ width: `${item.suitabilityScore}%` }}
+                    />
+                  </div>
                 </div>
-              </div>
 
-              {/* Card Body */}
-              <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                <div>
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <h3 className="font-extrabold text-base text-slate-900">{item.crop.name}</h3>
-                      <p className="text-xs text-slate-500">
-                        {item.crop.sinhalaName} • {item.crop.tamilName}
-                      </p>
-                    </div>
+                <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                  {item.explanation}
+                </p>
+
+                <div className="grid grid-cols-2 gap-2 pt-3 border-t border-slate-100 text-xs">
+                  <div>
+                    <span className="text-slate-400 block">Est. Harvest ({landSize} ac)</span>
+                    <span className="font-medium text-slate-900">{formatKg(item.estimatedHarvestKg)}</span>
                   </div>
-
-                  <p className="text-xs text-slate-600 mt-2 line-clamp-2 leading-relaxed">
-                    {item.explanation}
-                  </p>
-
-                  {/* Economics Grid */}
-                  <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-slate-100 text-xs">
-                    <div className="bg-slate-50 p-2 rounded-xl">
-                      <span className="block text-[10px] text-slate-400">Est. Harvest ({landSize} Ac)</span>
-                      <span className="font-bold text-emerald-800">{formatKg(item.estimatedHarvestKg)}</span>
-                    </div>
-                    <div className="bg-slate-50 p-2 rounded-xl">
-                      <span className="block text-[10px] text-slate-400">Est. Gross Revenue</span>
-                      <span className="font-bold text-emerald-800">{formatCurrencyLKR(item.estimatedRevenueLKR)}</span>
-                    </div>
+                  <div>
+                    <span className="text-slate-400 block">Est. Revenue</span>
+                    <span className="font-medium text-emerald-700">{formatCurrencyLKR(item.estimatedRevenueLKR)}</span>
                   </div>
+                </div>
 
-                  {/* Alternative crop advice if oversupply risk */}
-                  {item.alternativeCrops && item.alternativeCrops.length > 0 && (
-                    <div className="mt-3 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs space-y-1">
-                      <div className="font-bold text-amber-900 flex items-center gap-1.5">
-                        <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-                        <span>Recommended Alternatives (To Avoid Glut)</span>
+                {item.alternativeCrops && item.alternativeCrops.length > 0 && (
+                  <div className="p-3 rounded-lg bg-amber-50/70 border border-amber-200 text-xs space-y-1">
+                    <div className="font-medium text-amber-900 flex items-center gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                      <span>Recommended Alternatives</span>
+                    </div>
+                    {item.alternativeCrops.map((alt, i) => (
+                      <div key={i} className="text-amber-800">
+                        <strong>{alt.crop.name}:</strong> {alt.reason}
                       </div>
-                      {item.alternativeCrops.map((alt, i) => (
-                        <div key={i} className="text-[11px] text-amber-800">
-                          <strong>• {alt.crop.name}:</strong> {alt.reason}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Inspect Breakdown Button */}
-                <div className="pt-3 border-t border-slate-100">
-                  <button
-                    onClick={() => setSelectedCropModal(item)}
-                    className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-800 hover:text-emerald-900 text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
-                  >
-                    <span>View 10-Factor Suitability Breakdown</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                    ))}
+                  </div>
+                )}
               </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedCropModal(item)}
+                className="btn-secondary w-full text-xs"
+              >
+                <span>View Factor Breakdown</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
             </div>
           );
         })}
       </div>
 
-      {/* 10-Factor Suitability Modal */}
+      {/* Modal */}
       {selectedCropModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 max-h-[90vh] overflow-y-auto space-y-6 shadow-2xl animate-in zoom-in-95 duration-150">
-            <div className="flex items-start justify-between border-b border-slate-100 pb-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl border border-slate-200 max-w-2xl w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto space-y-5">
+            <div className="flex items-start justify-between pb-3 border-b border-slate-100">
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
-                  Detailed Agronomic Suitability Audit
-                </span>
-                <h3 className="text-xl font-black text-slate-900 mt-0.5">
-                  {selectedCropModal.crop.name}
-                </h3>
+                <span className="text-xs font-medium text-emerald-700">Suitability Breakdown</span>
+                <h3 className="text-lg font-bold text-slate-900">{selectedCropModal.crop.name}</h3>
                 <p className="text-xs text-slate-500">
-                  Evaluated for {selectedDistrict.name} ({selectedDistrict.agroZones.join(", ")}) • {season} Season
+                  {selectedDistrict.name} ({selectedDistrict.agroZones.join(", ")}) · {season} Season
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => setSelectedCropModal(null)}
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-bold"
+                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Overall Score Badge */}
-            <div className="flex items-center justify-between p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+            <div className="flex items-center justify-between p-4 rounded-lg bg-emerald-50 border border-emerald-200">
               <div>
-                <span className="text-xs font-semibold text-emerald-800">Overall Suitability Status</span>
-                <div className="text-lg font-black text-emerald-950">
+                <span className="text-xs text-emerald-700 block">Status</span>
+                <span className="text-base font-semibold text-slate-900">
                   {selectedCropModal.suitabilityStatus}
-                </div>
+                </span>
               </div>
-              <div className="text-3xl font-black text-emerald-800">
+              <span className="text-2xl font-bold text-emerald-700">
                 {selectedCropModal.suitabilityScore}/100
-              </div>
+              </span>
             </div>
 
-            {/* 10 Factors Breakdown */}
-            <div className="space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                Evaluated Factor Weights & Agronomic Findings:
-              </h4>
-
+            <div className="space-y-2.5">
               {selectedCropModal.factors.map((f, i) => (
-                <div key={i} className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
-                  <div className="flex items-center justify-between font-bold">
-                    <span className="text-slate-900">{f.name} (Weight {(f.weight * 100).toFixed(0)}%)</span>
-                    <span
-                      className={`px-2 py-0.5 rounded text-[10px] ${
-                        f.status === "Optimal"
-                          ? "bg-emerald-100 text-emerald-800"
-                          : f.status === "Acceptable"
-                          ? "bg-teal-100 text-teal-800"
-                          : "bg-amber-100 text-amber-800"
-                      }`}
-                    >
-                      {f.score}/100 • {f.status}
+                <div key={i} className="p-3 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1.5">
+                  <div className="flex items-center justify-between text-xs font-medium">
+                    <span className="text-slate-900">
+                      {f.name} ({(f.weight * 100).toFixed(0)}%)
+                    </span>
+                    <span className="text-slate-700">
+                      {f.score}/100 · {f.status}
                     </span>
                   </div>
-                  <p className="text-slate-600 text-[11px] leading-relaxed">{f.comment}</p>
+                  <div className="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden">
+                    <div className="h-full bg-emerald-600 rounded-full" style={{ width: `${f.score}%` }} />
+                  </div>
+                  <p className="text-xs text-slate-500">{f.comment}</p>
                 </div>
               ))}
             </div>
 
-            {/* Official Guidance Citation */}
-            <div className="p-4 rounded-2xl bg-slate-100 text-xs text-slate-700 space-y-1">
-              <span className="font-bold block text-slate-900">Department of Agriculture Reference:</span>
-              <p className="text-[11px] text-slate-600">{selectedCropModal.crop.departmentOfAgriGuide}</p>
-              <div className="pt-2 text-[10px] text-slate-400">
-                Citations: {selectedCropModal.dataSources.join(" • ")}
-              </div>
+            <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 text-xs text-slate-600 space-y-1">
+              <span className="font-semibold text-slate-900 block">DOA Reference</span>
+              <p>{selectedCropModal.crop.departmentOfAgriGuide}</p>
             </div>
 
             <button
+              type="button"
               onClick={() => setSelectedCropModal(null)}
-              className="w-full py-3 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-slate-800 transition-colors"
+              className="btn-secondary w-full"
             >
-              Close Breakdown
+              Close
             </button>
           </div>
         </div>

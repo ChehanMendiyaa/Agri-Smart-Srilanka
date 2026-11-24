@@ -2,110 +2,95 @@
 
 import React from "react";
 import { DEMO_USERS } from "@/lib/data/demoFarms";
-import { Users, Shield, Key, CheckCircle2, UserCheck } from "lucide-react";
+import { Key } from "lucide-react";
+
+const DEMO_ACCOUNTS = [
+  { role: "Farmer", email: "farmer@agrismart.lk", tone: "text-emerald-700" },
+  { role: "Government", email: "officer@agrismart.lk", tone: "text-blue-700" },
+  { role: "Buyer", email: "buyer@agrismart.lk", tone: "text-amber-700" },
+  { role: "Admin", email: "admin@agrismart.lk", tone: "text-violet-700" },
+];
 
 export default function AdminUsersPage() {
   const userList = Object.values(DEMO_USERS);
 
   return (
-    <div className="space-y-8 max-w-5xl mx-auto">
-      {/* Top Banner */}
-      <div className="bg-gradient-to-r from-purple-950 via-slate-900 to-purple-900 text-white rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-800/80 border border-purple-700 text-xs font-bold text-purple-200 mb-2">
-            <Users className="w-3.5 h-3.5" />
-            <span>Role-Based Access Control (RBAC) Governance</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            User Roles & Access Permissions
-          </h1>
-          <p className="text-purple-100 text-xs sm:text-sm mt-1 max-w-xl">
-            Governing user tiers for farmers, government agricultural officers, commercial buyers, and national system administrators.
-          </p>
-        </div>
+    <div className="space-y-6">
+      <div className="card border-l-4 border-l-violet-600">
+        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+          Users & Role Permissions
+        </h1>
+        <p className="text-xs sm:text-sm text-slate-500 mt-1">
+          Manage access tiers for farmers, government officers, commercial buyers, and admins.
+        </p>
       </div>
 
-      {/* Demo Credentials Documentation Box (Requirement 19) */}
-      <div className="p-6 rounded-3xl bg-amber-50 border border-amber-200 space-y-3">
-        <div className="flex items-center gap-2 text-amber-950 font-extrabold text-sm">
-          <Key className="w-4 h-4 text-amber-700" />
-          <span>Demo Authentication Credentials & Persona Logins</span>
+      {/* Demo Credentials Reference */}
+      <div className="card bg-amber-50/50 border-amber-200 space-y-3">
+        <div className="flex items-center gap-2 text-slate-900 font-semibold text-sm">
+          <Key className="w-4 h-4 text-amber-600" />
+          <span>Demo Accounts</span>
         </div>
-        <p className="text-xs text-amber-900 leading-relaxed">
-          The platform includes 4 pre-configured personas for demonstration and testing. You can also use the floating <strong>"Demo Persona Switcher"</strong> at the bottom right of any screen to test all views instantly without logging out.
+        <p className="text-xs text-slate-600">
+          Pre-configured demo personas (password: <code className="font-mono">demo123</code>). You can also switch views using the portal switcher pill.
         </p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 pt-2 text-xs">
-          <div className="bg-white p-3 rounded-xl border border-amber-200">
-            <span className="font-bold text-emerald-800 block">🌾 Farmer Account</span>
-            <div className="text-[11px] font-mono text-slate-700 mt-1">farmer@agrismart.lk</div>
-            <div className="text-[11px] font-mono text-slate-500">password: demo123</div>
-          </div>
-
-          <div className="bg-white p-3 rounded-xl border border-amber-200">
-            <span className="font-bold text-blue-800 block">🏛️ Gov Officer</span>
-            <div className="text-[11px] font-mono text-slate-700 mt-1">officer@agrismart.lk</div>
-            <div className="text-[11px] font-mono text-slate-500">password: demo123</div>
-          </div>
-
-          <div className="bg-white p-3 rounded-xl border border-amber-200">
-            <span className="font-bold text-amber-800 block">🛒 Buyer Account</span>
-            <div className="text-[11px] font-mono text-slate-700 mt-1">buyer@agrismart.lk</div>
-            <div className="text-[11px] font-mono text-slate-500">password: demo123</div>
-          </div>
-
-          <div className="bg-white p-3 rounded-xl border border-amber-200">
-            <span className="font-bold text-purple-800 block">⚙️ Admin Console</span>
-            <div className="text-[11px] font-mono text-slate-700 mt-1">admin@agrismart.lk</div>
-            <div className="text-[11px] font-mono text-slate-500">password: demo123</div>
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+          {DEMO_ACCOUNTS.map((acc) => (
+            <div key={acc.role} className="p-3 rounded-lg bg-white border border-slate-200/80 text-xs">
+              <div className={`font-semibold ${acc.tone}`}>{acc.role}</div>
+              <div className="font-mono text-slate-700 mt-1 truncate">{acc.email}</div>
+              <div className="font-mono text-slate-400">demo123</div>
+            </div>
+          ))}
         </div>
       </div>
 
-      {/* Users Table */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-6 border-b border-slate-100">
-          <h3 className="font-extrabold text-base text-slate-900">
-            Active Registered Profiles & Roles
-          </h3>
+      {/* Active Users */}
+      <div className="card p-0 overflow-hidden">
+        <div className="p-5 border-b border-slate-100">
+          <h2 className="font-semibold text-base text-slate-900">Active Profiles</h2>
         </div>
 
-        <div className="divide-y divide-slate-100 text-xs">
+        <div className="divide-y divide-slate-100">
           {userList.map((user) => (
-            <div key={user.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div
+              key={user.id}
+              className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            >
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="font-extrabold text-slate-900 text-sm">{user.name}</span>
+                  <span className="font-semibold text-sm text-slate-900">{user.name}</span>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                    className={`badge uppercase ${
                       user.role === "farmer"
-                        ? "bg-emerald-100 text-emerald-800"
+                        ? "bg-emerald-50 text-emerald-700"
                         : user.role === "government"
-                        ? "bg-blue-100 text-blue-800"
+                        ? "bg-blue-50 text-blue-700"
                         : user.role === "buyer"
-                        ? "bg-amber-100 text-amber-800"
-                        : "bg-purple-100 text-purple-800"
+                        ? "bg-amber-50 text-amber-700"
+                        : "bg-violet-50 text-violet-700"
                     }`}
                   >
                     {user.role}
                   </span>
                 </div>
-                <p className="text-slate-500 text-[11px]">
-                  Email: <strong>{user.email}</strong> • Phone: {user.phone}
+                <p className="text-xs text-slate-500">
+                  {user.email} · {user.phone}
                 </p>
-                <p className="text-slate-600 text-[11px]">
-                  {user.title} {user.organization ? `• ${user.organization}` : ""}
+                <p className="text-xs text-slate-600">
+                  {user.title}
+                  {user.organization ? ` · ${user.organization}` : ""}
                 </p>
               </div>
 
-              <div className="shrink-0">
-                <button
-                  onClick={() => alert(`Reviewing permissions for ${user.name}`)}
-                  className="px-3.5 py-1.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-xs"
-                >
-                  Manage Permissions
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => alert(`Reviewing permissions for ${user.name}`)}
+                className="btn-secondary text-xs py-2 px-3 shrink-0 self-start sm:self-center"
+              >
+                Manage
+              </button>
             </div>
           ))}
         </div>
