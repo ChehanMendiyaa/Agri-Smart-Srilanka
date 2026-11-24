@@ -1,121 +1,114 @@
 "use client";
 
 import React from "react";
-import { Bug, AlertTriangle, ShieldCheck, MapPin, Radio, BellRing } from "lucide-react";
+import { BellRing } from "lucide-react";
 import { SriLankaMap } from "@/components/maps/SriLankaMap";
 
-export default function DiseaseSurveillancePage() {
-  const outbreaks = [
-    {
-      id: "ds-1",
-      pathogen: "Rice Blast (Pyricularia oryzae)",
-      crop: "Paddy (Bg 352)",
-      district: "Polonnaruwa & Anuradhapura",
-      casesReported: 64,
-      severity: "High",
-      status: "Containment Active",
-      action: "Foliar fungicide Tricyclazole dispatched to Agrarian Services Centres. Drain fields temporarily.",
-    },
-    {
-      id: "ds-2",
-      pathogen: "Late Blight (Phytophthora infestans)",
-      crop: "Potato (Granola)",
-      district: "Nuwara Eliya (WU1)",
-      casesReported: 42,
-      severity: "Critical",
-      status: "Quarantine Advisory",
-      action: "Emergency prophylactic spraying ordered across Sita Eliya and Kandapola terraces.",
-    },
-    {
-      id: "ds-3",
-      pathogen: "Chilli Leaf Curl Complex",
-      crop: "Green Chilli",
-      district: "Hambantota & Anuradhapura",
-      casesReported: 22,
-      severity: "Moderate",
-      status: "Monitoring",
-      action: "Yellow sticky insect traps distributed to suppress vector whiteflies.",
-    },
-  ];
+const OUTBREAKS = [
+  {
+    id: "ds-1",
+    pathogen: "Rice Blast (Pyricularia oryzae)",
+    crop: "Paddy (Bg 352)",
+    district: "Polonnaruwa & Anuradhapura",
+    casesReported: 64,
+    severity: "High",
+    status: "Containment Active",
+    action: "Tricyclazole dispatched to Agrarian Services Centres; temporary field drainage.",
+  },
+  {
+    id: "ds-2",
+    pathogen: "Late Blight (Phytophthora infestans)",
+    crop: "Potato (Granola)",
+    district: "Nuwara Eliya (WU1)",
+    casesReported: 42,
+    severity: "Critical",
+    status: "Quarantine Advisory",
+    action: "Prophylactic spraying ordered across Sita Eliya and Kandapola terraces.",
+  },
+  {
+    id: "ds-3",
+    pathogen: "Chilli Leaf Curl Complex",
+    crop: "Green Chilli",
+    district: "Hambantota & Anuradhapura",
+    casesReported: 22,
+    severity: "Moderate",
+    status: "Monitoring",
+    action: "Yellow sticky traps distributed to suppress vector whiteflies.",
+  },
+];
 
+export default function DiseaseSurveillancePage() {
   return (
-    <div className="space-y-8 max-w-6xl mx-auto">
-      {/* Top Banner */}
-      <div className="bg-gradient-to-r from-red-950 via-slate-900 to-slate-950 text-white rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
+    <div className="space-y-6">
+      <div className="card border-l-4 border-l-red-600 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-900/80 border border-red-700 text-xs font-bold text-red-200 mb-2">
-            <Bug className="w-3.5 h-3.5" />
-            <span>National Plant Biosecurity & Surveillance Network</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            Disease Surveillance & Outbreak Radar
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+            Disease Surveillance
           </h1>
-          <p className="text-slate-300 text-xs sm:text-sm mt-1 max-w-xl">
-            Real-time telemetry gathered from farmer AI visual scans and Agrarian Service Centre field instructors.
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            Regional pathogen telemetry gathered from AI leaf diagnostics and field instructors.
           </p>
         </div>
 
         <button
-          onClick={() => alert("Broadcasting National Agrarian Bio-Security Advisory SMS...")}
-          className="px-5 py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs flex items-center gap-2 shadow-md transition-all shrink-0"
+          type="button"
+          onClick={() => alert("Broadcasting National Biosecurity Alert...")}
+          className="btn bg-red-600 hover:bg-red-700 text-white px-4 py-2.5 text-xs sm:text-sm shrink-0"
         >
           <BellRing className="w-4 h-4" />
-          <span>Broadcast Regional Alert</span>
+          <span>Broadcast Alert</span>
         </button>
       </div>
 
-      {/* Grid: Map and Outbreak Clusters */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        <div className="lg:col-span-7 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col justify-between">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-7 card space-y-3">
           <div>
-            <h3 className="font-extrabold text-base text-slate-900 mb-1">
-              National Epidemiological Cluster Map
-            </h3>
-            <p className="text-xs text-slate-500 mb-4">
-              Geospatial dispersion of active fungal and viral crop pathogen reports
-            </p>
-            <SriLankaMap className="h-[360px] w-full rounded-2xl" />
+            <h2 className="font-semibold text-base text-slate-900">Outbreak Cluster Map</h2>
+            <p className="text-xs text-slate-500">Geospatial dispersion of reported plant diseases</p>
           </div>
+          <SriLankaMap className="h-[360px] w-full" />
         </div>
 
-        <div className="lg:col-span-5 space-y-4">
-          <h3 className="font-extrabold text-base text-slate-900">
-            Active Outbreak Clusters ({outbreaks.length})
-          </h3>
+        <div className="lg:col-span-5 space-y-3">
+          <h2 className="font-semibold text-base text-slate-900">
+            Active Outbreak Clusters ({OUTBREAKS.length})
+          </h2>
 
-          {outbreaks.map((ob) => (
-            <div
-              key={ob.id}
-              className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-3"
-            >
-              <div className="flex items-center justify-between">
-                <span className="font-extrabold text-sm text-slate-900">{ob.pathogen}</span>
+          {OUTBREAKS.map((ob) => (
+            <div key={ob.id} className="card space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <span className="font-semibold text-sm text-slate-900">{ob.pathogen}</span>
                 <span
-                  className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                  className={`badge shrink-0 ${
                     ob.severity === "Critical"
-                      ? "bg-red-100 text-red-800"
-                      : "bg-amber-100 text-amber-800"
+                      ? "bg-red-50 text-red-700"
+                      : "bg-amber-50 text-amber-700"
                   }`}
                 >
-                  {ob.severity} Risk
+                  {ob.severity}
                 </span>
               </div>
 
               <div className="text-xs text-slate-600 space-y-1">
-                <div>Crop: <strong>{ob.crop}</strong></div>
-                <div>Clusters: <strong>{ob.district}</strong> ({ob.casesReported} confirmed cases)</div>
-                <div className="pt-1 text-[11px] text-slate-700 bg-slate-50 p-2 rounded-xl border border-slate-100">
-                  <strong>Control Action:</strong> {ob.action}
+                <div>
+                  Crop: <strong className="text-slate-900">{ob.crop}</strong>
                 </div>
+                <div>
+                  Region: <strong className="text-slate-900">{ob.district}</strong> ({ob.casesReported} cases)
+                </div>
+                <p className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/70 text-slate-700 mt-1">
+                  <strong>Action:</strong> {ob.action}
+                </p>
               </div>
 
-              <div className="pt-2 flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-100">
-                <span>Status: <strong className="text-emerald-700">{ob.status}</strong></span>
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                <span className="text-emerald-700 font-medium">{ob.status}</span>
                 <button
-                  onClick={() => alert(`Reviewing incident log for ${ob.pathogen}`)}
-                  className="font-bold text-blue-700 hover:text-blue-800"
+                  type="button"
+                  onClick={() => alert(`Reviewing log for ${ob.pathogen}`)}
+                  className="font-medium text-blue-600 hover:underline"
                 >
-                  View Incident Log →
+                  Incident Log
                 </button>
               </div>
             </div>

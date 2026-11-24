@@ -23,8 +23,14 @@ export function QuickRoleSwitcher() {
   const current =
     ROLES.find((r) => r.href !== "/" && pathname.startsWith(r.href)) || ROLES[0];
 
+  const isPortal =
+    pathname.startsWith("/farmer") ||
+    pathname.startsWith("/government") ||
+    pathname.startsWith("/buyer") ||
+    pathname.startsWith("/admin");
+
   return (
-    <div className="fixed bottom-4 right-4 z-50">
+    <div className={`fixed right-4 z-40 ${isPortal ? "bottom-16 md:bottom-4" : "bottom-4"}`}>
       <div className="relative">
         <AnimatePresence>
           {isOpen && (

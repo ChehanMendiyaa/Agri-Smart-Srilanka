@@ -17,7 +17,7 @@ export default function BuyerLayout({ children }: { children: React.ReactNode })
       portalName="Commercial Buyer"
       badgeText="Buyer"
       userName={DEMO_USERS.buyer.name}
-      userMeta={DEMO_USERS.buyer.organization}
+      userMeta={DEMO_USERS.buyer.organization || "Commercial Buyer"}
       homeHref="/buyer"
       accent="amber"
       navItems={NAV_ITEMS}

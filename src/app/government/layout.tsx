@@ -30,7 +30,7 @@ export default function GovernmentLayout({ children }: { children: React.ReactNo
       portalName="DOA Officer"
       badgeText="Government"
       userName={DEMO_USERS.government.name}
-      userMeta={DEMO_USERS.government.title}
+      userMeta={DEMO_USERS.government.title || "DOA Officer"}
       homeHref="/government"
       accent="blue"
       navItems={NAV_ITEMS}

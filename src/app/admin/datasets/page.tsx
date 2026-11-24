@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { SRI_LANKA_DISTRICTS } from "@/lib/data/sriLankaDistricts";
 import { SRI_LANKA_CROPS } from "@/lib/data/sriLankaCrops";
-import { Database, Plus, Search, Edit2, CheckCircle2 } from "lucide-react";
+import { Search } from "lucide-react";
 
 export default function AdminDatasetsPage() {
   const [tab, setTab] = useState<"districts" | "crops">("districts");
@@ -18,142 +18,191 @@ export default function AdminDatasetsPage() {
   );
 
   return (
-    <div className="space-y-8 max-w-6xl mx-auto">
-      {/* Top Banner */}
-      <div className="bg-gradient-to-r from-purple-950 via-slate-900 to-purple-900 text-white rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-800/80 border border-purple-700 text-xs font-bold text-purple-200 mb-2">
-            <Database className="w-3.5 h-3.5" />
-            <span>National Agricultural Knowledge Repositories</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            Manage Datasets & Suitability Rules
-          </h1>
-          <p className="text-purple-100 text-xs sm:text-sm mt-1 max-w-xl">
-            Configure agro-ecological zone boundaries, soil suitability matrix rules, and Department of Agriculture agronomic guidelines.
-          </p>
-        </div>
+    <div className="space-y-6">
+      <div className="card border-l-4 border-l-violet-600">
+        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+          Datasets & Suitability Rules
+        </h1>
+        <p className="text-xs sm:text-sm text-slate-500 mt-1">
+          Manage Sri Lankan district agro-zones, soil parameters, and DOA crop thresholds.
+        </p>
       </div>
 
       {/* Tabs & Search */}
-      <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={() => setTab("districts")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-colors ${
               tab === "districts"
-                ? "bg-purple-800 text-white shadow-sm"
+                ? "bg-violet-600 text-white"
                 : "bg-slate-100 text-slate-600 hover:bg-slate-200"
             }`}
           >
-            25 Sri Lankan Districts ({SRI_LANKA_DISTRICTS.length})
+            Districts ({SRI_LANKA_DISTRICTS.length})
           </button>
           <button
+            type="button"
             onClick={() => setTab("crops")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-colors ${
               tab === "crops"
-                ? "bg-purple-800 text-white shadow-sm"
+                ? "bg-violet-600 text-white"
                 : "bg-slate-100 text-slate-600 hover:bg-slate-200"
             }`}
           >
-            National Crop Matrix ({SRI_LANKA_CROPS.length})
+            Crops ({SRI_LANKA_CROPS.length})
           </button>
         </div>
 
-        <div className="relative max-w-xs w-full">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" />
+        <div className="relative w-full sm:w-64">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
           <input
             type="text"
-            placeholder="Search dataset..."
+            placeholder="Search..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-purple-500"
+            className="input pl-9"
           />
         </div>
       </div>
 
-      {/* Datasets View */}
-      {tab === "districts" ? (
-        <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider border-b border-slate-200">
-                <tr>
-                  <th className="py-3 px-5">District</th>
-                  <th className="py-3 px-4">Province</th>
-                  <th className="py-3 px-4">Agro-Ecological Zones</th>
-                  <th className="py-3 px-4">Climate Zone</th>
-                  <th className="py-3 px-4">Elevation</th>
-                  <th className="py-3 px-4">Maha Rain</th>
-                  <th className="py-3 px-5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-700">
-                {filteredDistricts.map((d) => (
-                  <tr key={d.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="py-3.5 px-5 font-bold text-slate-900">
-                      {d.name} <span className="text-[10px] text-slate-400 block">{d.sinhalaName}</span>
-                    </td>
-                    <td className="py-3.5 px-4">{d.province}</td>
-                    <td className="py-3.5 px-4 font-mono text-purple-900">{d.agroZones.join(", ")}</td>
-                    <td className="py-3.5 px-4 font-semibold">{d.climateZone}</td>
-                    <td className="py-3.5 px-4">{d.elevationMeters}m</td>
-                    <td className="py-3.5 px-4">{d.avgRainfallMahaMm} mm</td>
-                    <td className="py-3.5 px-5 text-right">
-                      <button
-                        onClick={() => alert(`Editing agronomic parameters for ${d.name}...`)}
-                        className="text-purple-700 hover:text-purple-900 font-bold"
-                      >
-                        Edit Rule
-                      </button>
-                    </td>
+      {/* Table / Cards */}
+      <div className="card p-0 overflow-hidden">
+        {tab === "districts" ? (
+          <>
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
+                  <tr>
+                    <th className="py-3 px-4 font-medium">District</th>
+                    <th className="py-3 px-4 font-medium">Province</th>
+                    <th className="py-3 px-4 font-medium">Agro-Zones</th>
+                    <th className="py-3 px-4 font-medium">Climate</th>
+                    <th className="py-3 px-4 font-medium">Elevation</th>
+                    <th className="py-3 px-4 font-medium">Maha Rain</th>
+                    <th className="py-3 px-4 font-medium text-right">Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ) : (
-        <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider border-b border-slate-200">
-                <tr>
-                  <th className="py-3 px-5">Crop Name</th>
-                  <th className="py-3 px-4">Category</th>
-                  <th className="py-3 px-4">Agro-Zones</th>
-                  <th className="py-3 px-4">Duration</th>
-                  <th className="py-3 px-4">Yield / Acre</th>
-                  <th className="py-3 px-4">Bench Price</th>
-                  <th className="py-3 px-5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-700">
-                {filteredCrops.map((c) => (
-                  <tr key={c.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="py-3.5 px-5 font-bold text-slate-900">
-                      {c.name} <span className="text-[10px] text-slate-400 block">{c.sinhalaName}</span>
-                    </td>
-                    <td className="py-3.5 px-4">{c.category}</td>
-                    <td className="py-3.5 px-4 font-mono text-purple-900">{c.suitableAgroZones.join(", ")}</td>
-                    <td className="py-3.5 px-4">{c.durationDays.min}-{c.durationDays.max} d</td>
-                    <td className="py-3.5 px-4 font-bold text-emerald-800">{c.avgYieldPerAcreKg.toLocaleString()} kg</td>
-                    <td className="py-3.5 px-4 font-bold">Rs. {c.currentWholesalePriceLKR}</td>
-                    <td className="py-3.5 px-5 text-right">
-                      <button
-                        onClick={() => alert(`Editing agronomic suitability matrix for ${c.name}...`)}
-                        className="text-purple-700 hover:text-purple-900 font-bold"
-                      >
-                        Edit Matrix
-                      </button>
-                    </td>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredDistricts.map((d) => (
+                    <tr key={d.id} className="hover:bg-slate-50/60">
+                      <td className="py-3 px-4">
+                        <div className="font-medium text-slate-900">{d.name}</div>
+                        <div className="text-2xs text-slate-400">{d.sinhalaName}</div>
+                      </td>
+                      <td className="py-3 px-4 text-slate-600">{d.province}</td>
+                      <td className="py-3 px-4 font-mono text-violet-700">{d.agroZones.join(", ")}</td>
+                      <td className="py-3 px-4 text-slate-700">{d.climateZone}</td>
+                      <td className="py-3 px-4 text-slate-700">{d.elevationMeters}m</td>
+                      <td className="py-3 px-4 text-slate-700">{d.avgRainfallMahaMm} mm</td>
+                      <td className="py-3 px-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => alert(`Editing parameters for ${d.name}`)}
+                          className="text-violet-600 hover:underline font-medium"
+                        >
+                          Edit
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="md:hidden divide-y divide-slate-100">
+              {filteredDistricts.map((d) => (
+                <div key={d.id} className="p-4 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="font-semibold text-sm text-slate-900">{d.name}</div>
+                    <div className="text-xs text-slate-500">
+                      {d.province} · {d.agroZones.join(", ")} · {d.elevationMeters}m
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => alert(`Editing ${d.name}`)}
+                    className="btn-secondary text-xs py-1.5 px-3"
+                  >
+                    Edit
+                  </button>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
+                  <tr>
+                    <th className="py-3 px-4 font-medium">Crop</th>
+                    <th className="py-3 px-4 font-medium">Category</th>
+                    <th className="py-3 px-4 font-medium">Agro-Zones</th>
+                    <th className="py-3 px-4 font-medium">Duration</th>
+                    <th className="py-3 px-4 font-medium">Yield / Acre</th>
+                    <th className="py-3 px-4 font-medium">Price</th>
+                    <th className="py-3 px-4 font-medium text-right">Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredCrops.map((c) => (
+                    <tr key={c.id} className="hover:bg-slate-50/60">
+                      <td className="py-3 px-4">
+                        <div className="font-medium text-slate-900">{c.name}</div>
+                        <div className="text-2xs text-slate-400">{c.sinhalaName}</div>
+                      </td>
+                      <td className="py-3 px-4 text-slate-600">{c.category}</td>
+                      <td className="py-3 px-4 font-mono text-violet-700">
+                        {c.suitableAgroZones.join(", ")}
+                      </td>
+                      <td className="py-3 px-4 text-slate-700">
+                        {c.durationDays.min}–{c.durationDays.max}d
+                      </td>
+                      <td className="py-3 px-4 font-medium text-emerald-700">
+                        {c.avgYieldPerAcreKg.toLocaleString()} kg
+                      </td>
+                      <td className="py-3 px-4 font-semibold text-slate-900">
+                        Rs. {c.currentWholesalePriceLKR}
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => alert(`Editing matrix for ${c.name}`)}
+                          className="text-violet-600 hover:underline font-medium"
+                        >
+                          Edit
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="md:hidden divide-y divide-slate-100">
+              {filteredCrops.map((c) => (
+                <div key={c.id} className="p-4 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="font-semibold text-sm text-slate-900">{c.name}</div>
+                    <div className="text-xs text-slate-500">
+                      {c.category} · Rs. {c.currentWholesalePriceLKR}/kg
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => alert(`Editing ${c.name}`)}
+                    className="btn-secondary text-xs py-1.5 px-3"
+                  >
+                    Edit
+                  </button>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }

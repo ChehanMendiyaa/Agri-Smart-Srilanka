@@ -3,19 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { SRI_LANKA_DISTRICTS } from "@/lib/data/sriLankaDistricts";
 import { getDistrictWeather, DistrictWeatherReport } from "@/lib/intelligence/weatherService";
-import {
-  CloudSun,
-  CloudRain,
-  Sun,
-  Droplets,
-  Wind,
-  AlertTriangle,
-  ShieldCheck,
-  Calendar,
-  Clock,
-  Sparkles,
-  Info,
-} from "lucide-react";
+import { CloudSun, CloudRain, Droplets, Wind, AlertTriangle, Calendar, ShieldCheck } from "lucide-react";
 
 export default function WeatherClimatePage() {
   const [districtId, setDistrictId] = useState("nuwara-eliya");
@@ -40,31 +28,23 @@ export default function WeatherClimatePage() {
     SRI_LANKA_DISTRICTS.find((d) => d.id === districtId) || SRI_LANKA_DISTRICTS[0];
 
   return (
-    <div className="space-y-8 max-w-6xl mx-auto">
-      {/* Header Banner */}
-      <div className="bg-gradient-to-r from-blue-900 via-emerald-900 to-emerald-800 text-white rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
+    <div className="space-y-6">
+      <div className="card border-l-4 border-l-emerald-600 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-800/80 border border-blue-700 text-xs font-bold text-blue-200 mb-2">
-            <CloudSun className="w-3.5 h-3.5" />
-            <span>Open-Meteo High-Resolution Meteorological Feeds</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            Climate & Weather Intelligence
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+            Climate & Weather
           </h1>
-          <p className="text-blue-100 text-xs sm:text-sm mt-1 max-w-xl">
-            Live precipitation forecasts, 7-day agrarian weather modeling, monsoonal flash-flood advisories, and optimal harvesting windows.
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            7-day meteorological forecast and agrarian advisories via Open-Meteo.
           </p>
         </div>
 
-        {/* District Switcher */}
-        <div className="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/20">
-          <label className="block text-[10px] uppercase font-bold text-blue-200 mb-1">
-            Target Agricultural District
-          </label>
+        <div className="w-full sm:w-64">
+          <label className="label">District</label>
           <select
             value={districtId}
             onChange={(e) => setDistrictId(e.target.value)}
-            className="px-3 py-2 rounded-xl bg-slate-900 text-white font-semibold text-xs border border-white/20 focus:ring-2 focus:ring-emerald-400"
+            className="select"
           >
             {SRI_LANKA_DISTRICTS.map((d) => (
               <option key={d.id} value={d.id}>
@@ -76,131 +56,110 @@ export default function WeatherClimatePage() {
       </div>
 
       {loading ? (
-        <div className="h-64 flex flex-col items-center justify-center bg-white rounded-3xl border border-slate-200">
-          <div className="w-8 h-8 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin mb-3" />
-          <span className="text-xs font-semibold text-slate-500">
-            Querying Meteorological Coordinates for {currentDistrict.name}...
-          </span>
+        <div className="card h-48 flex items-center justify-center text-sm text-slate-500">
+          Loading weather data for {currentDistrict.name}...
         </div>
       ) : weatherData ? (
-        <div className="space-y-8">
-          {/* Current Conditions Card */}
-          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              {/* Left Temperature Display */}
-              <div className="lg:col-span-4 flex items-center gap-5 border-b lg:border-b-0 lg:border-r border-slate-100 pb-6 lg:pb-0 lg:pr-6">
-                <div className="w-20 h-20 rounded-3xl bg-emerald-50 text-emerald-800 flex items-center justify-center">
-                  <CloudSun className="w-12 h-12 text-emerald-700" />
+        <div className="space-y-6">
+          {/* Current Weather */}
+          <div className="card grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div className="lg:col-span-4 flex items-center gap-4 pb-4 lg:pb-0 lg:pr-6 border-b lg:border-b-0 lg:border-r border-slate-100">
+              <div className="w-14 h-14 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                <CloudSun className="w-7 h-7" />
+              </div>
+              <div>
+                <div className="text-3xl font-bold text-slate-900">{weatherData.current.tempC}°C</div>
+                <div className="text-sm font-medium text-slate-700">{weatherData.current.condition}</div>
+                <div className="text-xs text-slate-400">
+                  Feels like {weatherData.current.feelsLikeC}°C · {weatherData.lastUpdated}
                 </div>
-                <div>
-                  <div className="text-4xl sm:text-5xl font-black text-slate-900">
-                    {weatherData.current.tempC}°C
-                  </div>
-                  <div className="font-bold text-xs text-slate-700 mt-1">
-                    {weatherData.current.condition}
-                  </div>
-                  <p className="text-[11px] text-slate-400">
-                    Feels like {weatherData.current.feelsLikeC}°C • Updated {weatherData.lastUpdated}
-                  </p>
+              </div>
+            </div>
+
+            <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200/70">
+                <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                  <Droplets className="w-3.5 h-3.5 text-blue-600" />
+                  <span>Humidity</span>
+                </div>
+                <div className="text-xl font-semibold text-slate-900 mt-1">
+                  {weatherData.current.humidityPct}%
                 </div>
               </div>
 
-              {/* Right Key Metrics */}
-              <div className="lg:col-span-8 grid grid-cols-2 sm:grid-cols-3 gap-4">
-                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
-                  <div className="flex items-center gap-2 text-slate-500 text-xs mb-1">
-                    <Droplets className="w-4 h-4 text-blue-600" />
-                    <span>Relative Humidity</span>
-                  </div>
-                  <div className="text-xl font-black text-slate-900">
-                    {weatherData.current.humidityPct}%
-                  </div>
-                  <span className="text-[10px] text-slate-400">Atmospheric vapor</span>
+              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200/70">
+                <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                  <CloudRain className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>24h Rainfall</span>
                 </div>
-
-                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
-                  <div className="flex items-center gap-2 text-slate-500 text-xs mb-1">
-                    <CloudRain className="w-4 h-4 text-emerald-600" />
-                    <span>Past 24h Rain</span>
-                  </div>
-                  <div className="text-xl font-black text-slate-900">
-                    {weatherData.current.rainfallPast24hMm} mm
-                  </div>
-                  <span className="text-[10px] text-slate-400">Measured gauge</span>
+                <div className="text-xl font-semibold text-slate-900 mt-1">
+                  {weatherData.current.rainfallPast24hMm} mm
                 </div>
+              </div>
 
-                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
-                  <div className="flex items-center gap-2 text-slate-500 text-xs mb-1">
-                    <Wind className="w-4 h-4 text-teal-600" />
-                    <span>Wind Velocity</span>
-                  </div>
-                  <div className="text-xl font-black text-slate-900">
-                    {weatherData.current.windSpeedKmh} km/h
-                  </div>
-                  <span className="text-[10px] text-slate-400">Gentle breeze</span>
+              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200/70">
+                <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                  <Wind className="w-3.5 h-3.5 text-slate-600" />
+                  <span>Wind Speed</span>
+                </div>
+                <div className="text-xl font-semibold text-slate-900 mt-1">
+                  {weatherData.current.windSpeedKmh} km/h
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Climate & Risk Advisories Banner */}
+          {/* Alerts */}
           <div className="space-y-3">
             {weatherData.climateAlerts.map((alert, i) => (
               <div
                 key={i}
-                className={`p-5 rounded-3xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                className={`p-4 rounded-xl border space-y-1 ${
                   alert.severity === "High"
-                    ? "bg-red-50 border-red-200 text-red-950"
+                    ? "bg-red-50/70 border-red-200 text-red-900"
                     : alert.severity === "Moderate"
-                    ? "bg-amber-50 border-amber-200 text-amber-950"
-                    : "bg-emerald-50 border-emerald-200 text-emerald-950"
+                    ? "bg-amber-50/70 border-amber-200 text-amber-900"
+                    : "bg-emerald-50/70 border-emerald-200 text-emerald-900"
                 }`}
               >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4 text-amber-600" />
-                    <span className="font-extrabold text-sm">{alert.title}</span>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-white/80 shadow-2xs">
-                      {alert.severity} Severity
-                    </span>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 font-semibold text-sm">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>{alert.title}</span>
                   </div>
-                  <p className="text-xs opacity-90">{alert.description}</p>
-                  <p className="text-xs font-semibold pt-1">
-                    Action: <strong>{alert.recommendedAction}</strong>
-                  </p>
+                  <span className="badge bg-white text-slate-700">{alert.severity}</span>
                 </div>
-                <div className="text-[10px] opacity-75 shrink-0 sm:text-right">
-                  Source: {alert.source}
-                </div>
+                <p className="text-xs opacity-90">{alert.description}</p>
+                <p className="text-xs font-medium pt-1">Action: {alert.recommendedAction}</p>
               </div>
             ))}
           </div>
 
-          {/* 7-Day Agronomic Forecast Grid */}
-          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-4">
+          {/* 7-Day Forecast (horizontal scroll on mobile, 7 cols on lg) */}
+          <div className="card space-y-4">
             <div>
-              <h3 className="font-extrabold text-base text-slate-900">
-                7-Day Agricultural Forecast Matrix ({currentDistrict.name})
-              </h3>
+              <h2 className="font-semibold text-base text-slate-900">
+                7-Day Forecast ({currentDistrict.name})
+              </h2>
               <p className="text-xs text-slate-500">
-                Helps schedule fertilizer broadcasting, foliar sprays, irrigation intervals, and harvesting
+                Plan spraying, fertilizer application, and harvesting windows
               </p>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+            <div className="flex lg:grid lg:grid-cols-7 gap-3 overflow-x-auto pb-2 lg:pb-0">
               {weatherData.forecast7Days.map((day, idx) => (
                 <div
                   key={idx}
-                  className="p-4 rounded-2xl bg-slate-50 hover:bg-emerald-50/50 border border-slate-200 text-center space-y-2 transition-colors"
+                  className="min-w-[120px] lg:min-w-0 p-3.5 rounded-lg bg-slate-50 border border-slate-200/70 text-center space-y-2 shrink-0"
                 >
-                  <div className="text-xs font-extrabold text-slate-800">{day.dayName}</div>
-                  <div className="text-[10px] text-slate-400">{day.date.slice(5)}</div>
-                  <CloudSun className="w-8 h-8 text-emerald-600 mx-auto" />
-                  <div className="text-xs font-bold text-slate-900">
+                  <div className="text-xs font-semibold text-slate-900">{day.dayName}</div>
+                  <div className="text-2xs text-slate-400">{day.date.slice(5)}</div>
+                  <CloudSun className="w-6 h-6 text-emerald-600 mx-auto" />
+                  <div className="text-xs font-semibold text-slate-900">
                     {day.tempMaxC}° / {day.tempMinC}°
                   </div>
-                  <div className="pt-2 border-t border-slate-200/80 text-[10px] space-y-0.5">
-                    <div className="text-blue-700 font-semibold">{day.rainfallMm} mm rain</div>
+                  <div className="pt-2 border-t border-slate-200/70 text-2xs space-y-0.5">
+                    <div className="text-blue-600 font-medium">{day.rainfallMm} mm</div>
                     <div className="text-slate-400">{day.precipitationProbability}% prob</div>
                   </div>
                 </div>
@@ -208,26 +167,22 @@ export default function WeatherClimatePage() {
             </div>
           </div>
 
-          {/* Harvesting & Cultivation Directives */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-2">
-              <h4 className="font-extrabold text-sm text-slate-900 flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-emerald-700" />
-                <span>Field Harvesting Advisory</span>
-              </h4>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                {weatherData.harvestingAdvisory}
-              </p>
+          {/* Advisories */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+            <div className="card space-y-1.5">
+              <h3 className="font-semibold text-sm text-slate-900 flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-emerald-600" />
+                <span>Harvesting Advisory</span>
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">{weatherData.harvestingAdvisory}</p>
             </div>
 
-            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-2">
-              <h4 className="font-extrabold text-sm text-slate-900 flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-emerald-700" />
-                <span>Soil Aeration & Spore Risk Directive</span>
-              </h4>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                {weatherData.cultivationAdvice}
-              </p>
+            <div className="card space-y-1.5">
+              <h3 className="font-semibold text-sm text-slate-900 flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                <span>Cultivation Advice</span>
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">{weatherData.cultivationAdvice}</p>
             </div>
           </div>
         </div>
