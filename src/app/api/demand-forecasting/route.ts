@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { generateNationalDemandForecast } from "@/lib/intelligence/demandForecastingEngine";
 import { requireApiRole } from "@/lib/server/auth";
+import { generateNationalForecastFromDB } from "@/lib/server/services/demandForecastingService";
 
 export const dynamic = "force-dynamic";
 
@@ -11,8 +11,7 @@ export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const category = searchParams.get("category");
-
-    const forecast = generateNationalDemandForecast();
+    const forecast = await generateNationalForecastFromDB();
 
     let crops = forecast.cropForecasts;
     if (category) {

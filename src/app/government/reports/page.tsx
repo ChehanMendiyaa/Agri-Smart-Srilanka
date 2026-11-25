@@ -1,125 +1,197 @@
 "use client";
 
 import React, { useState } from "react";
+import useSWR from "swr";
 import { Send } from "lucide-react";
+import { apiFetch, swrFetcher } from "@/lib/client/fetcher";
+import {
+  Button,
+  Card,
+  PageHeader,
+  StatusPill,
+  Field,
+  Input,
+  Textarea,
+  EmptyState,
+  ErrorState,
+  Skeleton,
+  useToast,
+} from "@/components/ui";
+
+interface DirectiveItem {
+  _id: string;
+  authorName: string;
+  title: string;
+  body: string;
+  targetDistricts: string[];
+  targetRoles: string[];
+  validUntil: string;
+  createdAt: string;
+}
 
 export default function GovernmentReportsPage() {
-  const [announcements, setAnnouncements] = useState([
-    {
-      id: "ann-1",
-      title: "Maha 2026/27 Fertilizer Subsidy & Credit Scheme Disbursement",
-      target: "All 25 Districts (Paddy & Highland Farmers)",
-      date: "Nov 2026",
-      status: "Published",
-    },
-    {
-      id: "ann-2",
-      title: "Crop Diversification Directives for Nuwara Eliya & Welimada",
-      target: "WU1, WU2 and IU2 Agro-Ecological Zones",
-      date: "Nov 2026",
-      status: "Published",
-    },
-    {
-      id: "ann-3",
-      title: "Quarantine Advisory: Late Blight Spore Suppression Protocols",
-      target: "Central Highlands Potato Farmers",
-      date: "Nov 2026",
-      status: "Broadcasted via SMS",
-    },
-  ]);
+  const { pushToast } = useToast();
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [districtsInput, setDistrictsInput] = useState("");
+  const [validUntil, setValidUntil] = useState(
+    new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10)
+  );
+  const [submitting, setSubmitting] = useState(false);
 
-  const [newTitle, setNewTitle] = useState("");
-  const [newTarget, setNewTarget] = useState("");
+  const { data, error, isLoading, mutate } = useSWR<{ directives: DirectiveItem[] }>(
+    "/api/directives",
+    swrFetcher
+  );
 
-  const handlePublish = (e: React.FormEvent) => {
+  const directives = data?.directives || [];
+
+  const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle) return;
-    setAnnouncements([
-      {
-        id: `ann-${Date.now()}`,
-        title: newTitle,
-        target: newTarget || "All Registered Farmers",
-        date: "Today",
-        status: "Published",
-      },
-      ...announcements,
-    ]);
-    setNewTitle("");
-    setNewTarget("");
+    if (!title.trim() || !body.trim()) {
+      pushToast({ title: "Enter both directive title and advisory message.", tone: "warning" });
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const targetDistricts = districtsInput
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      const res = await apiFetch<{ recipientCount: number }>("/api/directives", {
+        method: "POST",
+        body: JSON.stringify({
+          title: title.trim(),
+          body: body.trim(),
+          targetDistricts,
+          targetRoles: ["farmer"],
+          validUntil,
+        }),
+      });
+      await mutate();
+      setTitle("");
+      setBody("");
+      setDistrictsInput("");
+      pushToast({
+        title: "Directive published",
+        description: `Dispatched notification to ${res.recipientCount} farmer account(s).`,
+        tone: "success",
+      });
+    } catch (err) {
+      pushToast({
+        title: "Publish failed",
+        description: err instanceof Error ? err.message : "Could not publish directive.",
+        tone: "danger",
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <div className="space-y-6">
-      <div className="card border-l-4 border-l-blue-600">
-        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-          Reports & National Announcements
-        </h1>
-        <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Issue ministerial directives and broadcast advisories to registered farmers.
-        </p>
-      </div>
+      <PageHeader
+        title="Reports & Official Directives"
+        description="Persist ministerial advisories in MongoDB and fan out alerts to targeted farmer districts."
+      />
 
-      <div className="card space-y-4">
-        <h2 className="font-semibold text-base text-slate-900">Issue New Directive</h2>
+      <Card className="space-y-4">
+        <h2 className="font-semibold text-base text-slate-900">Issue New Farmer Directive</h2>
 
         <form onSubmit={handlePublish} className="space-y-3">
-          <div>
-            <label className="label">Directive Title</label>
-            <input
-              type="text"
-              placeholder="e.g. Seed Curing Procedures for Dambulla Big Onion Growers"
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              className="input"
+          <Field label="Directive Title" htmlFor="dir-title" required>
+            <Input
+              id="dir-title"
+              placeholder="e.g. Late Blight Preventive Spraying Advisory"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
             />
-          </div>
+          </Field>
 
-          <div>
-            <label className="label">Target Districts / Agro-Zones</label>
-            <input
-              type="text"
-              placeholder="e.g. Matale, Anuradhapura & Hambantota"
-              value={newTarget}
-              onChange={(e) => setNewTarget(e.target.value)}
-              className="input"
+          <Field label="Advisory Message" htmlFor="dir-body" required>
+            <Textarea
+              id="dir-body"
+              rows={3}
+              placeholder="Provide actionable DOA guidance and Agrarian Service Centre instructions..."
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
             />
+          </Field>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Field
+              label="Target Districts (comma-separated, leave blank for all)"
+              htmlFor="dir-districts"
+            >
+              <Input
+                id="dir-districts"
+                placeholder="e.g. Nuwara Eliya, Badulla"
+                value={districtsInput}
+                onChange={(e) => setDistrictsInput(e.target.value)}
+              />
+            </Field>
+
+            <Field label="Valid Until" htmlFor="dir-valid" required>
+              <Input
+                id="dir-valid"
+                type="date"
+                value={validUntil}
+                onChange={(e) => setValidUntil(e.target.value)}
+              />
+            </Field>
           </div>
 
           <div className="pt-1 flex justify-end">
-            <button
+            <Button
               type="submit"
-              className="btn bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 text-xs sm:text-sm"
+              loading={submitting}
+              leftIcon={<Send className="w-4 h-4" aria-hidden="true" />}
             >
-              <Send className="w-4 h-4" />
-              <span>Publish Directive</span>
-            </button>
+              Publish & Notify Farmers
+            </Button>
           </div>
         </form>
-      </div>
+      </Card>
 
-      <div className="card space-y-4">
-        <h2 className="font-semibold text-base text-slate-900">Active Directives</h2>
+      <Card className="space-y-4">
+        <h2 className="font-semibold text-base text-slate-900">
+          Published Directives ({directives.length})
+        </h2>
 
-        <div className="space-y-3">
-          {announcements.map((item) => (
-            <div
-              key={item.id}
-              className="p-4 rounded-lg bg-slate-50 border border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-            >
-              <div>
-                <h3 className="font-medium text-sm text-slate-900">{item.title}</h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Target: <strong className="text-slate-700">{item.target}</strong> · {item.date}
-                </p>
+        {isLoading ? (
+          <Skeleton className="h-40 w-full rounded-xl" />
+        ) : error ? (
+          <ErrorState
+            title="Unable to load directives"
+            message={error.message}
+            onRetry={() => mutate()}
+          />
+        ) : directives.length === 0 ? (
+          <EmptyState
+            title="No directives published yet"
+            description="Published directives appear here and notify targeted farmers."
+          />
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {directives.map((d) => (
+              <div key={d._id} className="py-3.5 space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-semibold text-sm text-slate-900">{d.title}</div>
+                  <StatusPill status={`Roles: ${d.targetRoles.join(", ")}`} tone="info" />
+                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">{d.body}</p>
+                <div className="text-xs text-slate-500">
+                  By {d.authorName} · Target:{" "}
+                  {d.targetDistricts.length > 0 ? d.targetDistricts.join(", ") : "All 25 Districts"} ·{" "}
+                  {new Date(d.createdAt).toLocaleDateString("en-LK")}
+                </div>
               </div>
-
-              <span className="badge bg-emerald-50 text-emerald-700 shrink-0 self-start sm:self-center">
-                {item.status}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
+            ))}
+          </div>
+        )}
+      </Card>
     </div>
   );
 }

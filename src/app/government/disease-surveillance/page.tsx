@@ -1,124 +1,176 @@
 "use client";
 
-import React from "react";
-import { BellRing } from "lucide-react";
+import React, { useState } from "react";
+import Link from "next/link";
+import useSWR from "swr";
+import { Download, BellRing } from "lucide-react";
+import { swrFetcher } from "@/lib/client/fetcher";
+import { downloadCsv } from "@/lib/client/csv";
 import { SriLankaMap } from "@/components/maps/SriLankaMap";
+import {
+  Button,
+  Card,
+  PageHeader,
+  StatusPill,
+  Field,
+  Select,
+  EmptyState,
+  ErrorState,
+  Skeleton,
+} from "@/components/ui";
 
-const OUTBREAKS = [
-  {
-    id: "ds-1",
-    pathogen: "Rice Blast (Pyricularia oryzae)",
-    crop: "Paddy (Bg 352)",
-    district: "Polonnaruwa & Anuradhapura",
-    casesReported: 64,
-    severity: "Demo only",
-    status: "Fictional demonstration record",
-    action: "No field action has been issued; this entry is fictional sample data.",
-  },
-  {
-    id: "ds-2",
-    pathogen: "Late Blight (Phytophthora infestans)",
-    crop: "Potato (Granola)",
-    district: "Nuwara Eliya (WU1)",
-    casesReported: 42,
-    severity: "Demo only",
-    status: "Fictional demonstration record",
-    action: "No field action has been issued; this entry is fictional sample data.",
-  },
-  {
-    id: "ds-3",
-    pathogen: "Chilli Leaf Curl Complex",
-    crop: "Green Chilli",
-    district: "Hambantota & Anuradhapura",
-    casesReported: 22,
-    severity: "Demo only",
-    status: "Fictional demonstration record",
-    action: "No field action has been issued; this entry is fictional sample data.",
-  },
-];
+interface ClusterItem {
+  districtId: string;
+  districtName: string;
+  cropId: string;
+  cropName: string;
+  diseaseName: string;
+  pathogenType: string;
+  count: number;
+  isCluster: boolean;
+  severity: string;
+  latestReportAt: string;
+  avgConfidence: number;
+}
 
 export default function DiseaseSurveillancePage() {
+  const [days, setDays] = useState("14");
+  const [threshold, setThreshold] = useState("3");
+
+  const { data, error, isLoading, mutate } = useSWR<{
+    totalReports: number;
+    note: string;
+    clusters: ClusterItem[];
+  }>(`/api/disease-reports?days=${days}&threshold=${threshold}`, swrFetcher);
+
+  const clusters = data?.clusters || [];
+
+  const handleExport = () => {
+    downloadCsv(
+      `agrismart-disease-surveillance-${new Date().toISOString().slice(0, 10)}.csv`,
+      ["District", "Crop", "Disease", "Pathogen", "Reports", "Cluster", "Avg Confidence", "Latest"],
+      clusters.map((c) => [
+        c.districtName,
+        c.cropName,
+        c.diseaseName,
+        c.pathogenType,
+        c.count,
+        c.isCluster ? "Yes" : "No",
+        c.avgConfidence,
+        c.latestReportAt,
+      ])
+    );
+  };
+
   return (
     <div className="space-y-6">
-      <div className="card border-l-4 border-l-red-600 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Disease Surveillance
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Demonstration layout only. No live reports, field confirmations or outbreak surveillance feed is connected.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => alert("Demo only: no biosecurity alert was sent.")}
-          className="btn bg-red-600 hover:bg-red-700 text-white px-4 py-2.5 text-xs sm:text-sm shrink-0"
-        >
-          <BellRing className="w-4 h-4" />
-          <span>Preview Alert</span>
-        </button>
-      </div>
-
-      <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-        <strong>FICTIONAL DEMONSTRATION REPORTS.</strong> These records are not confirmed cases or outbreaks. No quarantine, pesticide, containment or government action has been issued from this application.
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 card space-y-3">
-          <div>
-            <h2 className="font-semibold text-base text-slate-900">Outbreak Cluster Map</h2>
-            <p className="text-xs text-slate-500">Geospatial dispersion of reported plant diseases</p>
+      <PageHeader
+        title="Disease Surveillance & Cluster Detection"
+        description={
+          data?.note || "Aggregated from submitted DiseaseReport records in MongoDB."
+        }
+        badge={
+          <StatusPill
+            status={`Sample size: ${data?.totalReports ?? 0} reports`}
+            tone={clusters.some((c) => c.isCluster) ? "danger" : "info"}
+          />
+        }
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              onClick={handleExport}
+              disabled={clusters.length === 0}
+              leftIcon={<Download className="w-4 h-4" aria-hidden="true" />}
+            >
+              Export CSV
+            </Button>
+            <Link href="/government/reports" className="btn-primary text-xs">
+              <BellRing className="w-4 h-4" aria-hidden="true" />
+              <span>Broadcast Directive</span>
+            </Link>
           </div>
-          <SriLankaMap className="h-[360px] w-full" />
-        </div>
+        }
+      />
 
-        <div className="lg:col-span-5 space-y-3">
-          <h2 className="font-semibold text-base text-slate-900">
-            Active Outbreak Clusters ({OUTBREAKS.length})
-          </h2>
+      <Card className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Field label="Rolling Window" htmlFor="ds-days">
+          <Select id="ds-days" value={days} onChange={(e) => setDays(e.target.value)}>
+            <option value="7">Last 7 days</option>
+            <option value="14">Last 14 days</option>
+            <option value="30">Last 30 days</option>
+          </Select>
+        </Field>
+        <Field label="Cluster Alert Threshold" htmlFor="ds-thresh">
+          <Select id="ds-thresh" value={threshold} onChange={(e) => setThreshold(e.target.value)}>
+            <option value="2">2+ reports in district</option>
+            <option value="3">3+ reports in district</option>
+            <option value="5">5+ reports in district</option>
+          </Select>
+        </Field>
+      </Card>
 
-          {OUTBREAKS.map((ob) => (
-            <div key={ob.id} className="card space-y-3">
-              <div className="flex items-start justify-between gap-2">
-                <span className="font-semibold text-sm text-slate-900">{ob.pathogen}</span>
-                <span
-                  className={`badge shrink-0 ${
-                    ob.severity === "Critical"
-                      ? "bg-red-50 text-red-700"
-                      : "bg-amber-50 text-amber-700"
-                  }`}
-                >
-                  {ob.severity}
-                </span>
-              </div>
-
-              <div className="text-xs text-slate-600 space-y-1">
-                <div>
-                  Crop: <strong className="text-slate-900">{ob.crop}</strong>
-                </div>
-                <div>
-                  Region: <strong className="text-slate-900">{ob.district}</strong> ({ob.casesReported} cases)
-                </div>
-                <p className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/70 text-slate-700 mt-1">
-                  <strong>Action:</strong> {ob.action}
-                </p>
-              </div>
-
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-                <span className="text-emerald-700 font-medium">{ob.status}</span>
-                <button
-                  type="button"
-                  onClick={() => alert(`Reviewing log for ${ob.pathogen}`)}
-                  className="font-medium text-blue-600 hover:underline"
-                >
-                  Incident Log
-                </button>
-              </div>
+      {isLoading ? (
+        <Skeleton className="h-80 w-full rounded-xl" />
+      ) : error ? (
+        <ErrorState
+          title="Unable to load surveillance clusters"
+          message={error.message}
+          onRetry={() => mutate()}
+        />
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <Card className="lg:col-span-7 space-y-3">
+            <div>
+              <h2 className="font-semibold text-base text-slate-900">District Surveillance Map</h2>
+              <p className="text-xs text-slate-500">
+                Reflects user-submitted diagnoses ({data?.totalReports ?? 0} reports in window), not a national census
+              </p>
             </div>
-          ))}
+            <SriLankaMap
+              selectedDistrictId={clusters[0]?.districtId}
+              className="h-[360px] w-full"
+            />
+          </Card>
+
+          <div className="lg:col-span-5 space-y-3">
+            <h2 className="font-semibold text-base text-slate-900">
+              Reported Groups ({clusters.length})
+            </h2>
+
+            {clusters.length === 0 ? (
+              <EmptyState
+                title="No disease reports in window"
+                description="When farmers submit leaf diagnoses, district clusters appear here automatically."
+              />
+            ) : (
+              clusters.map((ob, idx) => (
+                <Card key={idx} className="space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="font-semibold text-sm text-slate-900">{ob.diseaseName}</span>
+                    <StatusPill
+                      status={`${ob.count} cases · ${ob.severity}`}
+                      tone={ob.isCluster ? "danger" : "warning"}
+                    />
+                  </div>
+                  <div className="text-xs text-slate-600 space-y-0.5">
+                    <div>
+                      Crop: <strong className="text-slate-900">{ob.cropName}</strong> ({ob.pathogenType})
+                    </div>
+                    <div>
+                      District: <strong className="text-slate-900">{ob.districtName}</strong>
+                    </div>
+                    <div className="text-slate-500">
+                      Latest: {new Date(ob.latestReportAt).toLocaleString("en-LK")} · Avg confidence{" "}
+                      {ob.avgConfidence}%
+                    </div>
+                  </div>
+                </Card>
+              ))
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

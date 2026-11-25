@@ -1,11 +1,9 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { SRI_LANKA_DISTRICTS, DistrictData } from "@/lib/data/sriLankaDistricts";
-import { generateNationalDemandForecast } from "@/lib/intelligence/demandForecastingEngine";
-import { SriLankaMap } from "@/components/maps/SriLankaMap";
-import { TrendingUp, AlertTriangle, MapPin, ChevronRight, Download } from "lucide-react";
+import useSWR from "swr";
+import { MapPin, ArrowRight } from "lucide-react";
 import {
   BarChart,
   Bar,
@@ -15,218 +13,226 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import { formatKg } from "@/lib/utils";
+import { swrFetcher } from "@/lib/client/fetcher";
+import { SriLankaMap } from "@/components/maps/SriLankaMap";
+import type { DistrictOption } from "@/components/maps/FarmLocationPicker";
+import {
+  Card,
+  StatCard,
+  PageHeader,
+  StatusPill,
+  SourceBadge,
+  ChartCard,
+  CHART_TOOLTIP_STYLE,
+  Skeleton,
+  ErrorState,
+} from "@/components/ui";
 
-export default function GovernmentDashboardPage() {
-  const { summary } = useMemo(() => generateNationalDemandForecast(), []);
-  const [selectedDistrict, setSelectedDistrict] = useState<DistrictData>(SRI_LANKA_DISTRICTS[0]);
+interface GovOverviewResponse {
+  counts: {
+    farms: number;
+    activeCultivations: number;
+    districts: number;
+    crops: number;
+    diseaseReports: number;
+    directives: number;
+  };
+  farms: Array<{
+    id: string;
+    name: string;
+    districtId: string;
+    districtName: string;
+    agroZone: string;
+    landSizeAcres: number;
+    waterSource: string;
+    lat: number;
+    lng: number;
+  }>;
+  forecast: {
+    summary: {
+      season: string;
+      totalRegisteredAcres: number;
+      totalBaselineSupplyMT: number;
+      totalRegisteredSupplyMT: number;
+      totalProjectedDemandMT: number;
+      nationalSelfSufficiencyRate: number;
+      criticalShortageCrops: string[];
+      criticalOversupplyCrops: string[];
+    };
+    cropForecasts: Array<{
+      cropId: string;
+      cropName: string;
+      baselineDemandMT: number;
+      baselineSupplyMT: number;
+      registeredSupplyMT: number;
+      status: string;
+      baselineSource: string;
+      baselineAsOf: string;
+    }>;
+  };
+}
 
-  const districtChartData = summary.districtProductionBreakdown.map((d) => ({
-    name: d.district.split(" ")[0],
-    "Production (MT)": d.volumeMT,
+export default function GovernmentOverviewPage() {
+  const { data, error, isLoading, mutate } = useSWR<GovOverviewResponse>(
+    "/api/government/overview",
+    swrFetcher
+  );
+  const { data: refData } = useSWR<{ districts: DistrictOption[] }>("/api/reference", swrFetcher);
+
+  const districts = refData?.districts || [];
+  const [selectedDistrictId, setSelectedDistrictId] = useState("nuwara-eliya");
+  const selectedDistrict =
+    districts.find((d) => d.id === selectedDistrictId) || districts[0];
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-24 w-full rounded-xl" />
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-24 rounded-xl" />
+          ))}
+        </div>
+        <Skeleton className="h-96 w-full rounded-xl" />
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <ErrorState
+        title="Unable to load command overview"
+        message={error?.message}
+        onRetry={() => mutate()}
+      />
+    );
+  }
+
+  const { counts, farms, forecast } = data;
+  const chartData = forecast.cropForecasts.slice(0, 7).map((c) => ({
+    crop: c.cropName.split(" ")[0],
+    Demand: c.baselineDemandMT,
+    Baseline: c.baselineSupplyMT,
+    Registered: c.registeredSupplyMT,
   }));
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="card border-l-4 border-l-blue-600 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <span className="badge bg-amber-50 text-amber-800 mb-1.5">DEMO DATA</span>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            National Agricultural Command
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Preview of regional monitoring and reporting. No verified government dataset is connected.
-          </p>
-        </div>
+      <PageHeader
+        title="National Agricultural Command Overview"
+        description={`Aggregated database telemetry for ${forecast.summary.season}.`}
+        badge={<StatusPill status={`${counts.farms} Registered Farms`} tone="info" />}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Link href="/government/demand-forecasting" className="btn-secondary text-xs">
+              Demand Forecasting
+            </Link>
+            <Link href="/government/reports" className="btn-primary text-xs">
+              Publish Directive
+            </Link>
+          </div>
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Link
-            href="/government/demand-forecasting"
-            className="btn bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 text-xs sm:text-sm"
-          >
-            <TrendingUp className="w-4 h-4" />
-            <span>Demand Forecasts</span>
-          </Link>
-          <button
-            type="button"
-            onClick={() => alert("Exporting National Maha 2026/27 Dossier...")}
-            className="btn-secondary text-xs sm:text-sm"
-          >
-            <Download className="w-4 h-4" />
-            <span>Export Dossier</span>
-          </button>
-        </div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        <StatCard label="Registered Acres" value={`${forecast.summary.totalRegisteredAcres} ac`} />
+        <StatCard label="Baseline Supply" value={`${forecast.summary.totalBaselineSupplyMT.toLocaleString()} MT`} />
+        <StatCard label="Registered Supply" value={`${forecast.summary.totalRegisteredSupplyMT.toLocaleString()} MT`} />
+        <StatCard label="Baseline Demand" value={`${forecast.summary.totalProjectedDemandMT.toLocaleString()} MT`} />
+        <StatCard label="Disease Reports" value={counts.diseaseReports} />
+        <StatCard label="Directives Sent" value={counts.directives} />
       </div>
 
-      <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-        <strong>DEMONSTRATION VALUES — NOT OFFICIAL STATISTICS.</strong> Farmer counts, farm counts, cultivated area, forecast totals, disease reports and climate watches below are illustrative only. This portal is not an authorized Department of Agriculture system.
-      </div>
-
-      {/* Key Macro Metrics */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-        <div className="stat-card">
-          <span className="stat-label">Registered Farmers</span>
-          <span className="stat-value text-xl">142,500</span>
-          <span className="text-xs text-emerald-600 font-medium">+3.8% season</span>
-        </div>
-
-        <div className="stat-card">
-          <span className="stat-label">Registered Farms</span>
-          <span className="stat-value text-xl">188,400</span>
-          <span className="text-xs text-slate-500">25 Districts</span>
-        </div>
-
-        <div className="stat-card">
-          <span className="stat-label">Cultivation Area</span>
-          <span className="stat-value text-xl">895,400 Ha</span>
-          <span className="text-xs text-blue-600 font-medium">Maha Peak</span>
-        </div>
-
-        <div className="stat-card">
-          <span className="stat-label">Expected Harvest</span>
-          <span className="stat-value text-xl text-emerald-600">
-            {formatKg(summary.totalProjectedProductionMT)}
-          </span>
-          <span className="text-xs text-slate-500">Self-Sufficiency 94%</span>
-        </div>
-
-        <div className="stat-card">
-          <span className="stat-label">Predicted Demand</span>
-          <span className="stat-value text-xl">
-            {formatKg(summary.totalProjectedDemandMT)}
-          </span>
-          <span className="text-xs text-slate-500">National target</span>
-        </div>
-
-        <div className="stat-card">
-          <span className="stat-label">Shortages</span>
-          <span className="stat-value text-xl text-amber-600">
-            {summary.criticalShortageCrops.length} Crops
-          </span>
-          <span className="text-xs text-slate-500">Beans, Big Onion, Chilli</span>
-        </div>
-
-        <div className="stat-card">
-          <span className="stat-label">Oversupply Risk</span>
-          <span className="stat-value text-xl text-red-600">
-            {summary.criticalOversupplyCrops.length} Crops
-          </span>
-          <span className="text-xs text-slate-500">Carrot, Tomato</span>
-        </div>
-
-        <div className="stat-card">
-          <span className="stat-label">Disease Cases</span>
-          <span className="stat-value text-xl text-red-600">128</span>
-          <span className="text-xs text-slate-500">4 Active clusters</span>
-        </div>
-
-        <div className="stat-card col-span-2 sm:col-span-1">
-          <span className="stat-label">Climate Watches</span>
-          <span className="stat-value text-xl text-blue-600">4 Districts</span>
-          <span className="text-xs text-slate-500">Monsoonal alerts</span>
-        </div>
-      </div>
-
-      {/* Map & Production Chart */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 card space-y-4">
+        <Card className="lg:col-span-7 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="font-semibold text-base text-slate-900 flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-blue-600" />
+                <MapPin className="w-4 h-4 text-blue-600" aria-hidden="true" />
                 <span>National Agricultural GIS Map</span>
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Select any district pin to inspect agro-zones, rainfall, and soil profile
+                Live farm pins and district reference centroids from MongoDB
               </p>
             </div>
-            <span className="badge bg-slate-100 text-slate-700 shrink-0">
-              {selectedDistrict.name}
-            </span>
+            {selectedDistrict && <StatusPill status={selectedDistrict.name} tone="info" />}
           </div>
 
           <SriLankaMap
-            selectedDistrictId={selectedDistrict.id}
-            onDistrictSelect={(d) =>
-              setSelectedDistrict((prev) => ({
-                ...prev,
-                ...d,
-                climateZone: d.climateZone as typeof prev.climateZone,
-              }))
-            }
+            districts={districts}
+            farms={farms}
+            selectedDistrictId={selectedDistrict?.id}
+            onDistrictSelect={(d) => setSelectedDistrictId(d.id)}
             className="h-[360px] w-full"
           />
 
-          <div className="pt-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            <div>
-              <span className="text-slate-400 block">District</span>
-              <span className="font-medium text-slate-900">{selectedDistrict.name}</span>
+          {selectedDistrict && (
+            <div className="pt-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div>
+                <span className="text-slate-500 block">District</span>
+                <span className="font-medium text-slate-900">{selectedDistrict.name}</span>
+              </div>
+              <div>
+                <span className="text-slate-500 block">Agro-Zones</span>
+                <span className="font-medium text-blue-700">{selectedDistrict.agroZones.join(", ")}</span>
+              </div>
+              <div>
+                <span className="text-slate-500 block">Elevation</span>
+                <span className="font-medium text-slate-900">{selectedDistrict.elevationMeters} m</span>
+              </div>
+              <div>
+                <span className="text-slate-500 block">Climate</span>
+                <span className="font-medium text-slate-900">{selectedDistrict.climateZone}</span>
+              </div>
             </div>
-            <div>
-              <span className="text-slate-400 block">Agro-Zones</span>
-              <span className="font-medium text-blue-700">{selectedDistrict.agroZones.join(", ")}</span>
-            </div>
-            <div>
-              <span className="text-slate-400 block">Maha Rainfall</span>
-              <span className="font-medium text-slate-900">{selectedDistrict.avgRainfallMahaMm} mm</span>
-            </div>
-            <div>
-              <span className="text-slate-400 block">Primary Soil</span>
-              <span className="font-medium text-slate-900 truncate block">
-                {selectedDistrict.primarySoilTypes[0]}
-              </span>
-            </div>
-          </div>
-        </div>
+          )}
+        </Card>
 
-        <div className="lg:col-span-5 card flex flex-col justify-between space-y-4">
-          <div className="space-y-4">
-            <div>
-              <h2 className="font-semibold text-base text-slate-900">
-                Regional Production Breakdown (MT)
-              </h2>
-              <p className="text-xs text-slate-500">Synthetic sample breakdown; no verified production source connected</p>
-            </div>
-
-            <div className="w-full h-60">
+        <div className="lg:col-span-5 space-y-4">
+          <ChartCard
+            title="Supply vs. Baseline Demand (MT)"
+            description="Baseline supply and farmer registered supply plotted separately"
+            headerAction={
+              <SourceBadge
+                source={forecast.cropForecasts[0]?.baselineSource || "demo"}
+                asOfDate={forecast.cropForecasts[0]?.baselineAsOf}
+                verified={forecast.cropForecasts[0]?.baselineSource !== "demo"}
+              />
+            }
+          >
+            <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={districtChartData} margin={{ top: 10, right: 10, left: -15, bottom: 0 }}>
+                <BarChart data={chartData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                  <XAxis dataKey="name" stroke="#64748b" fontSize={11} />
+                  <XAxis dataKey="crop" stroke="#64748b" fontSize={11} />
                   <YAxis stroke="#64748b" fontSize={11} />
-                  <Tooltip
-                    contentStyle={{
-                      borderRadius: "8px",
-                      border: "1px solid #e2e8f0",
-                      fontSize: "12px",
-                    }}
-                  />
-                  <Bar dataKey="Production (MT)" fill="#2563eb" radius={[4, 4, 0, 0]} />
+                  <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
+                  <Bar dataKey="Demand" fill="#2563eb" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="Baseline" fill="#10b981" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="Registered" fill="#f59e0b" radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
+          </ChartCard>
 
-            <div className="p-3.5 rounded-lg bg-amber-50/70 border border-amber-200 text-xs space-y-1">
-              <div className="font-semibold text-amber-900 flex items-center gap-1.5">
-                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>Re-balancing Advisory</span>
-              </div>
-              <p className="text-amber-800 leading-relaxed">
-                Sample alert only. No verified acreage, demand or crop-allocation dataset is connected; no planting directive has been issued.
-              </p>
-            </div>
-          </div>
-
-          <div className="pt-3 border-t border-slate-100">
+          <Card className="space-y-2 text-xs">
+            <div className="font-semibold text-slate-900">Status Highlights</div>
+            <p className="text-slate-600">
+              Shortage watchlist:{" "}
+              <strong>{forecast.summary.criticalShortageCrops.join(", ") || "None"}</strong>
+            </p>
+            <p className="text-slate-600">
+              Oversupply watchlist:{" "}
+              <strong>{forecast.summary.criticalOversupplyCrops.join(", ") || "None"}</strong>
+            </p>
             <Link
-              href="/government/food-waste"
-              className="text-xs font-medium text-blue-600 hover:text-blue-700 inline-flex items-center gap-1"
+              href="/government/demand-forecasting"
+              className="inline-flex items-center gap-1 text-blue-700 font-medium hover:underline pt-1"
             >
-              <span>Food Waste & Surplus Interventions</span>
-              <ChevronRight className="w-3.5 h-3.5" />
+              <span>Inspect full crop breakdown</span>
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </Link>
-          </div>
+          </Card>
         </div>
       </div>
     </div>

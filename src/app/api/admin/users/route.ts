@@ -1,0 +1,146 @@
+import { NextRequest, NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
+import { z } from "zod";
+import { requireApiRole, toSafeUser } from "@/lib/server/auth";
+import { referenceRepo, userRepo } from "@/lib/server/repositories";
+import { roleSchema, userCreateSchema } from "@/lib/shared/schemas";
+
+export const dynamic = "force-dynamic";
+
+const adminPatchSchema = z.object({
+  userId: z.string().trim().min(1),
+  role: roleSchema.optional(),
+  active: z.boolean().optional(),
+  district: z.string().trim().max(80).optional(),
+  newPassword: z.string().min(8).max(128).optional(),
+});
+
+export async function GET(req: NextRequest) {
+  const auth = await requireApiRole(req, ["admin"]);
+  if (auth.response) return auth.response;
+
+  try {
+    const users = await userRepo.list({});
+    return NextResponse.json({
+      success: true,
+      data: { users: users.map(toSafeUser) },
+    });
+  } catch (err) {
+    console.error("GET /api/admin/users error:", err);
+    return NextResponse.json(
+      { success: false, error: "Unable to load users." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(req: NextRequest) {
+  const auth = await requireApiRole(req, ["admin"]);
+  if (auth.response) return auth.response;
+
+  try {
+    const body = await req.json();
+    const parsed = userCreateSchema.safeParse(body);
+    if (!parsed.success || !parsed.data.password) {
+      return NextResponse.json(
+        { success: false, error: "Provide valid user details and a password (min 8 chars)." },
+        { status: 400 }
+      );
+    }
+
+    const existing = await userRepo.findByEmail(parsed.data.email);
+    if (existing) {
+      return NextResponse.json(
+        { success: false, error: "A user with this email already exists." },
+        { status: 409 }
+      );
+    }
+
+    const passwordHash = await bcrypt.hash(parsed.data.password, 10);
+    const created = await userRepo.upsertByEmail({
+      email: parsed.data.email,
+      passwordHash,
+      role: parsed.data.role,
+      name: parsed.data.name,
+      phone: parsed.data.phone,
+      district: parsed.data.district,
+      organization: parsed.data.organization,
+      language: parsed.data.language,
+      active: parsed.data.active,
+      source: "admin",
+    });
+
+    await referenceRepo.logAudit({
+      actorId: auth.user.id,
+      action: "CREATE_USER",
+      entity: "User",
+      entityId: String(created._id),
+      metadata: { email: created.email, role: created.role },
+    });
+
+    return NextResponse.json(
+      { success: true, data: { user: toSafeUser(created) } },
+      { status: 201 }
+    );
+  } catch (err) {
+    console.error("POST /api/admin/users error:", err);
+    return NextResponse.json(
+      { success: false, error: "Unable to create user." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(req: NextRequest) {
+  const auth = await requireApiRole(req, ["admin"]);
+  if (auth.response) return auth.response;
+
+  try {
+    const body = await req.json();
+    const parsed = adminPatchSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { success: false, error: "Invalid user update payload." },
+        { status: 400 }
+      );
+    }
+
+    const updates: Record<string, unknown> = {};
+    if (parsed.data.role) updates.role = parsed.data.role;
+    if (typeof parsed.data.active === "boolean") updates.active = parsed.data.active;
+    if (parsed.data.district !== undefined) updates.district = parsed.data.district;
+    if (parsed.data.newPassword) {
+      updates.passwordHash = await bcrypt.hash(parsed.data.newPassword, 10);
+    }
+
+    const updated = await userRepo.updateUserAdmin(parsed.data.userId, updates);
+    if (!updated) {
+      return NextResponse.json({ success: false, error: "User not found." }, { status: 404 });
+    }
+
+    await referenceRepo.logAudit({
+      actorId: auth.user.id,
+      action: parsed.data.newPassword
+        ? "RESET_PASSWORD"
+        : typeof parsed.data.active === "boolean"
+          ? parsed.data.active
+            ? "ACTIVATE_USER"
+            : "DEACTIVATE_USER"
+          : "UPDATE_USER",
+      entity: "User",
+      entityId: parsed.data.userId,
+      metadata: { role: parsed.data.role, active: parsed.data.active },
+    });
+
+    return NextResponse.json({
+      success: true,
+      data: { user: toSafeUser(updated) },
+    });
+  } catch (err) {
+    console.error("PATCH /api/admin/users error:", err);
+    return NextResponse.json(
+      { success: false, error: "Unable to update user." },
+      { status: 500 }
+    );
+  }
+}

@@ -144,6 +144,74 @@ export const referenceRepo = {
     );
   },
 
+  async listWeatherCaches(): Promise<IWeatherCacheDoc[]> {
+    await connectDB();
+    return WeatherCache.find().sort({ fetchedAt: -1 });
+  },
+
+  async upsertCrop(id: string, data: Partial<ICropDoc>): Promise<ICropDoc> {
+    await connectDB();
+    const normId = id.toLowerCase().trim();
+    return Crop.findOneAndUpdate(
+      { id: normId },
+      { $set: { ...data, id: normId } },
+      { upsert: true, new: true }
+    );
+  },
+
+  async upsertDistrict(id: string, data: Partial<IDistrictDoc>): Promise<IDistrictDoc> {
+    await connectDB();
+    const normId = id.toLowerCase().trim();
+    return District.findOneAndUpdate(
+      { id: normId },
+      { $set: { ...data, id: normId } },
+      { upsert: true, new: true }
+    );
+  },
+
+  async upsertMarket(id: string, data: Partial<IMarketDoc>): Promise<IMarketDoc> {
+    await connectDB();
+    const normId = id.toLowerCase().trim();
+    return Market.findOneAndUpdate(
+      { id: normId },
+      { $set: { ...data, id: normId } },
+      { upsert: true, new: true }
+    );
+  },
+
+  async upsertMarketPricesBulk(
+    rows: Array<{
+      marketId: string;
+      cropId: string;
+      date: Date;
+      farmgate: number;
+      wholesale: number;
+      retail: number;
+      priceChangeDailyPct?: number;
+      trend?: "Up" | "Down" | "Stable";
+      volumeTradedMT?: number;
+      source: string;
+      asOf: Date;
+    }>
+  ): Promise<number> {
+    await connectDB();
+    if (rows.length === 0) return 0;
+    const ops = rows.map((r) => ({
+      updateOne: {
+        filter: { cropId: r.cropId, marketId: r.marketId, date: r.date },
+        update: { $set: r },
+        upsert: true,
+      },
+    }));
+    await MarketPrice.bulkWrite(ops);
+    return rows.length;
+  },
+
+  async listAuditLogs(limit = 50) {
+    await connectDB();
+    return AuditLog.find().sort({ at: -1 }).limit(limit);
+  },
+
   async logAudit(params: {
     actorId: string;
     action: string;
