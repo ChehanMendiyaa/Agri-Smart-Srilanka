@@ -75,7 +75,7 @@ function LoginContent() {
 
   const applyDemoPreset = (presetEmail: string) => {
     setEmail(presetEmail);
-    setPassword("demo1234");
+    setPassword("demo123");
     setFormError(null);
     setFieldErrors({});
   };
