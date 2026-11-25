@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { VERIFIED_DISEASE_DATABASE } from "@/lib/data/demoDiseaseKnowledge";
-import type { DiseaseDiagnosisResponse } from "@/lib/intelligence/geminiAgriculturalService";
+import React, { useEffect, useState } from "react";
+import useSWR from "swr";
 import {
   Bug,
   AlertTriangle,
@@ -11,94 +10,192 @@ import {
   PhoneCall,
   UploadCloud,
   History,
+  RefreshCw,
 } from "lucide-react";
+import { apiFetch, swrFetcher } from "@/lib/client/fetcher";
+import type { DiseaseDiagnosisResponse, DiseaseKnowledgeDTO } from "@/lib/shared/diseaseTypes";
+import {
+  Button,
+  Card,
+  PageHeader,
+  StatusPill,
+  SourceBadge,
+  Textarea,
+  Skeleton,
+  ErrorState,
+  EmptyState,
+  useToast,
+} from "@/components/ui";
+
+interface MyReportItem {
+  _id: string;
+  cropName: string;
+  districtName: string;
+  diseaseName: string;
+  pathogenType: string;
+  confidence: number;
+  source: "ai" | "kb";
+  createdAt: string;
+}
+
+async function resizeImageToJpegDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      try {
+        const maxDim = 1280;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Canvas unavailable");
+        ctx.drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+        URL.revokeObjectURL(objectUrl);
+        resolve(dataUrl);
+      } catch (err) {
+        URL.revokeObjectURL(objectUrl);
+        reject(err);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error("Could not decode uploaded image."));
+    };
+    img.src = objectUrl;
+  });
+}
 
 export default function DiseaseDetectionPage() {
-  const [selectedPresetIndex, setSelectedPresetIndex] = useState(0);
-  const [customImage, setCustomImage] = useState<string | null>(null);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const { pushToast } = useToast();
+  const { data, isLoading, error, mutate } = useSWR<{
+    knowledge: DiseaseKnowledgeDTO[];
+    myReports: MyReportItem[];
+  }>("/api/disease-detection", swrFetcher);
+
+  const knowledge = data?.knowledge || [];
+  const myReports = data?.myReports || [];
+
+  const [selectedKbId, setSelectedKbId] = useState("");
+  const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
+  const [notes, setNotes] = useState("");
+  const [analyzing, setAnalyzing] = useState(false);
   const [diagnosis, setDiagnosis] = useState<DiseaseDiagnosisResponse | null>(null);
-  const [history, setHistory] = useState<DiseaseDiagnosisResponse[]>([]);
+  const [requestFailed, setRequestFailed] = useState<string | null>(null);
 
-  const activeSample = VERIFIED_DISEASE_DATABASE[selectedPresetIndex] || VERIFIED_DISEASE_DATABASE[0];
+  useEffect(() => {
+    if (!selectedKbId && knowledge[0]?.id) {
+      setSelectedKbId(knowledge[0].id);
+    }
+  }, [knowledge, selectedKbId]);
 
-  const handleRunDiagnosis = async () => {
-    if (!customImage) {
-      alert("Upload a JPG, PNG or WebP plant photo first. Sample images are not diagnosed.");
+  const activeEntry = knowledge.find((k) => k.id === selectedKbId) || knowledge[0];
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      pushToast({ title: "Choose a JPG, PNG, or WebP leaf photo.", tone: "warning" });
+      e.target.value = "";
       return;
     }
-    setIsAnalyzing(true);
     try {
-      const response = await fetch("/api/disease-detection", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cropName: activeSample.cropName, imageBase64OrUrl: customImage }),
-      });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Image analysis is unavailable.");
-      const result = payload.diagnosis as DiseaseDiagnosisResponse;
-      setDiagnosis(result);
-      setHistory((prev) => [result, ...prev.slice(0, 5)]);
-    } catch (error) {
-      alert(error instanceof Error ? error.message : "Image analysis is unavailable.");
-    } finally {
-      setIsAnalyzing(false);
+      const resized = await resizeImageToJpegDataUrl(file);
+      if (resized.length > 2_200_000) {
+        pushToast({ title: "Image remains too large after compression.", tone: "warning" });
+        return;
+      }
+      setImageDataUrl(resized);
+      setDiagnosis(null);
+      setRequestFailed(null);
+    } catch {
+      pushToast({ title: "Could not read image file.", tone: "danger" });
     }
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-        alert("Choose a JPG, PNG or WebP plant photo.");
-        e.target.value = "";
-        return;
-      }
-      if (file.size > 3 * 1024 * 1024) {
-        alert("The photo must be smaller than 3 MB for this demo service.");
-        e.target.value = "";
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setCustomImage(event.target?.result as string);
-        setDiagnosis(null);
-      };
-      reader.readAsDataURL(file);
+  const runDiagnosis = async () => {
+    if (!activeEntry) return;
+    setAnalyzing(true);
+    setRequestFailed(null);
+    try {
+      const res = await apiFetch<{ diagnosis: DiseaseDiagnosisResponse }>("/api/disease-detection", {
+        method: "POST",
+        body: JSON.stringify({
+          cropId: activeEntry.cropId,
+          cropName: activeEntry.cropName,
+          presetDiseaseId: activeEntry.id,
+          imageBase64OrUrl: imageDataUrl || undefined,
+          notes: notes.trim() || undefined,
+        }),
+      });
+      setDiagnosis(res.diagnosis);
+      await mutate();
+      pushToast({
+        title: res.diagnosis.isAIPowered
+          ? "AI screening complete and logged"
+          : "Offline KB screening logged",
+        tone: res.diagnosis.aiFailed ? "warning" : "success",
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "AI analysis failed.";
+      setRequestFailed(msg);
+      pushToast({ title: "Diagnosis request failed", description: msg, tone: "danger" });
+    } finally {
+      setAnalyzing(false);
     }
   };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-24 w-full rounded-xl" />
+        <Skeleton className="h-96 w-full rounded-xl" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <ErrorState
+        title="Unable to load disease detection module"
+        message={error.message}
+        onRetry={() => mutate()}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">
-      <div className="card border-l-4 border-l-emerald-600">
-        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-          AI Crop Disease Detection
-        </h1>
-        <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Preliminary image screening is advisory only. Upload your own plant photo; consult an agricultural officer before treatment.
-        </p>
-      </div>
+      <PageHeader
+        title="Crop Disease Screening & Knowledge Base"
+        description="Preliminary AI visual screening cross-checked against the Department of Agriculture knowledge base. Treatment advice is advisory only."
+      />
 
-      <div className="card p-5 sm:p-6 space-y-6">
-        <div>
-          <span className="label">Select Specimen or Upload Leaf Image</span>
+      <Card className="space-y-6">
+        <div className="space-y-2">
+          <span className="text-xs font-semibold text-slate-700 block">
+            Select Crop / Suspected Condition
+          </span>
           <div className="flex flex-wrap gap-2">
-            {VERIFIED_DISEASE_DATABASE.map((item, idx) => (
+            {knowledge.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => {
-                  setSelectedPresetIndex(idx);
-                  setCustomImage(null);
+                  setSelectedKbId(item.id);
                   setDiagnosis(null);
                 }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                  selectedPresetIndex === idx && !customImage
+                  selectedKbId === item.id
                     ? "bg-emerald-600 text-white border-emerald-600"
-                    : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                    : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
                 }`}
               >
-                {item.diseaseName.split(" ")[0]} ({item.cropName.split(" ")[0]})
+                {item.cropName.split(" ")[0]} · {item.diseaseName.split("(")[0].trim()}
               </button>
             ))}
           </div>
@@ -106,128 +203,195 @@ export default function DiseaseDetectionPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-5 space-y-3">
-            <div className="relative rounded-lg overflow-hidden aspect-[4/3] bg-slate-100 border border-slate-200">
-              <img
-                src={customImage || activeSample.sampleImage}
-                alt={activeSample.diseaseName}
-                className="w-full h-full object-cover"
-              />
+            <div className="rounded-lg overflow-hidden aspect-[4/3] bg-slate-50 border border-dashed border-slate-300 flex items-center justify-center p-4 text-center">
+              {imageDataUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={imageDataUrl}
+                  alt="Uploaded leaf preview"
+                  className="w-full h-full object-cover rounded"
+                />
+              ) : (
+                <div className="space-y-1.5 text-slate-500">
+                  <UploadCloud className="w-8 h-8 mx-auto text-slate-400" aria-hidden="true" />
+                  <p className="text-xs font-medium text-slate-700">
+                    Upload a clear leaf photo (auto-resized to max 1280px JPEG)
+                  </p>
+                  <p className="text-2xs">
+                    Or run without photo to consult the Offline Knowledge Base
+                  </p>
+                </div>
+              )}
             </div>
 
-            <label className="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-lg border border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50 cursor-pointer text-xs font-medium text-slate-700 transition-colors">
-              <UploadCloud className="w-4 h-4 text-slate-500" />
-              <span>Upload Leaf Photo</span>
-              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFileUpload} className="hidden" />
+            <label className="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-lg border border-slate-300 hover:border-emerald-500 bg-white cursor-pointer text-xs font-medium text-slate-700 transition-colors">
+              <UploadCloud className="w-4 h-4 text-slate-500" aria-hidden="true" />
+              <span>{imageDataUrl ? "Replace Leaf Photo" : "Choose Leaf Photo (JPG/PNG/WebP)"}</span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleFileChange}
+                className="hidden"
+              />
             </label>
 
-            <button
-              type="button"
-              onClick={handleRunDiagnosis}
-              disabled={isAnalyzing}
-              className="btn-primary w-full"
-            >
-              {isAnalyzing ? "Analyzing..." : "Diagnose Plant Disease"}
-            </button>
+            <Textarea
+              rows={2}
+              placeholder="Optional field notes (leaf spot age, weather, fertilizer history)..."
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
+
+            <Button className="w-full" loading={analyzing} onClick={runDiagnosis}>
+              {imageDataUrl ? "Run AI Disease Screening" : "Lookup Offline Knowledge Base"}
+            </Button>
           </div>
 
           <div className="lg:col-span-7">
-            {diagnosis ? (
+            {requestFailed ? (
+              <ErrorState
+                title="AI analysis failed"
+                message={requestFailed}
+                onRetry={runDiagnosis}
+              />
+            ) : diagnosis ? (
               <div className="space-y-4">
-                <div className="p-4 rounded-lg bg-emerald-50/70 border border-emerald-200">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-emerald-700">
-                      {diagnosis.pathogenType} Pathogen
-                    </span>
-                    <span className="badge bg-emerald-600 text-white">
-                      {diagnosis.confidenceScore > 0 ? `${diagnosis.confidenceScore}% preliminary` : "Unable to confirm"}
-                    </span>
+                {diagnosis.aiFailed && (
+                  <div className="p-3 rounded-lg bg-status-warningBg border border-status-warningBorder text-status-warningFg text-xs flex items-center justify-between gap-2">
+                    <span>AI analysis failed ({diagnosis.aiErrorMessage}). Showing Offline KB fallback.</span>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={runDiagnosis}
+                      leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
+                    >
+                      Retry AI
+                    </Button>
                   </div>
-                  <h2 className="text-lg font-semibold text-slate-900 mt-1">
-                    {diagnosis.diseaseName}
-                  </h2>
+                )}
+
+                <div className="p-4 rounded-lg bg-emerald-50/70 border border-emerald-200 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <StatusPill
+                      status={diagnosis.isAIPowered ? "AI Mode (Gemini)" : "Offline KB Mode"}
+                      tone={diagnosis.isAIPowered ? "info" : "warning"}
+                    />
+                    <StatusPill
+                      status={
+                        diagnosis.uncertain
+                          ? `Uncertain (${diagnosis.confidenceScore}%)`
+                          : `${diagnosis.confidenceScore}% screening match`
+                      }
+                      tone={diagnosis.uncertain ? "warning" : "success"}
+                    />
+                  </div>
+                  <h2 className="text-lg font-semibold text-slate-900">{diagnosis.diseaseName}</h2>
                   <p className="text-xs text-slate-600">
-                    {diagnosis.sinhalaName} · {diagnosis.tamilName}
+                    {diagnosis.sinhalaName} · {diagnosis.tamilName} · Pathogen: {diagnosis.pathogenType}
                   </p>
+                  <SourceBadge
+                    source={diagnosis.kbSource}
+                    asOfDate={diagnosis.analysisDate}
+                    verified={diagnosis.verifiedTreatments.length > 0}
+                  />
                 </div>
 
-                <div>
-                  <h3 className="text-xs font-semibold text-slate-900 mb-2">Observed Symptoms</h3>
-                  <ul className="space-y-1.5 text-xs text-slate-600">
-                    {diagnosis.symptoms.map((s, i) => (
-                      <li key={i} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                        <span>{s}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                {diagnosis.symptoms.length > 0 && (
+                  <div>
+                    <h3 className="text-xs font-semibold text-slate-900 mb-2">Observed Symptoms</h3>
+                    <ul className="space-y-1.5 text-xs text-slate-700">
+                      {diagnosis.symptoms.map((s, i) => (
+                        <li key={i} className="flex items-start gap-2">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+                          <span>{s}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
-                <div className="p-4 rounded-lg bg-slate-50 border border-slate-200/80">
-                  <h3 className="text-xs font-semibold text-slate-900 flex items-center gap-1.5 mb-2">
-                    <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                    <span>Treatment guidance</span>
+                {diagnosis.aiNotes && (
+                  <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600">
+                    <strong className="text-slate-800 block mb-0.5">AI Screening Notes</strong>
+                    {diagnosis.aiNotes}
+                  </div>
+                )}
+
+                <div className="p-4 rounded-lg bg-slate-50 border border-slate-200/80 space-y-2">
+                  <h3 className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-emerald-600" aria-hidden="true" />
+                    <span>Verified Knowledge Base Management</span>
                   </h3>
-                  <ul className="space-y-1.5 text-xs text-slate-600">
-                    {diagnosis.verifiedTreatments.map((tr, i) => (
-                      <li key={i} className="pl-2.5 border-l-2 border-emerald-500">
-                        {tr}
-                      </li>
-                    ))}
-                  </ul>
-                  {diagnosis.verifiedTreatments.length === 0 && (
-                    <p className="text-xs text-slate-600">No treatment is shown. Ask an agricultural officer to confirm the cause and current approved options.</p>
+                  {diagnosis.verifiedTreatments.length > 0 ? (
+                    <ul className="space-y-1.5 text-xs text-slate-700">
+                      {diagnosis.verifiedTreatments.map((tr, i) => (
+                        <li key={i} className="pl-2.5 border-l-2 border-emerald-500">
+                          {tr}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-xs text-slate-600">
+                      No verified treatment shown. Visit your Agrarian Service Centre before applying chemicals.
+                    </p>
                   )}
                 </div>
 
                 <div className="p-3.5 rounded-lg bg-amber-50/70 border border-amber-200 text-xs text-amber-900 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-medium">
-                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
                     <span>Advisory</span>
                   </div>
                   <p>{diagnosis.uncertaintyWarning}</p>
-                  <div className="flex items-center gap-1.5 text-emerald-800 font-medium pt-1">
-                    <PhoneCall className="w-3.5 h-3.5 shrink-0" />
+                  <div className="flex items-center gap-1.5 text-emerald-900 font-medium pt-1">
+                    <PhoneCall className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span>{diagnosis.officerContactAdvice}</span>
                   </div>
                 </div>
               </div>
             ) : (
-              <div className="h-full min-h-[240px] flex flex-col items-center justify-center p-6 text-center rounded-lg border border-dashed border-slate-200 bg-slate-50/50">
-                <Bug className="w-8 h-8 text-slate-300 mb-2" />
-                <p className="text-sm font-medium text-slate-700">Select or Upload a Leaf</p>
+              <div className="h-full min-h-[260px] flex flex-col items-center justify-center p-6 text-center rounded-lg border border-dashed border-slate-200 bg-slate-50/50">
+                <Bug className="w-8 h-8 text-slate-300 mb-2" aria-hidden="true" />
+                <p className="text-sm font-medium text-slate-700">Ready for Screening</p>
                 <p className="text-xs text-slate-500 mt-1 max-w-xs">
-                  Run disease diagnosis to inspect symptoms and view verified treatment protocols.
+                  Upload a leaf photograph for AI visual screening or query the verified offline knowledge base.
                 </p>
               </div>
             )}
           </div>
         </div>
-      </div>
+      </Card>
 
-      {history.length > 0 && (
-        <div className="card space-y-3">
-          <div className="flex items-center gap-2 font-semibold text-sm text-slate-900">
-            <History className="w-4 h-4 text-emerald-600" />
-            <span>Recent Diagnosis History</span>
-          </div>
+      <Card className="space-y-3">
+        <div className="flex items-center gap-2 font-semibold text-sm text-slate-900">
+          <History className="w-4 h-4 text-emerald-600" aria-hidden="true" />
+          <span>Logged Disease Reports ({myReports.length})</span>
+        </div>
+
+        {myReports.length === 0 ? (
+          <EmptyState
+            title="No logged reports yet"
+            description="Submitted screenings are stored in DiseaseReport and feed government surveillance."
+          />
+        ) : (
           <div className="divide-y divide-slate-100">
-            {history.map((h, i) => (
-              <div key={i} className="py-2.5 flex items-center justify-between text-xs">
+            {myReports.map((h) => (
+              <div key={h._id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
                 <div>
                   <span className="font-medium text-slate-900">{h.diseaseName}</span>
-                  <span className="text-slate-500 ml-2">({h.cropName})</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="text-slate-400">{new Date(h.analysisDate).toLocaleTimeString()}</span>
-                  <span className="badge bg-emerald-50 text-emerald-700">
-                    {h.confidenceScore}%
+                  <span className="text-slate-500 ml-2">
+                    ({h.cropName} · {h.districtName})
                   </span>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <StatusPill status={h.source === "ai" ? "AI" : "KB"} tone={h.source === "ai" ? "info" : "warning"} />
+                  <span className="text-slate-500">{h.confidence}%</span>
                 </div>
               </div>
             ))}
           </div>
-        </div>
-      )}
+        )}
+      </Card>
     </div>
   );
 }
