@@ -45,8 +45,19 @@ export interface IMarketPriceDoc extends Document {
   priceChangeDailyPct: number;
   trend: "Up" | "Down" | "Stable";
   volumeTradedMT: number;
+  priceType?: "wholesale" | "retail" | "farmgate" | "model_estimate";
+  priceLKRPerKg?: number | null;
+  unit?: string;
   source: string;
+  sourceId?: string;
+  sourceUrl?: string;
+  retrievedAt?: Date;
   asOf: Date;
+  licenseNote?: string;
+  parserVersion?: string;
+  rawDocumentSha256?: string;
+  verified?: boolean;
+  isEstimate?: boolean;
 }
 
 const MarketPriceSchema = new Schema<IMarketPriceDoc>(
@@ -60,13 +71,28 @@ const MarketPriceSchema = new Schema<IMarketPriceDoc>(
     priceChangeDailyPct: { type: Number, default: 0 },
     trend: { type: String, enum: ["Up", "Down", "Stable"], default: "Stable" },
     volumeTradedMT: { type: Number, default: 0 },
+    priceType: {
+      type: String,
+      enum: ["wholesale", "retail", "farmgate", "model_estimate"],
+      default: "wholesale",
+    },
+    priceLKRPerKg: { type: Number, default: null },
+    unit: { type: String, default: "Rs/kg" },
     source: { type: String, required: true, default: "demo" },
+    sourceId: { type: String, index: true },
+    sourceUrl: { type: String },
+    retrievedAt: { type: Date },
     asOf: { type: Date, required: true },
+    licenseNote: { type: String },
+    parserVersion: { type: String },
+    rawDocumentSha256: { type: String },
+    verified: { type: Boolean, default: true },
+    isEstimate: { type: Boolean, default: false, index: true },
   },
   { timestamps: true }
 );
 
-MarketPriceSchema.index({ cropId: 1, marketId: 1, date: 1 }, { unique: true });
+MarketPriceSchema.index({ cropId: 1, marketId: 1, date: 1, isEstimate: 1 }, { unique: true });
 
 export const MarketPrice: Model<IMarketPriceDoc> =
   mongoose.models.MarketPrice ||

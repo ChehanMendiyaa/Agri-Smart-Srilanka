@@ -14,6 +14,7 @@ const PUBLIC_API_PREFIXES = [
   "/api/auth/register",
   "/api/language",
   "/api/webhooks/n8n",
+  "/api/cron/pipeline",
   "/api/crop-recommendation",
   "/api/reference",
   "/api/public/overview",

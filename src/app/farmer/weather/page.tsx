@@ -2,7 +2,17 @@
 
 import React, { useEffect, useState } from "react";
 import useSWR from "swr";
-import { CloudSun, CloudRain, Droplets, Wind, AlertTriangle, Calendar, ShieldCheck } from "lucide-react";
+import {
+  CloudSun,
+  CloudRain,
+  Droplets,
+  Wind,
+  AlertTriangle,
+  Calendar,
+  ShieldCheck,
+  Bug,
+  ExternalLink,
+} from "lucide-react";
 import { swrFetcher } from "@/lib/client/fetcher";
 import type { DistrictWeatherReport } from "@/lib/shared/weatherTypes";
 import type { DistrictOption } from "@/components/maps/FarmLocationPicker";
@@ -16,6 +26,27 @@ import {
   Skeleton,
   ErrorState,
 } from "@/components/ui";
+
+interface DiseaseRiskItem {
+  districtId: string;
+  districtName: string;
+  cropId: string;
+  cropName: string;
+  diseaseRuleId: string;
+  diseaseName: string;
+  pathogenType: string;
+  growthStages: string[];
+  seasons: string[];
+  riskScore: number;
+  riskLevel: "Low" | "Moderate" | "High";
+  drivers: string[];
+  verified: boolean;
+  validationStatus: string;
+  citationTitle: string;
+  citationUrl: string;
+  citationPageOrSection: string;
+  asOfDate: string;
+}
 
 export default function WeatherClimatePage() {
   const { data: refData } = useSWR<{ districts: DistrictOption[] }>("/api/reference", swrFetcher);
@@ -41,14 +72,20 @@ export default function WeatherClimatePage() {
     swrFetcher
   );
 
+  const { data: riskRes } = useSWR<{ items: DiseaseRiskItem[] }>(
+    `/api/disease-risk?districtId=${encodeURIComponent(districtId)}`,
+    swrFetcher
+  );
+
   const weatherData = weatherRes?.report;
+  const diseaseRisks = riskRes?.items || [];
   const currentDistrict = districts.find((d) => d.id === districtId);
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Climate & Weather"
-        description="Cached district-centre 7-day forecast (30-minute WeatherCache) with full WMO weather codes."
+        title="Climate, Weather & Disease Risk"
+        description="Cached 7-day forecast with 10-year ERA5 historical anomaly and rule-based DOA crop disease risk."
         badge={
           weatherData ? (
             <StatusPill
@@ -170,6 +207,95 @@ export default function WeatherClimatePage() {
                 </div>
               </div>
             </div>
+          </Card>
+
+          {weatherData.climatology && (
+            <Card className="p-4 bg-slate-50/70 border border-slate-200 flex flex-wrap items-center justify-between gap-4 text-xs">
+              <div className="space-y-0.5">
+                <div className="font-semibold text-slate-900">
+                  10-Year Historical Month Baseline ({weatherData.climatology.periodLabel})
+                </div>
+                <div className="text-slate-600">
+                  Avg Temp: <strong>{weatherData.climatology.meanTempC}°C</strong>
+                  {weatherData.climatology.tempAnomalyC !== null && (
+                    <span className="ml-1.5 text-blue-700 font-medium">
+                      ({weatherData.climatology.tempAnomalyC >= 0 ? "+" : ""}
+                      {weatherData.climatology.tempAnomalyC}°C vs norm)
+                    </span>
+                  )}{" "}
+                  · Monthly Rainfall Avg:{" "}
+                  <strong>{weatherData.climatology.meanRainfallMm} mm</strong> (
+                  {weatherData.climatology.rainyDaysPerMonth} wet days/mo)
+                </div>
+              </div>
+              <SourceBadge source={weatherData.climatology.source} verified={true} />
+            </Card>
+          )}
+
+          {/* Part A: Weather-Driven Crop Disease Risk */}
+          <Card className="space-y-4">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <div>
+                <h2 className="font-semibold text-base text-slate-900 flex items-center gap-2">
+                  <Bug className="w-4 h-4 text-emerald-600" aria-hidden="true" />
+                  <span>Weather-Driven Disease Risk Outlook</span>
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Rule-based risk computed from Open-Meteo weather against cited DOA/RRDI/HORDI guides (not statistically validated against national incidence data).
+                </p>
+              </div>
+              <StatusPill status="Rule-based DOA model" tone="info" />
+            </div>
+
+            {diseaseRisks.length === 0 ? (
+              <div className="text-xs text-slate-500">
+                No weather disease risk scores computed yet for {currentDistrict?.name || districtId}.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {diseaseRisks.map((r) => (
+                  <div
+                    key={r.diseaseRuleId}
+                    className="p-3.5 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="font-semibold text-sm text-slate-900">{r.diseaseName}</div>
+                        <div className="text-2xs text-slate-500">
+                          {r.cropName} · {r.pathogenType}
+                        </div>
+                      </div>
+                      <StatusPill
+                        status={`${r.riskLevel} (${r.riskScore})`}
+                        tone={
+                          r.riskLevel === "High"
+                            ? "danger"
+                            : r.riskLevel === "Moderate"
+                              ? "warning"
+                              : "success"
+                        }
+                      />
+                    </div>
+                    <ul className="text-xs text-slate-600 space-y-1 list-disc list-inside">
+                      {r.drivers.map((drv, i) => (
+                        <li key={i}>{drv}</li>
+                      ))}
+                    </ul>
+                    <div className="pt-1 border-t border-slate-200/70 flex items-center justify-between text-2xs text-slate-500">
+                      <a
+                        href={r.citationUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-emerald-700 hover:underline truncate"
+                      >
+                        <span className="truncate">{r.citationTitle}</span>
+                        <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
+                      </a>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </Card>
 
           <div className="space-y-3">

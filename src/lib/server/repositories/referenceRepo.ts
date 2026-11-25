@@ -3,9 +3,11 @@ import { Types } from "mongoose";
 import { connectDB } from "../db";
 import {
   Market,
+  MarketAlias,
   MarketPrice,
   District,
   Crop,
+  DataSource,
   WeatherCache,
   AuditLog,
   type IMarketDoc,
@@ -13,6 +15,7 @@ import {
   type ICropDoc,
   type IWeatherCacheDoc,
 } from "../models";
+import { computeFreshness } from "./pipelineRepo";
 
 export interface MarketPriceDTO {
   marketId: string;
@@ -24,8 +27,16 @@ export interface MarketPriceDTO {
   priceChangeDailyPct: number;
   trend: "Up" | "Down" | "Stable";
   volumeTradedMT: number;
+  priceType?: string;
+  priceLKRPerKg?: number | null;
+  unit?: string;
   source: string;
+  sourceId?: string;
+  sourceUrl?: string;
   asOf: Date;
+  verified?: boolean;
+  isEstimate?: boolean;
+  stale?: boolean;
   marketName: string;
   marketCode: string;
   cropName: string;
@@ -65,30 +76,43 @@ export const referenceRepo = {
     const q = codeOrNameOrId.trim();
     if (!q || q.toUpperCase() === "ALL") return null;
     const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    return Market.findOne({
+    const direct = await Market.findOne({
       $or: [
         { id: q.toLowerCase() },
         { code: q.toUpperCase() },
         { name: new RegExp(`^${escaped}`, "i") },
       ],
     });
+    if (direct) return direct;
+
+    const aliasDoc = await MarketAlias.findOne({ alias: q.toLowerCase() }).lean();
+    if (!aliasDoc) return null;
+    return Market.findOne({ id: aliasDoc.marketId });
   },
 
   async listMarketPrices(params?: {
     market?: string;
     cropId?: string;
     latestOnly?: boolean;
+    includeEstimates?: boolean;
   }): Promise<{
     markets: IMarketDoc[];
     prices: MarketPriceDTO[];
   }> {
     await connectDB();
-    const markets = await Market.find({ active: true }).sort({ name: 1 });
+    const [markets, crops, sources] = await Promise.all([
+      Market.find({ active: true }).sort({ name: 1 }),
+      Crop.find({ active: true }),
+      DataSource.find({ type: "price" }).lean(),
+    ]);
     const marketMap = new Map(markets.map((m) => [m.id, m]));
-    const crops = await Crop.find({ active: true });
     const cropMap = new Map(crops.map((c) => [c.id, c]));
+    const sourceMap = new Map(sources.map((s) => [s.id, s]));
 
     const query: Record<string, unknown> = {};
+    if (!params?.includeEstimates) {
+      query.isEstimate = { $ne: true };
+    }
     if (params?.market && params.market.toUpperCase() !== "ALL") {
       const resolved = await this.resolveMarket(params.market);
       if (!resolved) {
@@ -100,13 +124,16 @@ export const referenceRepo = {
       query.cropId = params.cropId;
     }
 
-    const rows = await MarketPrice.find(query).sort({ date: -1, cropId: 1 }).lean();
+    const rows = await MarketPrice.find(query)
+      .sort({ date: -1, cropId: 1 })
+      .limit(params?.latestOnly === false ? 5000 : 1200)
+      .lean();
 
     let filtered = rows;
     if (params?.latestOnly) {
       const seen = new Set<string>();
       filtered = rows.filter((r) => {
-        const key = `${r.marketId}:${r.cropId}`;
+        const key = `${r.marketId}:${r.cropId}:${Boolean(r.isEstimate)}`;
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
@@ -116,8 +143,13 @@ export const referenceRepo = {
     const enriched = filtered.map((r) => {
       const m = marketMap.get(r.marketId);
       const c = cropMap.get(r.cropId);
+      const srcDoc = r.sourceId ? sourceMap.get(r.sourceId) : undefined;
+      const fresh = srcDoc
+        ? computeFreshness(srcDoc.lastSuccessAt ?? r.asOf, srcDoc.expectedMaxAgeDays ?? 7, srcDoc.ingestMode, srcDoc.lastStatus)
+        : { stale: false };
       return {
         ...r,
+        stale: fresh.stale,
         marketName: m?.name ?? r.marketId,
         marketCode: m?.code ?? r.marketId.toUpperCase(),
         cropName: c?.name ?? r.cropId,
@@ -198,12 +230,23 @@ export const referenceRepo = {
     if (rows.length === 0) return 0;
     const ops = rows.map((r) => ({
       updateOne: {
-        filter: { cropId: r.cropId, marketId: r.marketId, date: r.date },
-        update: { $set: r },
+        filter: { cropId: r.cropId, marketId: r.marketId, date: r.date, isEstimate: false },
+        update: {
+          $set: {
+            ...r,
+            priceType: "wholesale" as const,
+            priceLKRPerKg: r.wholesale,
+            unit: "Rs/kg",
+            sourceId: r.source,
+            retrievedAt: new Date(),
+            verified: true,
+            isEstimate: false,
+          },
+        },
         upsert: true,
       },
     }));
-    await MarketPrice.bulkWrite(ops);
+    await MarketPrice.bulkWrite(ops as Parameters<typeof MarketPrice.bulkWrite>[0]);
     return rows.length;
   },
 

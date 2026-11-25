@@ -43,6 +43,12 @@ test.describe("AgriSmart End-to-End Acceptance Scenarios (A-E)", () => {
     await farmerPage.goto("/farmer/weather");
     await expect(farmerPage.locator("main")).toBeVisible();
 
+    // Phase 12: Market Prices forecast section & Disease Detection Part A/B render cleanly
+    await farmerPage.goto("/farmer/market-prices");
+    await expect(farmerPage.locator("main")).toBeVisible();
+    await farmerPage.goto("/farmer/disease-detection");
+    await expect(farmerPage.locator("main")).toBeVisible();
+
     // Buyer login in separate context
     const buyerContext = await browser.newContext();
     const buyerPage = await buyerContext.newPage();

@@ -1,5 +1,6 @@
 import "server-only";
 import { referenceRepo } from "@/lib/server/repositories";
+import { pipelineRepo } from "@/lib/server/repositories/pipelineRepo";
 import type { ClimateAlert, DistrictWeatherReport, WeatherDay } from "@/lib/shared/weatherTypes";
 
 const CACHE_TTL_MS = 30 * 60 * 1000;
@@ -49,12 +50,31 @@ export async function getDistrictWeatherCached(districtId: string): Promise<Dist
   }
 
   const cachedDoc = await referenceRepo.getWeatherCache(district.id);
+  const climDoc = await pipelineRepo.getClimatologyForDistrict(district.id).catch(() => null);
+  const buildClimatology = (currentTemp: number | null) =>
+    climDoc
+      ? {
+          month: climDoc.month,
+          meanTempC: climDoc.meanTempC,
+          meanHumidityPct: climDoc.meanHumidityPct,
+          meanRainfallMm: climDoc.meanRainfallMm,
+          rainyDaysPerMonth: climDoc.rainyDaysPerMonth,
+          tempAnomalyC:
+            currentTemp !== null ? Math.round((currentTemp - climDoc.meanTempC) * 10) / 10 : null,
+          yearsCovered: climDoc.yearsCovered,
+          periodLabel: `${climDoc.periodStart.slice(0, 4)}–${climDoc.periodEnd.slice(0, 4)} ERA5`,
+          source: "Open-Meteo ERA5 Archive",
+        }
+      : null;
+
   const now = Date.now();
   if (cachedDoc && cachedDoc.fetchedAt) {
     const ageMs = now - new Date(cachedDoc.fetchedAt).getTime();
     if (ageMs < CACHE_TTL_MS && cachedDoc.payload) {
+      const payloadReport = cachedDoc.payload as unknown as DistrictWeatherReport;
       return {
-        ...(cachedDoc.payload as unknown as DistrictWeatherReport),
+        ...payloadReport,
+        climatology: payloadReport.climatology ?? buildClimatology(payloadReport.current?.tempC ?? null),
         cached: true,
         cacheAgeMinutes: Math.max(0, Math.round(ageMs / 60000)),
       };
@@ -195,6 +215,9 @@ export async function getDistrictWeatherCached(districtId: string): Promise<Dist
       cultivationAdvice:
         "Forecast guidance is advisory only; verify planting and pesticide timing with your local Agrarian Service Centre.",
       lastUpdated: new Date().toISOString(),
+      climatology: buildClimatology(
+        typeof data.current?.temperature_2m === "number" ? Math.round(data.current.temperature_2m) : null
+      ),
     };
 
     await referenceRepo.upsertWeatherCache(district.id, report as unknown as Record<string, unknown>);

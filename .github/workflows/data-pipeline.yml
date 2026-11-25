@@ -1,0 +1,53 @@
+name: AgriSmart Real Data & Forecasting Pipeline
+
+on:
+  schedule:
+    # Daily 01:00 UTC (06:30 IST): refresh weather forecasts & recompute DOA disease risk
+    - cron: "0 1 * * *"
+    # Weekly Sunday 02:00 UTC: retrain price forecasts vs seasonal-naive baseline
+    - cron: "0 2 * * 0"
+    # Monthly 5th 03:00 UTC: ingest WFP/HDX & World Bank RTFP + indicators
+    - cron: "0 3 5 * *"
+  workflow_dispatch:
+    inputs:
+      command:
+        description: "Pipeline command (run-all, compute-disease-risk, train-forecasts, ingest-hdx)"
+        required: true
+        default: "compute-disease-risk"
+
+jobs:
+  run-pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: data-pipeline/requirements.txt
+
+      - name: Install Python dependencies
+        run: pip install -r data-pipeline/requirements.txt
+
+      - name: Run Python pipeline stage
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+        run: |
+          cd data-pipeline
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python -m pipeline "${{ github.event.inputs.command }}"
+          elif [ "${{ github.event.schedule }}" = "0 2 * * 0" ]; then
+            python -m pipeline train-forecasts
+          elif [ "${{ github.event.schedule }}" = "0 3 5 * *" ]; then
+            python -m pipeline ingest-hdx && python -m pipeline ingest-worldbank-rtfp && python -m pipeline sync-production && python -m pipeline train-forecasts
+          else
+            python -m pipeline compute-disease-risk
+          fi
+
+      - name: Trigger Next.js daily weather cache sync (when configured)
+        if: secrets.APP_CRON_URL != '' && secrets.CRON_SECRET != ''
+        run: |
+          curl -fsS -X POST "${{ secrets.APP_CRON_URL }}/api/cron/pipeline" \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}"

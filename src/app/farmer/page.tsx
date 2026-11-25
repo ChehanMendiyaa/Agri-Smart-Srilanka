@@ -78,6 +78,23 @@ export default function FarmerDashboardPage() {
     swrFetcher
   );
 
+  const { data: riskRes } = useSWR<{
+    items: Array<{
+      diseaseRuleId: string;
+      cropName: string;
+      diseaseName: string;
+      riskLevel: "Low" | "Moderate" | "High";
+      riskScore: number;
+      drivers: string[];
+      citationUrl: string;
+    }>;
+  }>(
+    data?.primaryFarm?.districtId
+      ? `/api/disease-risk?districtId=${encodeURIComponent(data.primaryFarm.districtId)}`
+      : null,
+    swrFetcher
+  );
+
   if (isLoading) {
     return (
       <div className="space-y-6">
@@ -439,6 +456,53 @@ export default function FarmerDashboardPage() {
           )}
         </Card>
       </div>
+
+      {/* Weather-Driven Disease Risk Watch (Part A) */}
+      {(riskRes?.items?.length ?? 0) > 0 && (
+        <Card className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-semibold text-base text-slate-900">
+                Seasonal Disease Risk Watch — {primaryFarm?.districtName || "Your District"}
+              </h2>
+              <p className="text-xs text-slate-500">
+                Rule-based weather alerts citing Sri Lanka Dept. of Agriculture guides (advisory only)
+              </p>
+            </div>
+            <Link
+              href="/farmer/weather"
+              className="text-xs font-medium text-emerald-700 hover:underline inline-flex items-center gap-1"
+            >
+              <span>Full Risk Outlook</span>
+              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {riskRes!.items.slice(0, 3).map((r) => (
+              <div
+                key={r.diseaseRuleId}
+                className="p-3 rounded-lg bg-slate-50/80 border border-slate-200/80 space-y-1.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-sm text-slate-900">{r.diseaseName}</span>
+                  <StatusPill
+                    status={`${r.riskLevel} (${r.riskScore})`}
+                    tone={
+                      r.riskLevel === "High"
+                        ? "danger"
+                        : r.riskLevel === "Moderate"
+                          ? "warning"
+                          : "success"
+                    }
+                  />
+                </div>
+                <div className="text-xs text-slate-600">{r.cropName}</div>
+                <p className="text-2xs text-slate-500 line-clamp-2">{r.drivers[0]}</p>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
     </div>
   );
 }

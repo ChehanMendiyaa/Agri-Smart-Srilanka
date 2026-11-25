@@ -34,6 +34,12 @@ export default function AdminPage() {
     markets: unknown[];
   }>("/api/admin/datasets", swrFetcher);
 
+  const { data: pipeline } = useSWR<{
+    sources: Array<{ id: string; name: string; freshness: "green" | "amber" | "red"; ingestMode: string }>;
+    pendingQuarantine: unknown[];
+    runs: Array<{ status: string; pipeline: string; startedAt: string }>;
+  }>("/api/admin/pipeline", swrFetcher);
+
   const services = health
     ? [
         {
@@ -136,6 +142,51 @@ export default function AdminPage() {
               ))}
             </div>
           </Card>
+
+          {pipeline && (
+            <Card className="space-y-3">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <div>
+                  <h2 className="font-semibold text-base text-slate-900">
+                    Real-Data Pipeline Governance
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Registered external sources, SLA freshness status, and quarantined anomaly queue
+                  </p>
+                </div>
+                <Link href="/admin/datasets?tab=pipeline" className="text-xs font-medium text-emerald-700 hover:underline inline-flex items-center gap-1">
+                  <span>Open Pipeline Console</span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200">
+                  <span className="text-emerald-800 block">Fresh (Green)</span>
+                  <span className="text-lg font-bold text-emerald-900">
+                    {pipeline.sources.filter((s) => s.freshness === "green").length}
+                  </span>
+                </div>
+                <div className="p-3 rounded-lg bg-amber-50 border border-amber-200">
+                  <span className="text-amber-800 block">Manual / Aging (Amber)</span>
+                  <span className="text-lg font-bold text-amber-900">
+                    {pipeline.sources.filter((s) => s.freshness === "amber").length}
+                  </span>
+                </div>
+                <div className="p-3 rounded-lg bg-red-50 border border-red-200">
+                  <span className="text-red-800 block">Stale / Failed (Red)</span>
+                  <span className="text-lg font-bold text-red-900">
+                    {pipeline.sources.filter((s) => s.freshness === "red").length}
+                  </span>
+                </div>
+                <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                  <span className="text-slate-600 block">Quarantined Rows</span>
+                  <span className="text-lg font-bold text-slate-900">
+                    {pipeline.pendingQuarantine.length}
+                  </span>
+                </div>
+              </div>
+            </Card>
+          )}
         </>
       )}
 

@@ -2,12 +2,26 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
-import { Truck } from "lucide-react";
+import { Truck, TrendingUp, AlertCircle } from "lucide-react";
+import {
+  ResponsiveContainer,
+  ComposedChart,
+  Line,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+} from "recharts";
 import { swrFetcher } from "@/lib/client/fetcher";
 import { formatCurrencyLKR } from "@/lib/utils";
 import type { DistrictOption } from "@/components/maps/FarmLocationPicker";
 import {
   Card,
+  ChartCard,
+  CHART_TOOLTIP_STYLE,
+  ConfidenceBadge,
   PageHeader,
   StatusPill,
   SourceBadge,
@@ -33,8 +47,14 @@ interface MarketPriceItem {
   priceChangeDailyPct: number;
   trend: "Up" | "Down" | "Stable";
   volumeTradedMT: number;
+  priceType?: string;
+  priceLKRPerKg?: number | null;
   source: string;
+  sourceId?: string;
   asOf: string;
+  verified?: boolean;
+  isEstimate?: boolean;
+  stale?: boolean;
 }
 
 interface MarketItem {
@@ -53,13 +73,67 @@ interface TransportEstimate {
   source: string;
 }
 
+interface ForecastBundle {
+  cropId: string;
+  cropName: string;
+  marketId: string;
+  marketName: string;
+  priceType: string;
+  status: "ok" | "not_enough_data" | "fallback_baseline";
+  method: string;
+  trainStart: string;
+  trainEnd: string;
+  nObservations: number;
+  modelSmape: number | null;
+  baselineSmape: number | null;
+  beatsBaseline: boolean;
+  source: string;
+  sourceId: string;
+  asOfDate: string | null;
+  stale: boolean;
+  history: Array<{ month: string; observedLKRPerKg: number }>;
+  forecasts: Array<{
+    horizonStep: number;
+    targetDate: string;
+    pointForecastLKR: number;
+    lower80: number | null;
+    upper80: number | null;
+    lower95: number | null;
+    upper95: number | null;
+  }>;
+  modelEstimates: Array<{ month: string; estimateLKRPerKg: number; source: string }>;
+  availableSeries: Array<{
+    cropId: string;
+    cropName: string;
+    marketId: string;
+    marketName: string;
+    priceType: string;
+    status: string;
+    method: string;
+    nObservations: number;
+    modelSmape: number | null;
+    baselineSmape: number | null;
+  }>;
+}
+
 export default function MarketPricesPage() {
   const [selectedMarket, setSelectedMarket] = useState("ALL");
+  const [includeEstimates, setIncludeEstimates] = useState(false);
+  const [fcKey, setFcKey] = useState("");
   const [originDistrict, setOriginDistrict] = useState("Nuwara Eliya");
   const [destinationMarket, setDestinationMarket] = useState("DAMBULLA");
   const [cargoWeightMT, setCargoWeightMT] = useState(2.5);
 
   const { data: refData } = useSWR<{ districts: DistrictOption[] }>("/api/reference", swrFetcher);
+
+  const priceQuery = useMemo(() => {
+    const qs = new URLSearchParams();
+    if (selectedMarket !== "ALL") qs.set("market", selectedMarket);
+    if (includeEstimates) qs.set("estimates", "true");
+    const s = qs.toString();
+    return `/api/market-prices${s ? `?${s}` : ""}`;
+  }, [selectedMarket, includeEstimates]);
+
   const {
     data: priceRes,
     error,
@@ -70,12 +144,22 @@ export default function MarketPricesPage() {
     asOf: string | null;
     markets: MarketItem[];
     prices: MarketPriceItem[];
-  }>(
-    `/api/market-prices${
-      selectedMarket !== "ALL" ? `?market=${encodeURIComponent(selectedMarket)}` : ""
-    }`,
-    swrFetcher
-  );
+  }>(priceQuery, swrFetcher);
+
+  const forecastUrl = useMemo(() => {
+    const qs = new URLSearchParams();
+    if (fcKey) {
+      const [c, m, pt] = fcKey.split("::");
+      if (c) qs.set("crop", c);
+      if (m) qs.set("market", m);
+      if (pt) qs.set("priceType", pt);
+    }
+    if (includeEstimates) qs.set("estimates", "true");
+    const s = qs.toString();
+    return `/api/forecast/prices${s ? `?${s}` : ""}`;
+  }, [fcKey, includeEstimates]);
+
+  const { data: fcRes } = useSWR<ForecastBundle>(forecastUrl, swrFetcher);
 
   const { data: transportRes } = useSWR<{ estimate: TransportEstimate }>(
     `/api/transport-estimate?origin=${encodeURIComponent(originDistrict)}&destination=${encodeURIComponent(
@@ -95,11 +179,55 @@ export default function MarketPricesPage() {
     }
   }, [markets, destinationMarket]);
 
+  useEffect(() => {
+    if (!fcKey && fcRes?.cropId && fcRes?.marketId) {
+      setFcKey(`${fcRes.cropId}::${fcRes.marketId}::${fcRes.priceType}`);
+    }
+  }, [fcKey, fcRes]);
+
+  const forecastChartData = useMemo(() => {
+    if (!fcRes) return [];
+    const estByMonth = new Map((fcRes.modelEstimates || []).map((e) => [e.month, e.estimateLKRPerKg]));
+    const rows: Array<Record<string, string | number | null>> = fcRes.history.map((h) => ({
+      month: h.month,
+      observed: h.observedLKRPerKg,
+      forecast: null,
+      band95: null,
+      estimate: includeEstimates ? (estByMonth.get(h.month) ?? null) : null,
+    }));
+
+    if (fcRes.history.length > 0 && fcRes.forecasts.length > 0) {
+      const last = fcRes.history[fcRes.history.length - 1];
+      rows[rows.length - 1].forecast = last.observedLKRPerKg;
+    }
+
+    for (const step of fcRes.forecasts) {
+      rows.push({
+        month: step.targetDate,
+        observed: null,
+        forecast: step.pointForecastLKR,
+        band95:
+          step.lower95 !== null && step.upper95 !== null ? Math.round(step.upper95 - step.lower95) : null,
+        lower95: step.lower95,
+        upper95: step.upper95,
+        estimate: includeEstimates ? (estByMonth.get(step.targetDate) ?? null) : null,
+      });
+    }
+    return rows;
+  }, [fcRes, includeEstimates]);
+
   const columns: ColumnDef<MarketPriceItem>[] = [
     {
       key: "cropName",
       header: "Commodity",
-      render: (r) => <span className="font-medium text-slate-900">{r.cropName}</span>,
+      render: (r) => (
+        <div className="space-y-0.5">
+          <span className="font-medium text-slate-900">{r.cropName}</span>
+          {r.isEstimate && (
+            <div className="text-2xs font-medium text-amber-700">Model Estimate (World Bank RTFP)</div>
+          )}
+        </div>
+      ),
     },
     {
       key: "marketName",
@@ -107,51 +235,193 @@ export default function MarketPricesPage() {
       render: (r) => <span className="text-slate-600">{r.marketName}</span>,
     },
     {
-      key: "farmgate",
-      header: "Farmgate",
-      render: (r) => <span className="font-medium text-emerald-700">Rs. {r.farmgate}</span>,
-    },
-    {
       key: "wholesale",
       header: "Wholesale",
-      render: (r) => <span className="font-semibold text-slate-900">Rs. {r.wholesale}</span>,
+      render: (r) => (
+        <span className="font-semibold text-slate-900">
+          {r.priceType === "retail" && r.wholesale === r.retail ? "—" : `Rs. ${r.wholesale}`}
+        </span>
+      ),
     },
     {
       key: "retail",
-      header: "Retail",
-      render: (r) => <span className="text-slate-600">Rs. {r.retail}</span>,
+      header: "Retail / Benchmark",
+      render: (r) => <span className="text-slate-700 font-medium">Rs. {r.retail}</span>,
     },
     {
-      key: "trend",
-      header: "Trend",
+      key: "source",
+      header: "Source & Date",
       render: (r) => (
-        <StatusPill
-          status={`${r.priceChangeDailyPct > 0 ? "+" : ""}${r.priceChangeDailyPct}%`}
-          tone={r.trend === "Up" ? "success" : r.trend === "Down" ? "danger" : "neutral"}
+        <SourceBadge
+          source={r.isEstimate ? "Model Estimate (WB RTFP)" : r.source}
+          asOfDate={r.asOf}
+          verified={r.verified !== false && !r.isEstimate && r.source !== "demo"}
+          stale={Boolean(r.stale)}
         />
       ),
     },
     {
-      key: "volume",
-      header: "Volume",
+      key: "trend",
+      header: "Daily Δ",
       align: "right",
-      render: (r) => <span className="font-medium text-slate-700">{r.volumeTradedMT} MT</span>,
+      render: (r) => (
+        <StatusPill
+          status={r.isEstimate ? "Estimate" : `${r.priceChangeDailyPct > 0 ? "+" : ""}${r.priceChangeDailyPct}%`}
+          tone={
+            r.isEstimate
+              ? "warning"
+              : r.trend === "Up"
+                ? "success"
+                : r.trend === "Down"
+                  ? "danger"
+                  : "neutral"
+          }
+        />
+      ),
     },
   ];
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Market Price Intelligence"
-        description="Market prices across Sri Lankan Economic Centres stored in the MongoDB price bulletin."
+        title="Market Price Intelligence & Forecasting"
+        description="Observed market prices separated strictly from model estimates, with rolling-origin backtested monthly forecasts."
         badge={
           <SourceBadge
             source={priceRes?.source || "demo"}
             asOfDate={priceRes?.asOf}
             verified={Boolean(priceRes?.source && priceRes.source !== "demo")}
+            stale={Boolean(prices[0]?.stale)}
           />
         }
+        actions={
+          <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={includeEstimates}
+              onChange={(e) => setIncludeEstimates(e.target.checked)}
+              className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+            />
+            <span>Show World Bank RTFP Model Estimates</span>
+          </label>
+        }
       />
+
+      {/* Sourced Price Forecast & Backtest Explorer */}
+      {fcRes && (
+        <ChartCard
+          title={`Monthly Price Forecast — ${fcRes.cropName} (${fcRes.marketName})`}
+          description={`Series: ${fcRes.priceType} · Window ${fcRes.trainStart} to ${fcRes.trainEnd} (${fcRes.nObservations} monthly obs)`}
+          headerAction={
+            <div className="flex flex-wrap items-center gap-2">
+              <ConfidenceBadge
+                method={
+                  fcRes.status === "fallback_baseline"
+                    ? "Seasonal-Naive Fallback"
+                    : fcRes.method.toUpperCase()
+                }
+                errorMetric="sMAPE"
+                errorValue={fcRes.modelSmape}
+                insufficientData={fcRes.status === "not_enough_data"}
+              />
+              {fcRes.availableSeries.length > 0 && (
+                <Select
+                  aria-label="Select crop and market forecast series"
+                  value={fcKey}
+                  onChange={(e) => setFcKey(e.target.value)}
+                  className="sm:w-64 text-xs"
+                >
+                  {fcRes.availableSeries.map((s) => {
+                    const k = `${s.cropId}::${s.marketId}::${s.priceType}`;
+                    return (
+                      <option key={k} value={k}>
+                        {s.cropName} — {s.marketName} ({s.priceType}, {s.nObservations}m)
+                      </option>
+                    );
+                  })}
+                </Select>
+              )}
+            </div>
+          }
+          footer={
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+              <span>
+                Backtest vs Seasonal-Naive Baseline:{" "}
+                <strong>
+                  {fcRes.modelSmape !== null ? `${fcRes.modelSmape}%` : "N/A"} vs{" "}
+                  {fcRes.baselineSmape !== null ? `${fcRes.baselineSmape}%` : "N/A"}
+                </strong>
+                {fcRes.status === "fallback_baseline" &&
+                  " · Model did not beat baseline, so seasonal-naive is served."}
+              </span>
+              <SourceBadge
+                source={fcRes.source}
+                asOfDate={fcRes.asOfDate}
+                verified={true}
+                stale={fcRes.stale}
+              />
+            </div>
+          }
+        >
+          {fcRes.status === "not_enough_data" ? (
+            <div className="p-6 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-3 text-sm text-slate-700">
+              <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" aria-hidden="true" />
+              <div>
+                <strong>Not enough data:</strong> This series has only{" "}
+                <strong>{fcRes.nObservations}</strong> monthly observations (minimum 24 required for
+                honest backtested forecasting).
+              </div>
+            </div>
+          ) : (
+            <div className="h-72 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <ComposedChart data={forecastChartData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                  <XAxis dataKey="month" stroke="#64748b" fontSize={11} />
+                  <YAxis stroke="#64748b" fontSize={11} unit=" Rs" />
+                  <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
+                  <Legend wrapperStyle={{ fontSize: "12px" }} />
+                  <Area
+                    type="monotone"
+                    dataKey="upper95"
+                    name="95% Upper Bound"
+                    stroke="none"
+                    fill="#d1fae5"
+                    fillOpacity={0.5}
+                    connectNulls={false}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="observed"
+                    name="Observed Price (Rs/kg)"
+                    stroke="#047857"
+                    strokeWidth={2.5}
+                    dot={false}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="forecast"
+                    name="3-Month Forecast (Rs/kg)"
+                    stroke="#2563eb"
+                    strokeWidth={2.5}
+                    strokeDasharray="5 4"
+                  />
+                  {includeEstimates && (
+                    <Line
+                      type="monotone"
+                      dataKey="estimate"
+                      name="Model Estimate (World Bank RTFP)"
+                      stroke="#d97706"
+                      strokeWidth={1.75}
+                      dot={false}
+                    />
+                  )}
+                </ComposedChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </ChartCard>
+      )}
 
       <div className="flex flex-wrap gap-2">
         <button
@@ -196,9 +466,9 @@ export default function MarketPricesPage() {
         />
       ) : (
         <DataTable<MarketPriceItem>
-          data={prices}
+          data={prices.slice(0, 80)}
           columns={columns}
-          rowKey={(r, idx) => `${r.marketId}-${r.cropId}-${idx}`}
+          rowKey={(r, idx) => `${r.marketId}-${r.cropId}-${r.isEstimate ? "est" : "obs"}-${idx}`}
         />
       )}
 

@@ -13,6 +13,25 @@ const mockRepo = vi.hoisted(() => ({
   listAllCultivations: vi.fn(),
 }));
 
+vi.mock("@/lib/server/db", () => ({
+  connectDB: vi.fn(async () => ({})),
+}));
+
+vi.mock("@/lib/server/models", () => ({
+  ProductionStat: {
+    find: vi.fn(() => ({
+      sort: vi.fn(() => ({
+        lean: vi.fn(async () => []),
+      })),
+    })),
+  },
+  DemandBaseline: {
+    find: vi.fn(() => ({
+      lean: vi.fn(async () => []),
+    })),
+  },
+}));
+
 vi.mock("@/lib/server/repositories", () => ({
   referenceRepo: {
     getDistrictById: mockRepo.getDistrictById,
