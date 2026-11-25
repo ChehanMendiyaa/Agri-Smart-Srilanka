@@ -5,12 +5,12 @@ import Link from "next/link";
 import { Database, Users, CheckCircle2, ArrowRight } from "lucide-react";
 
 const SERVICES = [
-  { name: "Next.js Edge Runtime", status: "Operational (99.98%)", latency: "24ms" },
-  { name: "Google Gemini AI Engine", status: "Online", latency: "380ms" },
-  { name: "Open-Meteo Weather API", status: "Connected", latency: "65ms" },
-  { name: "MongoDB Atlas Cluster", status: "Ready", latency: "42ms" },
-  { name: "n8n Webhook Gateway", status: "Listening", latency: "12ms" },
-  { name: "HARTI Market Price Feed", status: "Synced", latency: "18ms" },
+  { name: "Next.js application", status: "Demo build", latency: "—" },
+  { name: "Google Gemini image analysis", status: "Key required", latency: "—" },
+  { name: "Weather provider", status: "Not verified", latency: "—" },
+  { name: "MongoDB Atlas persistence", status: "CRUD not connected", latency: "—" },
+  { name: "n8n notifications", status: "Not dispatching", latency: "—" },
+  { name: "HARTI market price feed", status: "Not connected", latency: "—" },
 ];
 
 export default function AdminPage() {
@@ -21,8 +21,12 @@ export default function AdminPage() {
           System Administration Console
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Monitor API gateways, agro-ecological datasets, and platform user roles.
+          Configuration preview. This screen does not probe live service health or manage production data.
         </p>
+      </div>
+
+      <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+        <strong>DEMO ADMIN CONSOLE.</strong> Values and service states are illustrative. This application does not authenticate with or control Sri Lankan government systems.
       </div>
 
       {/* 4 Stats */}
@@ -31,27 +35,27 @@ export default function AdminPage() {
           <span className="stat-label">System Status</span>
           <div className="text-lg font-semibold text-emerald-700 flex items-center gap-1.5 mt-0.5">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>Healthy</span>
+            <span>Demo build</span>
           </div>
-          <span className="text-xs text-slate-500">All services online</span>
+          <span className="text-xs text-slate-500">Integrations not verified</span>
         </div>
 
         <div className="stat-card">
           <span className="stat-label">Districts Synced</span>
           <span className="stat-value text-xl">25 / 25</span>
-          <span className="text-xs text-emerald-600 font-medium">100% coverage</span>
+          <span className="text-xs text-slate-500 font-medium">Sample directory entries</span>
         </div>
 
         <div className="stat-card">
           <span className="stat-label">DOA Crop Rules</span>
-          <span className="stat-value text-xl">14 Active</span>
-          <span className="text-xs text-slate-500">Suitability matrices</span>
+          <span className="stat-value text-xl">0 Verified</span>
+          <span className="text-xs text-slate-500">Rules require review</span>
         </div>
 
         <div className="stat-card">
           <span className="stat-label">API Telemetry</span>
-          <span className="stat-value text-xl text-violet-700">148.2k</span>
-          <span className="text-xs text-slate-500">Requests / day</span>
+          <span className="stat-value text-xl text-violet-700">—</span>
+          <span className="text-xs text-slate-500">Telemetry not connected</span>
         </div>
       </div>
 
@@ -66,12 +70,12 @@ export default function AdminPage() {
           {SERVICES.map((svc, i) => (
             <div key={i} className="px-5 py-3.5 flex items-center justify-between gap-4 text-xs">
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                <span className="w-2 h-2 rounded-full bg-slate-300 shrink-0" />
                 <span className="font-medium text-slate-900 truncate">{svc.name}</span>
               </div>
               <div className="flex items-center gap-3 shrink-0">
                 <span className="hidden sm:inline text-slate-400 font-mono">{svc.latency}</span>
-                <span className="badge bg-emerald-50 text-emerald-700">{svc.status}</span>
+                <span className="badge bg-slate-100 text-slate-600">{svc.status}</span>
               </div>
             </div>
           ))}

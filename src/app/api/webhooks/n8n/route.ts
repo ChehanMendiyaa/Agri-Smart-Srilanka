@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 
 const webhookSchema = z.object({
@@ -18,11 +19,16 @@ const webhookSchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
-    const authHeader = req.headers.get("x-n8n-secret") || req.nextUrl.searchParams.get("secret");
-    const configuredSecret = process.env.N8N_WEBHOOK_SECRET || "agri_secret_token_2026";
+    const suppliedSecret = req.headers.get("x-n8n-secret");
+    const configuredSecret = process.env.N8N_WEBHOOK_SECRET;
 
-    // Validate security token
-    if (authHeader && authHeader !== configuredSecret) {
+    if (!configuredSecret || configuredSecret.length < 32) {
+      return NextResponse.json({ error: "Webhook integration is not configured." }, { status: 503 });
+    }
+
+    const supplied = Buffer.from(suppliedSecret || "");
+    const expected = Buffer.from(configuredSecret);
+    if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
       return NextResponse.json({ error: "Unauthorized webhook token" }, { status: 401 });
     }
 
@@ -64,7 +70,8 @@ export async function POST(req: NextRequest) {
       workflowExecuted: event.workflow,
       targetRole: event.targetUserRole,
       log: eventLog,
-      status: "Notification Enqueued for Dispatch",
+      status: "accepted_demo_event_not_dispatched",
+      demo: true,
     });
   } catch (err: any) {
     return NextResponse.json(
@@ -76,8 +83,9 @@ export async function POST(req: NextRequest) {
 
 export async function GET() {
   return NextResponse.json({
-    status: "Active",
+    status: process.env.N8N_WEBHOOK_SECRET ? "Configured; POST still requires signed secret" : "Not configured",
     service: "AgriSmart Sri Lanka n8n Webhook Gateway",
+    demo: true,
     supportedWorkflows: [
       "WEATHER_ALERT (Workflow A)",
       "OVERSUPPLY_NOTIFICATION (Workflow B)",

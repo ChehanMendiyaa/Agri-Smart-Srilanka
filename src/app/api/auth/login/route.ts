@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { DEMO_USERS } from "@/lib/data/demoFarms";
 import { z } from "zod";
+import { createSessionToken, SESSION_COOKIE, SESSION_TTL_SECONDS } from "@/lib/auth/session";
 
 const loginSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(1),
-  role: z.enum(["farmer", "government", "buyer", "admin"]).optional(),
+  password: z.string().min(1).max(128),
+  role: z.enum(["farmer", "government", "buyer", "admin"]),
 });
 
 export async function POST(req: NextRequest) {
@@ -22,14 +23,14 @@ export async function POST(req: NextRequest) {
 
     const { email, password, role } = validation.data;
 
-    // Check demo user match
+    // Demo account only. Replace with a password-hash check against MongoDB before production use.
     const matched = Object.values(DEMO_USERS).find(
       (u) => u.email.toLowerCase() === email.toLowerCase()
     );
 
-    if (!matched) {
+    if (!matched || matched.role !== role || password !== "demo123") {
       return NextResponse.json(
-        { error: "Invalid user credentials. Please use demo credentials provided." },
+        { error: "Invalid email, password, or selected role." },
         { status: 401 }
       );
     }
@@ -42,16 +43,31 @@ export async function POST(req: NextRequest) {
       admin: "/admin",
     };
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
-      user: matched,
+      user: {
+        id: matched.id,
+        email: matched.email,
+        name: matched.name,
+        role: matched.role,
+        district: "district" in matched ? matched.district : undefined,
+        organization: "organization" in matched ? matched.organization : undefined,
+      },
       redirectUrl: redirectUrls[matched.role] || "/farmer",
-      token: `demo-jwt-token-${matched.id}-${Date.now()}`,
     });
+    const token = createSessionToken({ id: matched.id, email: matched.email, role: matched.role });
+    response.cookies.set(SESSION_COOKIE, token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: SESSION_TTL_SECONDS,
+    });
+    return response;
   } catch (err: any) {
     return NextResponse.json(
-      { error: "Authentication failed", message: err.message },
-      { status: 500 }
+      { error: "Authentication is unavailable. Check server configuration." },
+      { status: err?.message?.includes("JWT_SECRET") ? 503 : 500 }
     );
   }
 }

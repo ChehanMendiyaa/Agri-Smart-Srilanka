@@ -45,7 +45,7 @@ export default function CropRecommendationsPage() {
             Crop Recommendations
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Multi-criteria scoring across agro-zone ({selectedDistrict.agroZones.join(", ")}), elevation ({selectedDistrict.elevationMeters}m), and market demand.
+            Location-aware crop planning preview. Suitability rules and market figures still require source verification.
           </p>
         </div>
         <div className="shrink-0 text-left sm:text-right">
@@ -125,6 +125,7 @@ export default function CropRecommendationsPage() {
               <option value="Suitable">Suitable</option>
               <option value="Conditionally Suitable">Conditionally Suitable</option>
               <option value="Not Recommended">Not Recommended</option>
+              <option value="Insufficient Information">Insufficient Information</option>
             </select>
           </div>
         </div>
@@ -159,7 +160,9 @@ export default function CropRecommendationsPage() {
               ? "bg-slate-100 text-slate-700"
               : item.suitabilityStatus === "Conditionally Suitable"
               ? "bg-amber-50 text-amber-700"
-              : "bg-red-50 text-red-700";
+              : item.suitabilityStatus === "Not Recommended"
+              ? "bg-red-50 text-red-700"
+              : "bg-slate-100 text-slate-600";
 
           return (
             <div key={item.crop.id} className="card flex flex-col justify-between space-y-4">
@@ -172,7 +175,7 @@ export default function CropRecommendationsPage() {
                     </p>
                   </div>
                   <span className={`badge shrink-0 ${badgeStyle}`}>
-                    {item.suitabilityScore}/100
+                    {item.suitabilityScore === null ? "Needs verified data" : `${item.suitabilityScore}/100`}
                   </span>
                 </div>
 
@@ -192,7 +195,7 @@ export default function CropRecommendationsPage() {
                   <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
                     <div
                       className="h-full bg-emerald-600 rounded-full"
-                      style={{ width: `${item.suitabilityScore}%` }}
+                      style={{ width: `${item.suitabilityScore ?? 0}%` }}
                     />
                   </div>
                 </div>
@@ -204,11 +207,11 @@ export default function CropRecommendationsPage() {
                 <div className="grid grid-cols-2 gap-2 pt-3 border-t border-slate-100 text-xs">
                   <div>
                     <span className="text-slate-400 block">Est. Harvest ({landSize} ac)</span>
-                    <span className="font-medium text-slate-900">{formatKg(item.estimatedHarvestKg)}</span>
+                    <span className="font-medium text-slate-900">{item.estimatedHarvestKg === null ? "Not available" : formatKg(item.estimatedHarvestKg)}</span>
                   </div>
                   <div>
                     <span className="text-slate-400 block">Est. Revenue</span>
-                    <span className="font-medium text-emerald-700">{formatCurrencyLKR(item.estimatedRevenueLKR)}</span>
+                    <span className="font-medium text-emerald-700">{item.estimatedRevenueLKR === null ? "Not available" : formatCurrencyLKR(item.estimatedRevenueLKR)}</span>
                   </div>
                 </div>
 
@@ -269,7 +272,7 @@ export default function CropRecommendationsPage() {
                 </span>
               </div>
               <span className="text-2xl font-bold text-emerald-700">
-                {selectedCropModal.suitabilityScore}/100
+                {selectedCropModal.suitabilityScore === null ? "Insufficient information" : `${selectedCropModal.suitabilityScore}/100`}
               </span>
             </div>
 
@@ -293,8 +296,8 @@ export default function CropRecommendationsPage() {
             </div>
 
             <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 text-xs text-slate-600 space-y-1">
-              <span className="font-semibold text-slate-900 block">DOA Reference</span>
-              <p>{selectedCropModal.crop.departmentOfAgriGuide}</p>
+              <span className="font-semibold text-slate-900 block">Source status</span>
+              <p>This crop catalogue entry is demonstration data. A source-verified Department of Agriculture rule is not connected, so the app withholds suitability scores and yield or price estimates.</p>
             </div>
 
             <button

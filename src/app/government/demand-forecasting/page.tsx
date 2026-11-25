@@ -37,7 +37,7 @@ export default function GovernmentDemandForecastingPage() {
             National Demand Forecasting
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            National consumption vs. regional production targets for {summary.season}.
+            Illustrative sample series for {summary.season}; no verified national data feed is connected.
           </p>
         </div>
 
@@ -51,6 +51,10 @@ export default function GovernmentDemandForecastingPage() {
         </button>
       </div>
 
+      <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+        <strong>DEMO DATA — NOT OFFICIAL STATISTICS.</strong> Demand, supply, shortage and oversupply figures on this page are synthetic interface examples with no verified source coverage. Do not use them for production, procurement or policy decisions.
+      </div>
+
       {/* Chart */}
       <div className="card space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -59,7 +63,7 @@ export default function GovernmentDemandForecastingPage() {
               Commodity Supply vs. Demand (MT)
             </h2>
             <p className="text-xs text-slate-500">
-              Compare projected national harvest volume against domestic demand
+              Demo values only · source data and uncertainty coverage are not available
             </p>
           </div>
 
@@ -101,10 +105,10 @@ export default function GovernmentDemandForecastingPage() {
       <div className="card p-0 overflow-hidden">
         <div className="p-5 border-b border-slate-100">
           <h2 className="font-semibold text-base text-slate-900">
-            Crop Allocation Directives
+            Illustrative Sample Signals
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Advisories for Agrarian Service Centres and Extension Officers
+            Not official advisories. Connect verified data before using this view operationally.
           </p>
         </div>
 

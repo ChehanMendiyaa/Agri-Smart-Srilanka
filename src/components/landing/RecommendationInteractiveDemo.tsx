@@ -44,10 +44,14 @@ export function RecommendationInteractiveDemo() {
     <section id="crop-intelligence" className="section border-b border-slate-100">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         <div className="section-header">
-          <h2 className="section-title">Crop Suitability Sandbox</h2>
+          <h2 className="section-title">Location-based crop intelligence</h2>
           <p className="section-subtitle">
-            Evaluate 25 Sri Lankan districts across agro-ecological zones, elevation, water availability, and national market demand.
+            Explore the farm factors a future assessment will use. This demo has no verified crop rules, so it does not issue suitability scores or cultivation advice.
           </p>
+        </div>
+
+        <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+          Demonstration data only. District averages cannot establish conditions on an individual farm. Source-reviewed Department of Agriculture rules, soil tests and farm-level water and location details must be connected before recommendations are enabled.
         </div>
 
         {/* Sandbox Controls */}
@@ -152,7 +156,9 @@ export function RecommendationInteractiveDemo() {
                 ? "bg-slate-100 text-slate-700"
                 : item.suitabilityStatus === "Conditionally Suitable"
                 ? "bg-amber-50 text-amber-700"
-                : "bg-red-50 text-red-700";
+                : item.suitabilityStatus === "Not Recommended"
+                ? "bg-red-50 text-red-700"
+                : "bg-slate-100 text-slate-600";
 
             return (
               <div key={item.crop.id} className="card flex flex-col justify-between space-y-4">
@@ -165,7 +171,7 @@ export function RecommendationInteractiveDemo() {
                       </p>
                     </div>
                     <span className={`badge shrink-0 ${badgeStyle}`}>
-                      {item.suitabilityScore}/100
+                      {item.suitabilityScore === null ? "Needs verified data" : `${item.suitabilityScore}/100`}
                     </span>
                   </div>
 
@@ -194,11 +200,11 @@ export function RecommendationInteractiveDemo() {
                     </div>
                     <div>
                       <span className="text-slate-400 block">Est. Harvest (2 Ac)</span>
-                      <span className="font-medium text-slate-900">{formatKg(item.estimatedHarvestKg)}</span>
+                      <span className="font-medium text-slate-900">{item.estimatedHarvestKg === null ? "Not available" : formatKg(item.estimatedHarvestKg)}</span>
                     </div>
                     <div>
                       <span className="text-slate-400 block">Farmgate Price</span>
-                      <span className="font-medium text-slate-900">Rs. {item.expectedMarketPriceLKR}/kg</span>
+                      <span className="font-medium text-slate-900">{item.expectedMarketPriceLKR === null ? "Not available" : `Rs. ${item.expectedMarketPriceLKR}/kg`}</span>
                     </div>
                   </div>
                 </div>
@@ -207,12 +213,12 @@ export function RecommendationInteractiveDemo() {
                 <div className="pt-3 border-t border-slate-100 space-y-1.5">
                   <div className="flex justify-between text-xs text-slate-500">
                     <span>Suitability Score</span>
-                    <span className="font-medium text-slate-900">{item.suitabilityScore}%</span>
+                    <span className="font-medium text-slate-900">{item.suitabilityScore === null ? "Not calculated" : `${item.suitabilityScore}%`}</span>
                   </div>
                   <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
                     <div
                       className="h-full bg-emerald-600 rounded-full"
-                      style={{ width: `${item.suitabilityScore}%` }}
+                      style={{ width: `${item.suitabilityScore ?? 0}%` }}
                     />
                   </div>
                 </div>

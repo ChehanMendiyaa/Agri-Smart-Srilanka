@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { LucideIcon, Menu, X, LogOut, Sprout } from "lucide-react";
 import { useLanguage } from "./LanguageContext";
 
@@ -80,10 +80,17 @@ export function PortalShell({
   children,
 }: PortalShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { language, setLanguage } = useLanguage();
   const styles = ACCENT_STYLES[accent];
   const mobileBottomItems = navItems.slice(0, 4);
+
+  const handleSignOut = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.replace("/");
+    router.refresh();
+  };
 
   return (
     <div className="min-h-screen bg-slate-50/50 flex flex-col md:flex-row">
@@ -204,13 +211,14 @@ export function PortalShell({
             </div>
           )}
 
-          <Link
-            href="/"
+          <button
+            type="button"
+            onClick={handleSignOut}
             className="flex items-center gap-2.5 w-full px-3 py-2 rounded-lg text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors"
           >
             <LogOut className="w-4 h-4 text-slate-400" />
-            <span>Back to Home</span>
-          </Link>
+            <span>Sign out</span>
+          </button>
         </div>
       </aside>
 

@@ -12,8 +12,8 @@ const SURPLUS_ALERTS = [
     surplusVolumeMT: 5500,
     riskLevel: "Critical Glut Risk",
     recommendedIntervention:
-      "Activate cold-storage subsidization in Welimada and initiate bulk purchases for dehydration and cannery plants.",
-    status: "Intervention Active",
+      "Illustrative intervention field only. Verify verified production, storage capacity and buyer commitments before any action.",
+    status: "Demo record",
   },
   {
     id: "fw-2",
@@ -22,8 +22,8 @@ const SURPLUS_ALERTS = [
     surplusVolumeMT: 4000,
     riskLevel: "High Waste Risk",
     recommendedIntervention:
-      "Facilitate direct logistics corridors to tomato paste processing facilities in Jaffna and Kandy.",
-    status: "Routing Dispatched",
+      "Illustrative intervention field only. No logistics request has been sent and no processing partner is confirmed.",
+    status: "Demo record",
   },
   {
     id: "fw-3",
@@ -32,8 +32,8 @@ const SURPLUS_ALERTS = [
     surplusVolumeMT: 3200,
     riskLevel: "Moderate Waste Risk",
     recommendedIntervention:
-      "Divert excess produce to Northern and Southern urban retail markets where retail prices exceed Rs. 240/kg.",
-    status: "Monitoring",
+      "Illustrative intervention field only. Confirm current prices, transport costs and buyer demand before planning.",
+    status: "Demo record",
   },
 ];
 
@@ -45,21 +45,25 @@ export default function FoodWastePage() {
           Food Waste & Glut Prevention
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Detecting regional surpluses ahead of harvest to divert perishable produce into agro-processing and deficit markets.
+          Demonstration layout for surplus monitoring. No production, waste, processor or buyer data is connected.
         </p>
+      </div>
+
+      <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+        <strong>DEMO DATA — NO VERIFIED INTERVENTIONS.</strong> Sample quantities and income figures below are fictional examples. No produce has been diverted, purchased, stored or rescued by this application.
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="stat-card">
           <span className="stat-label">Diverted Surplus</span>
           <span className="stat-value text-xl text-emerald-600">12,700 MT</span>
-          <span className="text-xs text-slate-500">Rescued from market dumping</span>
+          <span className="text-xs text-slate-500">Illustrative sample value</span>
         </div>
 
         <div className="stat-card">
           <span className="stat-label">Farmer Income Protected</span>
           <span className="stat-value text-xl">Rs. 1.84B</span>
-          <span className="text-xs text-blue-600 font-medium">Forward purchase guarantees</span>
+          <span className="text-xs text-slate-500 font-medium">No guarantees issued</span>
         </div>
 
         <div className="stat-card">
