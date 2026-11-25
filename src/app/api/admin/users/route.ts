@@ -12,7 +12,10 @@ const adminPatchSchema = z.object({
   role: roleSchema.optional(),
   active: z.boolean().optional(),
   district: z.string().trim().max(80).optional(),
-  newPassword: z.string().min(8).max(128).optional(),
+  newPassword: z.string().min(8).max(128).refine(
+    (value) => Buffer.byteLength(value, "utf8") <= 72,
+    "Password must not exceed 72 UTF-8 bytes."
+  ).optional(),
 });
 
 export async function GET(req: NextRequest) {
@@ -47,6 +50,12 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+    if (parsed.data.role !== "farmer" && parsed.data.role !== "buyer") {
+      return NextResponse.json(
+        { success: false, error: "Government and administrator accounts must use an invitation." },
+        { status: 403 }
+      );
+    }
 
     const existing = await userRepo.findByEmail(parsed.data.email);
     if (existing) {
@@ -57,7 +66,7 @@ export async function POST(req: NextRequest) {
     }
 
     const passwordHash = await bcrypt.hash(parsed.data.password, 10);
-    const created = await userRepo.upsertByEmail({
+    const created = await userRepo.create({
       email: parsed.data.email,
       passwordHash,
       role: parsed.data.role,
@@ -111,6 +120,29 @@ export async function PATCH(req: NextRequest) {
     if (parsed.data.district !== undefined) updates.district = parsed.data.district;
     if (parsed.data.newPassword) {
       updates.passwordHash = await bcrypt.hash(parsed.data.newPassword, 10);
+    }
+
+    const target = await userRepo.findById(parsed.data.userId);
+    if (!target) {
+      return NextResponse.json({ success: false, error: "User not found." }, { status: 404 });
+    }
+
+    if (parsed.data.userId === auth.user.id && parsed.data.active === false) {
+      return NextResponse.json(
+        { success: false, error: "You cannot deactivate your own account." },
+        { status: 400 }
+      );
+    }
+
+    const removesActiveAdmin =
+      target.role === "admin" &&
+      target.active &&
+      (parsed.data.active === false || (parsed.data.role && parsed.data.role !== "admin"));
+    if (removesActiveAdmin && (await userRepo.countActiveAdmins()) <= 1) {
+      return NextResponse.json(
+        { success: false, error: "The last active administrator cannot be removed." },
+        { status: 409 }
+      );
     }
 
     const updated = await userRepo.updateUserAdmin(parsed.data.userId, updates);

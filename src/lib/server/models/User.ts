@@ -13,6 +13,8 @@ export interface IUserDoc extends Document {
   language: "en" | "si" | "ta";
   active: boolean;
   source: string;
+  sessionVersion: number;
+  isInitialAdmin: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -35,8 +37,15 @@ const UserSchema = new Schema<IUserDoc>(
     language: { type: String, enum: ["en", "si", "ta"], default: "en" },
     active: { type: Boolean, default: true },
     source: { type: String, default: "user" },
+    sessionVersion: { type: Number, default: 0, min: 0 },
+    isInitialAdmin: { type: Boolean, default: false, select: false },
   },
   { timestamps: true }
+);
+
+UserSchema.index(
+  { isInitialAdmin: 1 },
+  { unique: true, partialFilterExpression: { isInitialAdmin: true } }
 );
 
 export const User: Model<IUserDoc> =

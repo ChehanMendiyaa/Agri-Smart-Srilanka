@@ -114,8 +114,21 @@ export interface Translations {
     invalidEmail: string;
     passwordRequired: string;
     passwordMin: string;
+    passwordMaxBytes: string;
     nameRequired: string;
     phoneRequired: string;
+    roleLabel: string;
+    farmerRole: string;
+    buyerRole: string;
+    governmentRole: string;
+    adminRole: string;
+    invitationCodeLabel: string;
+    bootstrapTab: string;
+    bootstrapTitle: string;
+    bootstrapSubtitle: string;
+    bootstrapSecretLabel: string;
+    bootstrapPasswordMin: string;
+    bootstrapBtn: string;
   };
   common: {
     skipToContent: string;
@@ -279,8 +292,21 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       invalidEmail: "Enter a valid email address.",
       passwordRequired: "Password is required.",
       passwordMin: "Password must be at least 8 characters.",
+      passwordMaxBytes: "Password must not exceed 72 UTF-8 bytes.",
       nameRequired: "Full name is required.",
       phoneRequired: "Enter a valid phone number.",
+      roleLabel: "Account type",
+      farmerRole: "Farmer",
+      buyerRole: "Buyer",
+      governmentRole: "Government officer",
+      adminRole: "Administrator",
+      invitationCodeLabel: "Administrator invitation code",
+      bootstrapTab: "Initial admin setup",
+      bootstrapTitle: "Create the first administrator",
+      bootstrapSubtitle: "Use the one-time server setup secret. This setup closes after the first administrator is created.",
+      bootstrapSecretLabel: "One-time setup secret",
+      bootstrapPasswordMin: "Administrator password must be at least 12 characters.",
+      bootstrapBtn: "Create administrator",
     },
     common: {
       skipToContent: "Skip to main content",
@@ -442,8 +468,21 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       invalidEmail: "වලංගු විද්‍යුත් තැපැල් ලිපිනයක් ඇතුළත් කරන්න.",
       passwordRequired: "මුරපදය අවශ්‍ය වේ.",
       passwordMin: "මුරපදය අවම වශයෙන් අක්ෂර 8 ක් විය යුතුය.",
+      passwordMaxBytes: "මුරපදය UTF-8 බයිට් 72 නොඉක්මවිය යුතුය.",
       nameRequired: "සම්පූර්ණ නම අවශ්‍ය වේ.",
       phoneRequired: "වලංගු දුරකථන අංකයක් ඇතුළත් කරන්න.",
+      roleLabel: "ගිණුම් වර්ගය",
+      farmerRole: "ගොවි",
+      buyerRole: "ගැනුම්කරු",
+      governmentRole: "රජයේ නිලධාරී",
+      adminRole: "පරිපාලක",
+      invitationCodeLabel: "පරිපාලක ආරාධනා කේතය",
+      bootstrapTab: "පළමු පරිපාලක සැකසුම",
+      bootstrapTitle: "පළමු පරිපාලක ගිණුම සාදන්න",
+      bootstrapSubtitle: "සේවාදායකයේ එක් වරක් භාවිතා කරන සැකසුම් රහස භාවිතා කරන්න. පළමු පරිපාලකයා සෑදූ පසු මෙය වසා දමනු ඇත.",
+      bootstrapSecretLabel: "එක් වරක් භාවිතා කරන සැකසුම් රහස",
+      bootstrapPasswordMin: "පරිපාලක මුරපදය අවම වශයෙන් අක්ෂර 12 ක් විය යුතුය.",
+      bootstrapBtn: "පරිපාලක සාදන්න",
     },
     common: {
       skipToContent: "ප්‍රධාන අන්තර්ගතයට යන්න",
@@ -605,8 +644,21 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       invalidEmail: "சரியான மின்னஞ்சல் முகவரியை உள்ளிடவும்.",
       passwordRequired: "கடவுச்சொல் தேவை.",
       passwordMin: "கடவுச்சொல் குறைந்தது 8 எழுத்துகள் இருக்க வேண்டும்.",
+      passwordMaxBytes: "கடவுச்சொல் 72 UTF-8 பைட்டுகளைத் தாண்டக்கூடாது.",
       nameRequired: "முழுப் பெயர் தேவை.",
       phoneRequired: "சரியான தொலைபேசி எண்ணை உள்ளிடவும்.",
+      roleLabel: "கணக்கு வகை",
+      farmerRole: "விவசாயி",
+      buyerRole: "வாங்குபவர்",
+      governmentRole: "அரசு அதிகாரி",
+      adminRole: "நிர்வாகி",
+      invitationCodeLabel: "நிர்வாக அழைப்புக் குறியீடு",
+      bootstrapTab: "முதல் நிர்வாகி அமைப்பு",
+      bootstrapTitle: "முதல் நிர்வாகியை உருவாக்கவும்",
+      bootstrapSubtitle: "ஒருமுறை பயன்படுத்தும் சேவையக அமைப்பு ரகசியத்தைப் பயன்படுத்தவும். முதல் நிர்வாகி உருவாக்கப்பட்டதும் இந்த அமைப்பு முடக்கப்படும்.",
+      bootstrapSecretLabel: "ஒருமுறை அமைப்பு ரகசியம்",
+      bootstrapPasswordMin: "நிர்வாக கடவுச்சொல் குறைந்தது 12 எழுத்துகள் இருக்க வேண்டும்.",
+      bootstrapBtn: "நிர்வாகியை உருவாக்கு",
     },
     common: {
       skipToContent: "முதன்மை உள்ளடக்கத்திற்குச் செல்லவும்",

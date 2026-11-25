@@ -9,8 +9,13 @@ const adminArgsSchema = z.object({
   password: z
     .string()
     .min(12, "Admin password must be at least 12 characters long.")
+    .max(128, "Password must not exceed 128 characters.")
     .regex(/[A-Za-z]/, "Password must contain at least one letter.")
-    .regex(/[0-9]/, "Password must contain at least one number."),
+    .regex(/[0-9]/, "Password must contain at least one number.")
+    .refine(
+      (value) => Buffer.byteLength(value, "utf8") <= 72,
+      "Password must not exceed 72 UTF-8 bytes."
+    ),
   name: z.string().trim().min(2).max(100),
 });
 
@@ -43,12 +48,15 @@ async function main() {
 
   const passwordHash = await bcrypt.hash(parsed.data.password, 12);
   const existing = await User.findOne({ email: parsed.data.email });
+  const isFirstAdmin = (await User.countDocuments({ role: "admin" })) === 0;
 
   if (existing) {
     existing.name = parsed.data.name;
     existing.role = "admin";
     existing.passwordHash = passwordHash;
     existing.active = true;
+    existing.sessionVersion = (existing.sessionVersion ?? 0) + 1;
+    if (isFirstAdmin) existing.isInitialAdmin = true;
     await existing.save();
     console.log(`Updated existing admin user: ${existing.email}`);
   } else {
@@ -60,6 +68,7 @@ async function main() {
       district: "Colombo",
       preferredLanguage: "en",
       active: true,
+      isInitialAdmin: isFirstAdmin,
     });
     console.log(`Created new admin user: ${created.email} (id=${created._id})`);
   }

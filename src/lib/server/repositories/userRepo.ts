@@ -16,6 +16,50 @@ export const userRepo = {
     return User.findById(id).select("-passwordHash");
   },
 
+  async create(data: {
+    email: string;
+    passwordHash: string;
+    role: UserRole;
+    name: string;
+    phone: string;
+    title?: string;
+    district?: string;
+    organization?: string;
+    language?: AppLanguage;
+    active?: boolean;
+    source?: string;
+    isInitialAdmin?: boolean;
+  }): Promise<IUserDoc> {
+    await connectDB();
+    return User.create({
+      ...data,
+      email: data.email.toLowerCase().trim(),
+      language: data.language ?? "en",
+      active: data.active ?? true,
+      source: data.source ?? "user",
+    });
+  },
+
+  async countActiveAdmins(): Promise<number> {
+    await connectDB();
+    return User.countDocuments({ role: "admin", active: true });
+  },
+
+  async countAdmins(): Promise<number> {
+    await connectDB();
+    return User.countDocuments({ role: "admin" });
+  },
+
+  async revokeSessions(userId: string): Promise<boolean> {
+    await connectDB();
+    if (!Types.ObjectId.isValid(userId)) return false;
+    const result = await User.updateOne(
+      { _id: userId },
+      { $inc: { sessionVersion: 1 } }
+    );
+    return result.matchedCount === 1;
+  },
+
   async list(filter?: { role?: UserRole; active?: boolean }): Promise<IUserDoc[]> {
     await connectDB();
     const query: Record<string, unknown> = {};
@@ -75,8 +119,17 @@ export const userRepo = {
   ): Promise<IUserDoc | null> {
     await connectDB();
     if (!Types.ObjectId.isValid(userId)) return null;
-    return User.findByIdAndUpdate(userId, { $set: updates }, { new: true }).select(
-      "-passwordHash"
-    );
+    const invalidatesSessions =
+      updates.passwordHash !== undefined ||
+      updates.active !== undefined ||
+      updates.role !== undefined;
+    return User.findByIdAndUpdate(
+      userId,
+      {
+        $set: updates,
+        ...(invalidatesSessions ? { $inc: { sessionVersion: 1 } } : {}),
+      },
+      { new: true }
+    ).select("-passwordHash");
   },
 };
