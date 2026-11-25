@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import { SRI_LANKA_DISTRICTS, DistrictData } from "@/lib/data/sriLankaDistricts";
 import { Map, List } from "lucide-react";
+import type { DistrictOption } from "./FarmLocationPicker";
+import type { MapFarmPin } from "./SriLankaMapClient";
 
 const SriLankaMapClient = dynamic(() => import("./SriLankaMapClient"), {
   ssr: false,
@@ -15,21 +16,48 @@ const SriLankaMapClient = dynamic(() => import("./SriLankaMapClient"), {
 });
 
 interface SriLankaMapProps {
+  districts?: DistrictOption[];
+  farms?: MapFarmPin[];
   selectedDistrictId?: string;
-  onDistrictSelect?: (district: DistrictData) => void;
+  onDistrictSelect?: (district: DistrictOption) => void;
+  onCoordinatePick?: (lat: number, lng: number) => void;
   showFarms?: boolean;
   highlightedFarmId?: string;
   className?: string;
 }
 
 export function SriLankaMap({
+  districts: providedDistricts,
+  farms = [],
   selectedDistrictId,
   onDistrictSelect,
+  onCoordinatePick,
   showFarms = true,
   highlightedFarmId,
   className = "h-[420px] w-full",
 }: SriLankaMapProps) {
   const [viewMode, setViewMode] = useState<"map" | "list">("map");
+  const [fetchedDistricts, setFetchedDistricts] = useState<DistrictOption[]>([]);
+
+  useEffect(() => {
+    if (providedDistricts && providedDistricts.length > 0) return;
+    let active = true;
+    fetch("/api/reference")
+      .then((res) => res.json())
+      .then((json) => {
+        if (active && Array.isArray(json?.data?.districts)) {
+          setFetchedDistricts(json.data.districts);
+        }
+      })
+      .catch(() => {
+        // Keep empty list when offline
+      });
+    return () => {
+      active = false;
+    };
+  }, [providedDistricts]);
+
+  const districts = providedDistricts && providedDistricts.length > 0 ? providedDistricts : fetchedDistricts;
 
   return (
     <div className={`relative overflow-hidden border border-slate-200 bg-white rounded-xl flex flex-col ${className}`}>
@@ -54,21 +82,21 @@ export function SriLankaMap({
             type="button"
             onClick={() => setViewMode("map")}
             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-medium transition-colors ${
-              viewMode === "map" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
+              viewMode === "map" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <Map className="w-3.5 h-3.5" />
+            <Map className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Map</span>
           </button>
           <button
             type="button"
             onClick={() => setViewMode("list")}
             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-medium transition-colors ${
-              viewMode === "list" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
+              viewMode === "list" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <List className="w-3.5 h-3.5" />
-            <span>Districts ({SRI_LANKA_DISTRICTS.length})</span>
+            <List className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Districts ({districts.length})</span>
           </button>
         </div>
       </div>
@@ -77,14 +105,17 @@ export function SriLankaMap({
       <div className="flex-1 min-h-0 relative">
         {viewMode === "map" ? (
           <SriLankaMapClient
+            districts={districts}
+            farms={farms}
             selectedDistrictId={selectedDistrictId}
             onDistrictSelect={onDistrictSelect}
+            onCoordinatePick={onCoordinatePick}
             showFarms={showFarms}
             highlightedFarmId={highlightedFarmId}
           />
         ) : (
           <div className="h-full overflow-y-auto p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 bg-slate-50/50">
-            {SRI_LANKA_DISTRICTS.map((d) => {
+            {districts.map((d) => {
               const isSelected = selectedDistrictId === d.id;
               return (
                 <button
@@ -109,9 +140,11 @@ export function SriLankaMap({
                   <p className="text-xs text-slate-500 mt-1">
                     {d.agroZones.join(", ")} · {d.elevationMeters}m
                   </p>
-                  <p className="text-xs text-emerald-700 mt-1 truncate">
-                    {d.majorCrops.slice(0, 3).join(", ")}
-                  </p>
+                  {d.majorCrops && d.majorCrops.length > 0 && (
+                    <p className="text-xs text-emerald-700 mt-1 truncate">
+                      {d.majorCrops.slice(0, 3).join(", ")}
+                    </p>
+                  )}
                 </button>
               );
             })}

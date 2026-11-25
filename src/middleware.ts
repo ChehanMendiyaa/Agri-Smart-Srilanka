@@ -14,6 +14,7 @@ const PUBLIC_API_PREFIXES = [
   "/api/auth/register",
   "/api/webhooks/n8n",
   "/api/crop-recommendation",
+  "/api/reference",
 ];
 
 export async function middleware(req: NextRequest) {

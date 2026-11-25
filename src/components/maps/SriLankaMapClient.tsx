@@ -1,23 +1,41 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { MapContainer, TileLayer, CircleMarker, Marker, Popup, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, CircleMarker, Marker, Popup, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { SRI_LANKA_DISTRICTS, DistrictData } from "@/lib/data/sriLankaDistricts";
-import { DEMO_FARMS } from "@/lib/data/demoFarms";
+import type { DistrictOption } from "./FarmLocationPicker";
+
+export interface MapFarmPin {
+  id: string;
+  name: string;
+  districtName?: string;
+  agroZone: string;
+  landSizeAcres: number;
+  waterSource: string;
+  lat: number;
+  lng: number;
+  cropsSummary?: string;
+}
 
 interface SriLankaMapClientProps {
+  districts: DistrictOption[];
+  farms?: MapFarmPin[];
   selectedDistrictId?: string;
-  onDistrictSelect?: (district: DistrictData) => void;
+  onDistrictSelect?: (district: DistrictOption) => void;
+  onCoordinatePick?: (lat: number, lng: number) => void;
   showFarms?: boolean;
   highlightedFarmId?: string;
 }
 
 function MapCenterUpdater({
+  districts,
+  farms,
   selectedDistrictId,
   highlightedFarmId,
 }: {
+  districts: DistrictOption[];
+  farms: MapFarmPin[];
   selectedDistrictId?: string;
   highlightedFarmId?: string;
 }) {
@@ -25,20 +43,38 @@ function MapCenterUpdater({
 
   useEffect(() => {
     if (highlightedFarmId) {
-      const farm = DEMO_FARMS.find((f) => f.id === highlightedFarmId);
+      const farm = farms.find((f) => f.id === highlightedFarmId);
       if (farm) {
-        map.flyTo([farm.coordinates.lat, farm.coordinates.lng], 10, { duration: 0.7 });
+        map.flyTo([farm.lat, farm.lng], 10, { duration: 0.7 });
         return;
       }
     }
     if (selectedDistrictId) {
-      const dist = SRI_LANKA_DISTRICTS.find((d) => d.id === selectedDistrictId);
+      const dist = districts.find((d) => d.id === selectedDistrictId);
       if (dist) {
         map.flyTo([dist.coordinates.lat, dist.coordinates.lng], 9, { duration: 0.7 });
       }
     }
-  }, [selectedDistrictId, highlightedFarmId, map]);
+  }, [selectedDistrictId, highlightedFarmId, districts, farms, map]);
 
+  return null;
+}
+
+function ClickCoordinateHandler({
+  onPick,
+}: {
+  onPick?: (lat: number, lng: number) => void;
+}) {
+  useMapEvents({
+    click(e) {
+      if (onPick) {
+        onPick(
+          Math.round(e.latlng.lat * 10000) / 10000,
+          Math.round(e.latlng.lng * 10000) / 10000
+        );
+      }
+    },
+  });
   return null;
 }
 
@@ -55,8 +91,11 @@ const createFarmIcon = (isHighlighted: boolean) =>
   });
 
 export default function SriLankaMapClient({
+  districts,
+  farms = [],
   selectedDistrictId,
   onDistrictSelect,
+  onCoordinatePick,
   showFarms = true,
   highlightedFarmId,
 }: SriLankaMapClientProps) {
@@ -73,11 +112,14 @@ export default function SriLankaMapClient({
       />
 
       <MapCenterUpdater
+        districts={districts}
+        farms={farms}
         selectedDistrictId={selectedDistrictId}
         highlightedFarmId={highlightedFarmId}
       />
+      <ClickCoordinateHandler onPick={onCoordinatePick} />
 
-      {SRI_LANKA_DISTRICTS.map((d) => {
+      {districts.map((d) => {
         const isSelected = selectedDistrictId === d.id;
         return (
           <CircleMarker
@@ -105,11 +147,14 @@ export default function SriLankaMapClient({
                   {d.climateZone} · {d.agroZones.join(", ")}
                 </div>
                 <div className="text-slate-500">
-                  Elevation: {d.elevationMeters}m · {d.avgTempCelsius}°C
+                  Elevation: {d.elevationMeters}m
+                  {typeof d.avgTempCelsius === "number" ? ` · ${d.avgTempCelsius}°C` : ""}
                 </div>
-                <div className="pt-1 border-t border-slate-100 text-emerald-700 font-medium">
-                  {d.majorCrops.slice(0, 4).join(", ")}
-                </div>
+                {d.majorCrops && d.majorCrops.length > 0 && (
+                  <div className="pt-1 border-t border-slate-100 text-emerald-700 font-medium">
+                    {d.majorCrops.slice(0, 4).join(", ")}
+                  </div>
+                )}
               </div>
             </Popup>
           </CircleMarker>
@@ -117,26 +162,26 @@ export default function SriLankaMapClient({
       })}
 
       {showFarms &&
-        DEMO_FARMS.map((farm) => {
+        farms.map((farm) => {
           const isHighlighted = highlightedFarmId === farm.id;
           return (
             <Marker
               key={farm.id}
-              position={[farm.coordinates.lat, farm.coordinates.lng]}
+              position={[farm.lat, farm.lng]}
               icon={createFarmIcon(isHighlighted)}
             >
               <Popup>
                 <div className="text-xs space-y-1 min-w-[180px]">
                   <div className="font-semibold text-slate-900">{farm.name}</div>
-                  <div className="text-slate-600">
-                    {farm.farmerName} · {farm.landSizeAcres} Acres
-                  </div>
+                  <div className="text-slate-600">{farm.landSizeAcres} Acres</div>
                   <div className="text-slate-500">
-                    {farm.districtName} ({farm.agroZone}) · {farm.waterSource}
+                    {farm.districtName || ""} ({farm.agroZone}) · {farm.waterSource}
                   </div>
-                  <div className="pt-1 border-t border-slate-100 text-amber-700 font-medium">
-                    {farm.activeCrops.map((c) => c.cropName).join(", ")}
-                  </div>
+                  {farm.cropsSummary && (
+                    <div className="pt-1 border-t border-slate-100 text-amber-700 font-medium">
+                      {farm.cropsSummary}
+                    </div>
+                  )}
                 </div>
               </Popup>
             </Marker>

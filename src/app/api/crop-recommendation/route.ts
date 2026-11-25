@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { evaluateCropsForFarm, FarmEvaluationInput } from "@/lib/intelligence/cropSuitabilityEngine";
 import { z } from "zod";
 import { getSessionUserFromRequest } from "@/lib/server/auth";
 import { checkRateLimit, getClientIp } from "@/lib/server/rateLimit";
+import { evaluateCropsForFarmFromDB } from "@/lib/server/services/cropSuitabilityService";
 
 const evaluationSchema = z.object({
   districtId: z.string().trim().min(1).max(80),
@@ -11,20 +11,10 @@ const evaluationSchema = z.object({
   elevationM: z.number().min(0).max(3000).optional(),
   soilType: z.string().trim().max(120).optional(),
   soilPh: z.number().min(3).max(10).optional(),
-  waterSource: z
-    .enum([
-      "Rainfed",
-      "Irrigated (Major Tank)",
-      "Irrigated (Minor Tank / Well)",
-      "Drip / Sprinkler",
-      "Tube Well",
-    ])
-    .optional(),
+  waterSource: z.string().trim().max(120).optional(),
   landSizeAcres: z.number().positive().max(10000),
   currentSeason: z.enum(["Maha", "Yala"]),
-  landType: z
-    .enum(["Lowland (Paddy Field)", "Upland / Highlands", "Homegarden"])
-    .optional(),
+  landType: z.string().trim().max(120).optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -51,7 +41,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const recommendations = evaluateCropsForFarm(validation.data as FarmEvaluationInput);
+    const recommendations = await evaluateCropsForFarmFromDB(validation.data);
     const evaluatedAt = new Date().toISOString();
 
     return NextResponse.json({

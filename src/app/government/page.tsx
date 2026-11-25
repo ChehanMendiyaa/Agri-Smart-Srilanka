@@ -148,7 +148,13 @@ export default function GovernmentDashboardPage() {
 
           <SriLankaMap
             selectedDistrictId={selectedDistrict.id}
-            onDistrictSelect={(d) => setSelectedDistrict(d)}
+            onDistrictSelect={(d) =>
+              setSelectedDistrict((prev) => ({
+                ...prev,
+                ...d,
+                climateZone: d.climateZone as typeof prev.climateZone,
+              }))
+            }
             className="h-[360px] w-full"
           />
 

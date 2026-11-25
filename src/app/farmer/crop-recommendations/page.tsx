@@ -1,171 +1,277 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { SRI_LANKA_DISTRICTS } from "@/lib/data/sriLankaDistricts";
-import { DEMO_FARMS, DemoFarm } from "@/lib/data/demoFarms";
-import { evaluateCropsForFarm, RecommendationResult } from "@/lib/intelligence/cropSuitabilityEngine";
-import { AlertTriangle, ArrowRight, X } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import useSWR from "swr";
+import { AlertTriangle, ArrowRight, Sprout } from "lucide-react";
+import { apiFetch, swrFetcher } from "@/lib/client/fetcher";
 import { formatCurrencyLKR, formatKg } from "@/lib/utils";
+import type { RecommendationResult } from "@/lib/shared/cropTypes";
+import type { DistrictOption } from "@/components/maps/FarmLocationPicker";
+import {
+  Button,
+  Card,
+  PageHeader,
+  StatusPill,
+  SourceBadge,
+  Field,
+  Input,
+  Select,
+  Modal,
+  EmptyState,
+  ErrorState,
+  Skeleton,
+  useToast,
+} from "@/components/ui";
+
+interface FarmSummary {
+  _id: string;
+  name: string;
+  districtId: string;
+  agroZone: string;
+  elevationM: number;
+  soilType: string;
+  soilPh: number;
+  waterSource: string;
+  landType: string;
+  landSizeAcres: number;
+}
 
 export default function CropRecommendationsPage() {
-  const currentFarm = DEMO_FARMS[0];
-  const [districtId, setDistrictId] = useState(currentFarm.districtId);
-  const [season, setSeason] = useState<"Maha" | "Yala">("Maha");
-  const [waterSource, setWaterSource] = useState<DemoFarm["waterSource"]>(currentFarm.waterSource);
-  const [landType, setLandType] = useState<DemoFarm["landType"]>(currentFarm.landType);
-  const [landSize, setLandSize] = useState(currentFarm.landSizeAcres);
-  const [statusFilter, setStatusFilter] = useState<string>("ALL");
-  const [selectedCropModal, setSelectedCropModal] = useState<RecommendationResult | null>(null);
+  const router = useRouter();
+  const { pushToast } = useToast();
 
-  const recommendations = useMemo(
-    () =>
-      evaluateCropsForFarm({
-        districtId,
-        currentSeason: season,
-        landSizeAcres: landSize,
-        waterSource,
-        landType,
-      }),
-    [districtId, season, landSize, waterSource, landType]
-  );
+  const { data: refData } = useSWR<{ districts: DistrictOption[] }>("/api/reference", swrFetcher);
+  const { data: farmsData } = useSWR<{ farms: FarmSummary[] }>("/api/farms", swrFetcher);
+
+  const districts = refData?.districts || [];
+  const savedFarm = farmsData?.farms?.[0] || null;
+
+  const [districtId, setDistrictId] = useState("nuwara-eliya");
+  const [season, setSeason] = useState<"Maha" | "Yala">("Maha");
+  const [waterSource, setWaterSource] = useState("Drip / Sprinkler");
+  const [landType, setLandType] = useState("Upland / Highlands");
+  const [landSize, setLandSize] = useState(2.5);
+  const [statusFilter, setStatusFilter] = useState("ALL");
+
+  const [recommendations, setRecommendations] = useState<RecommendationResult[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedCropModal, setSelectedCropModal] = useState<RecommendationResult | null>(null);
+  const [startingCropId, setStartingCropId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (savedFarm) {
+      setDistrictId(savedFarm.districtId);
+      setWaterSource(savedFarm.waterSource);
+      setLandType(savedFarm.landType);
+      setLandSize(savedFarm.landSizeAcres);
+    }
+  }, [savedFarm]);
+
+  const fetchRecommendations = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await apiFetch<{ recommendations: RecommendationResult[] }>(
+        "/api/crop-recommendation",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            districtId,
+            agroZone: savedFarm?.districtId === districtId ? savedFarm.agroZone : undefined,
+            elevationM: savedFarm?.districtId === districtId ? savedFarm.elevationM : undefined,
+            soilType: savedFarm?.districtId === districtId ? savedFarm.soilType : undefined,
+            soilPh: savedFarm?.districtId === districtId ? savedFarm.soilPh : undefined,
+            waterSource,
+            landSizeAcres: Number(landSize) || 1,
+            currentSeason: season,
+            landType,
+          }),
+        }
+      );
+      setRecommendations(data.recommendations || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not evaluate crop recommendations.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchRecommendations();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [districtId, season, waterSource, landType, landSize]);
+
+  const handleStartCultivation = async (item: RecommendationResult) => {
+    if (!savedFarm) {
+      pushToast({
+        title: "Register a farm first",
+        description: "Save your farm in My Farm before creating a cultivation plot.",
+        tone: "warning",
+      });
+      router.push("/farmer/my-farm");
+      return;
+    }
+
+    setStartingCropId(item.crop.id);
+    try {
+      const planted = new Date();
+      const avgDuration = Math.round(
+        (item.crop.durationDays.min + item.crop.durationDays.max) / 2
+      );
+      const harvest = new Date(planted.getTime() + avgDuration * 86400_000);
+
+      await apiFetch("/api/cultivations", {
+        method: "POST",
+        body: JSON.stringify({
+          farmId: savedFarm._id,
+          cropId: item.crop.id,
+          acres: Math.min(landSize, savedFarm.landSizeAcres),
+          plantedDate: planted.toISOString().slice(0, 10),
+          expectedHarvestDate: harvest.toISOString().slice(0, 10),
+          status: "Planned",
+        }),
+      });
+      pushToast({
+        title: `Started ${item.crop.name} cultivation`,
+        description: "Added to My Cultivations and national supply projection.",
+        tone: "success",
+      });
+      setSelectedCropModal(null);
+      router.push("/farmer/cultivations");
+    } catch (err) {
+      pushToast({
+        title: "Could not start cultivation",
+        description: err instanceof Error ? err.message : "Plot limit or date error.",
+        tone: "danger",
+      });
+    } finally {
+      setStartingCropId(null);
+    }
+  };
 
   const filtered = recommendations.filter((r) =>
     statusFilter === "ALL" ? true : r.suitabilityStatus === statusFilter
   );
 
-  const selectedDistrict =
-    SRI_LANKA_DISTRICTS.find((d) => d.id === districtId) || SRI_LANKA_DISTRICTS[0];
+  const selectedDistrict = districts.find((d) => d.id === districtId);
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="card border-l-4 border-l-emerald-600 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Crop Recommendations
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Location-aware crop planning preview. Suitability rules and market figures still require source verification.
-          </p>
-        </div>
-        <div className="shrink-0 text-left sm:text-right">
-          <span className="text-xs text-slate-500 block">Selected District</span>
-          <span className="font-semibold text-sm text-slate-900">
-            {selectedDistrict.name} ({selectedDistrict.climateZone})
-          </span>
-        </div>
-      </div>
+      <PageHeader
+        title="Crop Recommendations"
+        description="Multi-factor location, agro-zone, soil, water, and national demand evaluation from database records."
+        badge={
+          selectedDistrict ? (
+            <StatusPill status={`${selectedDistrict.name} · ${selectedDistrict.climateZone}`} tone="info" />
+          ) : undefined
+        }
+      />
 
-      {/* Filters */}
-      <div className="card space-y-4">
+      <Card className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          <div>
-            <label className="label">District</label>
-            <select
+          <Field label="District" htmlFor="rec-district">
+            <Select
+              id="rec-district"
               value={districtId}
               onChange={(e) => setDistrictId(e.target.value)}
-              className="select"
             >
-              {SRI_LANKA_DISTRICTS.map((d) => (
+              {districts.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name} ({d.climateZone})
                 </option>
               ))}
-            </select>
-          </div>
+            </Select>
+          </Field>
 
-          <div>
-            <label className="label">Season</label>
-            <select
+          <Field label="Season" htmlFor="rec-season">
+            <Select
+              id="rec-season"
               value={season}
               onChange={(e) => setSeason(e.target.value as "Maha" | "Yala")}
-              className="select"
             >
               <option value="Maha">Maha Season</option>
               <option value="Yala">Yala Season</option>
-            </select>
-          </div>
+            </Select>
+          </Field>
 
-          <div>
-            <label className="label">Water Source</label>
-            <select
+          <Field label="Water Source" htmlFor="rec-water">
+            <Select
+              id="rec-water"
               value={waterSource}
-              onChange={(e) => setWaterSource(e.target.value as DemoFarm["waterSource"])}
-              className="select"
+              onChange={(e) => setWaterSource(e.target.value)}
             >
               <option value="Drip / Sprinkler">Drip / Sprinkler</option>
               <option value="Irrigated (Major Tank)">Irrigated (Major Tank)</option>
               <option value="Irrigated (Minor Tank / Well)">Minor Tank / Well</option>
               <option value="Tube Well">Tube Well</option>
               <option value="Rainfed">Rainfed</option>
-            </select>
-          </div>
+            </Select>
+          </Field>
 
-          <div>
-            <label className="label">Land Size (Acres)</label>
-            <input
+          <Field label="Land Size (Acres)" htmlFor="rec-acres">
+            <Input
+              id="rec-acres"
               type="number"
               step="0.5"
-              min="0.5"
+              min="0.25"
               value={landSize}
               onChange={(e) => setLandSize(parseFloat(e.target.value) || 1)}
-              className="input"
             />
-          </div>
+          </Field>
 
-          <div>
-            <label className="label">Status Filter</label>
-            <select
+          <Field label="Status Filter" htmlFor="rec-status">
+            <Select
+              id="rec-status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="select"
             >
               <option value="ALL">All ({recommendations.length})</option>
               <option value="Highly Suitable">Highly Suitable</option>
               <option value="Suitable">Suitable</option>
               <option value="Conditionally Suitable">Conditionally Suitable</option>
               <option value="Not Recommended">Not Recommended</option>
-              <option value="Insufficient Information">Insufficient Information</option>
-            </select>
-          </div>
+            </Select>
+          </Field>
         </div>
 
-        <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+        <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
           <span>
-            Terrain: <strong className="text-slate-800">{landType}</strong>
+            Terrain: <strong className="text-slate-900">{landType}</strong>
+            {savedFarm && ` · Prefilled from ${savedFarm.name}`}
           </span>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                setLandType((prev) =>
-                  prev === "Upland / Highlands" ? "Lowland (Paddy Field)" : "Upland / Highlands"
-                )
-              }
-              className="text-emerald-600 font-medium hover:underline"
-            >
-              Switch to {landType === "Upland / Highlands" ? "Lowland" : "Upland"}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() =>
+              setLandType((prev) =>
+                prev === "Upland / Highlands" ? "Lowland (Paddy Field)" : "Upland / Highlands"
+              )
+            }
+            className="text-emerald-700 font-medium hover:underline"
+          >
+            Switch to {landType === "Upland / Highlands" ? "Lowland (Paddy Field)" : "Upland / Highlands"}
+          </button>
         </div>
-      </div>
+      </Card>
 
-      {/* Results Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-        {filtered.map((item) => {
-          const badgeStyle =
-            item.suitabilityStatus === "Highly Suitable"
-              ? "bg-emerald-50 text-emerald-700"
-              : item.suitabilityStatus === "Suitable"
-              ? "bg-slate-100 text-slate-700"
-              : item.suitabilityStatus === "Conditionally Suitable"
-              ? "bg-amber-50 text-amber-700"
-              : item.suitabilityStatus === "Not Recommended"
-              ? "bg-red-50 text-red-700"
-              : "bg-slate-100 text-slate-600";
-
-          return (
-            <div key={item.crop.id} className="card flex flex-col justify-between space-y-4">
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-64 rounded-xl" />
+          ))}
+        </div>
+      ) : error ? (
+        <ErrorState title="Evaluation failed" message={error} onRetry={fetchRecommendations} />
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          title="No matching crops"
+          description="Try changing the suitability status filter or season."
+        />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+          {filtered.map((item) => (
+            <Card key={item.crop.id} className="flex flex-col justify-between space-y-4">
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -174,105 +280,114 @@ export default function CropRecommendationsPage() {
                       {item.crop.sinhalaName} · {item.crop.tamilName}
                     </p>
                   </div>
-                  <span className={`badge shrink-0 ${badgeStyle}`}>
-                    {item.suitabilityScore === null ? "Needs verified data" : `${item.suitabilityScore}/100`}
-                  </span>
+                  <StatusPill
+                    status={
+                      item.suitabilityScore !== null ? `${item.suitabilityScore}/100` : "Unverified"
+                    }
+                  />
                 </div>
 
                 <div className="flex flex-wrap gap-1.5">
-                  <span className="badge bg-slate-100 text-slate-600">{item.suitabilityStatus}</span>
-                  <span className="badge bg-slate-100 text-slate-600">{item.crop.category}</span>
+                  <StatusPill status={item.suitabilityStatus} />
+                  <SourceBadge
+                    source={item.source}
+                    asOfDate={item.asOfDate}
+                    verified={item.verified}
+                  />
                   {item.oversupplyRisk && (
-                    <span className="badge bg-red-50 text-red-700">
-                      <AlertTriangle className="w-3 h-3" />
-                      Oversupply Risk
-                    </span>
+                    <StatusPill status="Oversupply Risk" tone="danger" />
                   )}
                 </div>
 
-                {/* Score Bar */}
-                <div className="space-y-1">
-                  <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-emerald-600 rounded-full"
-                      style={{ width: `${item.suitabilityScore ?? 0}%` }}
-                    />
-                  </div>
+                <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-emerald-600 rounded-full"
+                    style={{ width: `${item.suitabilityScore ?? 0}%` }}
+                  />
                 </div>
 
-                <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
                   {item.explanation}
                 </p>
 
                 <div className="grid grid-cols-2 gap-2 pt-3 border-t border-slate-100 text-xs">
                   <div>
-                    <span className="text-slate-400 block">Est. Harvest ({landSize} ac)</span>
-                    <span className="font-medium text-slate-900">{item.estimatedHarvestKg === null ? "Not available" : formatKg(item.estimatedHarvestKg)}</span>
+                    <span className="text-slate-500 block">Est. Harvest ({landSize} ac)</span>
+                    <span className="font-medium text-slate-900">
+                      {item.estimatedHarvestKg === null ? "Unverified" : formatKg(item.estimatedHarvestKg)}
+                    </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Est. Revenue</span>
-                    <span className="font-medium text-emerald-700">{item.estimatedRevenueLKR === null ? "Not available" : formatCurrencyLKR(item.estimatedRevenueLKR)}</span>
+                    <span className="text-slate-500 block">Est. Revenue</span>
+                    <span className="font-medium text-emerald-700">
+                      {item.estimatedRevenueLKR === null
+                        ? "Unverified"
+                        : formatCurrencyLKR(item.estimatedRevenueLKR)}
+                    </span>
                   </div>
                 </div>
 
-                {item.alternativeCrops && item.alternativeCrops.length > 0 && (
+                {item.alternativeCrops.length > 0 && (
                   <div className="p-3 rounded-lg bg-amber-50/70 border border-amber-200 text-xs space-y-1">
                     <div className="font-medium text-amber-900 flex items-center gap-1.5">
-                      <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" aria-hidden="true" />
                       <span>Recommended Alternatives</span>
                     </div>
-                    {item.alternativeCrops.map((alt, i) => (
-                      <div key={i} className="text-amber-800">
-                        <strong>{alt.crop.name}:</strong> {alt.reason}
+                    {item.alternativeCrops.map((alt) => (
+                      <div key={alt.cropId} className="text-amber-800">
+                        <strong>{alt.cropName}:</strong> {alt.reason}
                       </div>
                     ))}
                   </div>
                 )}
               </div>
 
-              <button
-                type="button"
-                onClick={() => setSelectedCropModal(item)}
-                className="btn-secondary w-full text-xs"
-              >
-                <span>View Factor Breakdown</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Modal */}
-      {selectedCropModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl border border-slate-200 max-w-2xl w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto space-y-5">
-            <div className="flex items-start justify-between pb-3 border-b border-slate-100">
-              <div>
-                <span className="text-xs font-medium text-emerald-700">Suitability Breakdown</span>
-                <h3 className="text-lg font-bold text-slate-900">{selectedCropModal.crop.name}</h3>
-                <p className="text-xs text-slate-500">
-                  {selectedDistrict.name} ({selectedDistrict.agroZones.join(", ")}) · {season} Season
-                </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="flex-1"
+                  onClick={() => setSelectedCropModal(item)}
+                  rightIcon={<ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />}
+                >
+                  Factors
+                </Button>
+                <Button
+                  size="sm"
+                  className="flex-1"
+                  loading={startingCropId === item.crop.id}
+                  onClick={() => handleStartCultivation(item)}
+                  leftIcon={<Sprout className="w-3.5 h-3.5" aria-hidden="true" />}
+                >
+                  Start Cultivation
+                </Button>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedCropModal(null)}
-                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+            </Card>
+          ))}
+        </div>
+      )}
 
+      <Modal
+        open={Boolean(selectedCropModal)}
+        onClose={() => setSelectedCropModal(null)}
+        title={selectedCropModal ? `${selectedCropModal.crop.name} — Suitability Breakdown` : ""}
+        description={
+          selectedDistrict
+            ? `${selectedDistrict.name} (${selectedDistrict.agroZones.join(", ")}) · ${season} Season`
+            : undefined
+        }
+      >
+        {selectedCropModal && (
+          <div className="space-y-4">
             <div className="flex items-center justify-between p-4 rounded-lg bg-emerald-50 border border-emerald-200">
               <div>
-                <span className="text-xs text-emerald-700 block">Status</span>
+                <span className="text-xs text-emerald-700 block">Overall Status</span>
                 <span className="text-base font-semibold text-slate-900">
                   {selectedCropModal.suitabilityStatus}
                 </span>
               </div>
               <span className="text-2xl font-bold text-emerald-700">
-                {selectedCropModal.suitabilityScore === null ? "Insufficient information" : `${selectedCropModal.suitabilityScore}/100`}
+                {selectedCropModal.suitabilityScore ?? "—"}/100
               </span>
             </div>
 
@@ -290,26 +405,25 @@ export default function CropRecommendationsPage() {
                   <div className="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden">
                     <div className="h-full bg-emerald-600 rounded-full" style={{ width: `${f.score}%` }} />
                   </div>
-                  <p className="text-xs text-slate-500">{f.comment}</p>
+                  <p className="text-xs text-slate-600">{f.comment}</p>
                 </div>
               ))}
             </div>
 
-            <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 text-xs text-slate-600 space-y-1">
-              <span className="font-semibold text-slate-900 block">Source status</span>
-              <p>This crop catalogue entry is demonstration data. A source-verified Department of Agriculture rule is not connected, so the app withholds suitability scores and yield or price estimates.</p>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="secondary" onClick={() => setSelectedCropModal(null)}>
+                Close
+              </Button>
+              <Button
+                loading={startingCropId === selectedCropModal.crop.id}
+                onClick={() => handleStartCultivation(selectedCropModal)}
+              >
+                Start Cultivation
+              </Button>
             </div>
-
-            <button
-              type="button"
-              onClick={() => setSelectedCropModal(null)}
-              className="btn-secondary w-full"
-            >
-              Close
-            </button>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 }
