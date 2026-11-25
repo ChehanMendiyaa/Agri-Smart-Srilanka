@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
-import { Download, BellRing } from "lucide-react";
+import { Download, BellRing, Bug, ExternalLink } from "lucide-react";
 import { swrFetcher } from "@/lib/client/fetcher";
 import { downloadCsv } from "@/lib/client/csv";
 import { SriLankaMap } from "@/components/maps/SriLankaMap";
@@ -33,6 +33,22 @@ interface ClusterItem {
   avgConfidence: number;
 }
 
+interface RiskIndexItem {
+  districtId: string;
+  districtName: string;
+  cropId: string;
+  cropName: string;
+  diseaseRuleId: string;
+  diseaseName: string;
+  pathogenType: string;
+  riskScore: number;
+  riskLevel: "Low" | "Moderate" | "High";
+  drivers: string[];
+  validationStatus: string;
+  citationTitle: string;
+  citationUrl: string;
+}
+
 export default function DiseaseSurveillancePage() {
   const [days, setDays] = useState("14");
   const [threshold, setThreshold] = useState("3");
@@ -43,7 +59,13 @@ export default function DiseaseSurveillancePage() {
     clusters: ClusterItem[];
   }>(`/api/disease-reports?days=${days}&threshold=${threshold}`, swrFetcher);
 
+  const { data: riskData } = useSWR<{ items: RiskIndexItem[] }>(
+    "/api/disease-risk",
+    swrFetcher
+  );
+
   const clusters = data?.clusters || [];
+  const highOrModRisks = (riskData?.items || []).filter((r) => r.riskLevel !== "Low");
 
   const handleExport = () => {
     downloadCsv(
@@ -65,13 +87,14 @@ export default function DiseaseSurveillancePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Disease Surveillance & Cluster Detection"
+        title="Disease Risk & Field Surveillance"
         description={
-          data?.note || "Aggregated from submitted DiseaseReport records in MongoDB."
+          data?.note ||
+          "Separates weather-driven DOA risk indices (Part A) from app user-submitted leaf report clusters (Part C)."
         }
         badge={
           <StatusPill
-            status={`Sample size: ${data?.totalReports ?? 0} reports`}
+            status={`User report sample: ${data?.totalReports ?? 0} reports (non-census)`}
             tone={clusters.some((c) => c.isCluster) ? "danger" : "info"}
           />
         }
@@ -93,21 +116,91 @@ export default function DiseaseSurveillancePage() {
         }
       />
 
-      <Card className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Field label="Rolling Window" htmlFor="ds-days">
-          <Select id="ds-days" value={days} onChange={(e) => setDays(e.target.value)}>
-            <option value="7">Last 7 days</option>
-            <option value="14">Last 14 days</option>
-            <option value="30">Last 30 days</option>
-          </Select>
-        </Field>
-        <Field label="Cluster Alert Threshold" htmlFor="ds-thresh">
-          <Select id="ds-thresh" value={threshold} onChange={(e) => setThreshold(e.target.value)}>
-            <option value="2">2+ reports in district</option>
-            <option value="3">3+ reports in district</option>
-            <option value="5">5+ reports in district</option>
-          </Select>
-        </Field>
+      {/* Part A: Rule-Based Weather Disease Risk Index */}
+      <Card className="space-y-4">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h2 className="font-semibold text-base text-slate-900 flex items-center gap-2">
+              <Bug className="w-4 h-4 text-emerald-600" aria-hidden="true" />
+              <span>Part A — Weather-Driven Crop Disease Risk Index</span>
+            </h2>
+            <p className="text-xs text-slate-500">
+              Computed from Open-Meteo district weather &amp; cited DOA/RRDI pathology rules. Rule-based, not statistically validated.
+            </p>
+          </div>
+          <StatusPill
+            status={`${highOrModRisks.length} Elevated District Risks`}
+            tone={highOrModRisks.some((r) => r.riskLevel === "High") ? "danger" : "warning"}
+          />
+        </div>
+
+        {highOrModRisks.length === 0 ? (
+          <div className="text-xs text-slate-500">
+            No elevated Moderate/High weather disease risk alerts across districts.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {highOrModRisks.slice(0, 9).map((r) => (
+              <div
+                key={`${r.districtId}-${r.diseaseRuleId}`}
+                className="p-3.5 rounded-lg border border-slate-200 bg-slate-50/70 space-y-1.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-xs text-slate-900">
+                    {r.districtName} · {r.diseaseName}
+                  </span>
+                  <StatusPill
+                    status={`${r.riskLevel} (${r.riskScore})`}
+                    tone={r.riskLevel === "High" ? "danger" : "warning"}
+                  />
+                </div>
+                <div className="text-xs text-slate-600">
+                  {r.cropName} ({r.pathogenType})
+                </div>
+                <p className="text-2xs text-slate-500 line-clamp-2">{r.drivers.join(" · ")}</p>
+                <a
+                  href={r.citationUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-2xs text-emerald-700 hover:underline"
+                >
+                  <span>{r.citationTitle}</span>
+                  <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                </a>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      {/* Part C: User-Submitted Field Reports */}
+      <Card className="space-y-4">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h2 className="font-semibold text-base text-slate-900">
+              Part C — Observed App User Reports (Not a National Census)
+            </h2>
+            <p className="text-xs text-slate-500">
+              Aggregated solely from farmer-submitted DiseaseReport scans ({data?.totalReports ?? 0} reports in selected window).
+            </p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field label="Rolling Window" htmlFor="ds-days">
+            <Select id="ds-days" value={days} onChange={(e) => setDays(e.target.value)}>
+              <option value="7">Last 7 days</option>
+              <option value="14">Last 14 days</option>
+              <option value="30">Last 30 days</option>
+            </Select>
+          </Field>
+          <Field label="Cluster Alert Threshold" htmlFor="ds-thresh">
+            <Select id="ds-thresh" value={threshold} onChange={(e) => setThreshold(e.target.value)}>
+              <option value="2">2+ reports in district</option>
+              <option value="3">3+ reports in district</option>
+              <option value="5">5+ reports in district</option>
+            </Select>
+          </Field>
+        </div>
       </Card>
 
       {isLoading ? (

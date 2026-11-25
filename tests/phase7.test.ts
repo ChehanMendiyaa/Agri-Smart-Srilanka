@@ -22,6 +22,25 @@ const mockCrops = [
 
 let registeredAgg = [{ cropId: "carrot-nuwaraeliya", totalExpectedKg: 0, totalContractedKg: 0, totalAcres: 0 }];
 
+vi.mock("@/lib/server/db", () => ({
+  connectDB: vi.fn(async () => ({})),
+}));
+
+vi.mock("@/lib/server/models", () => ({
+  ProductionStat: {
+    find: vi.fn(() => ({
+      sort: vi.fn(() => ({
+        lean: vi.fn(async () => []),
+      })),
+    })),
+  },
+  DemandBaseline: {
+    find: vi.fn(() => ({
+      lean: vi.fn(async () => []),
+    })),
+  },
+}));
+
 vi.mock("@/lib/server/auth", () => ({
   requireApiRole: vi.fn(async () => ({
     user: {

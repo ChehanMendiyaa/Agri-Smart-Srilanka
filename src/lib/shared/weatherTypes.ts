@@ -46,4 +46,15 @@ export interface DistrictWeatherReport {
   harvestingAdvisory: string;
   cultivationAdvice: string;
   lastUpdated: string;
+  climatology?: {
+    month: number;
+    meanTempC: number;
+    meanHumidityPct: number;
+    meanRainfallMm: number;
+    rainyDaysPerMonth: number;
+    tempAnomalyC: number | null;
+    yearsCovered: number;
+    periodLabel: string;
+    source: string;
+  } | null;
 }

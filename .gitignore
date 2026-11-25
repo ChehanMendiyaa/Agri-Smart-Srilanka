@@ -10,8 +10,10 @@
 
 # python pipeline
 .venv/
+.pytest_cache/
 __pycache__/
 *.py[cod]
+/data/raw/
 
 # next.js
 /.next/

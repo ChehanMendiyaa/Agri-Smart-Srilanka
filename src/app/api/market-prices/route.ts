@@ -13,6 +13,7 @@ const querySchema = z.object({
   destination: z.string().trim().max(160).optional(),
   weight: z.coerce.number().positive().max(1000).optional(),
   history: z.enum(["true", "false"]).optional(),
+  estimates: z.enum(["true", "false"]).optional(),
 });
 
 export async function GET(req: NextRequest) {
@@ -28,6 +29,7 @@ export async function GET(req: NextRequest) {
       destination: searchParams.get("destination") || undefined,
       weight: searchParams.get("weight") || undefined,
       history: searchParams.get("history") || undefined,
+      estimates: searchParams.get("estimates") || undefined,
     });
 
     if (!parsed.success) {
@@ -37,11 +39,12 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const { market, cropId, origin, destination, weight, history } = parsed.data;
+    const { market, cropId, origin, destination, weight, history, estimates } = parsed.data;
     const { markets, prices } = await referenceRepo.listMarketPrices({
       market,
       cropId,
       latestOnly: history !== "true",
+      includeEstimates: estimates === "true",
     });
 
     let transportEstimate = null;

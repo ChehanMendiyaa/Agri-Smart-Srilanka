@@ -1,5 +1,7 @@
 import "server-only";
 import { cultivationRepo, referenceRepo } from "@/lib/server/repositories";
+import { DemandBaseline, ProductionStat } from "@/lib/server/models";
+import { connectDB } from "@/lib/server/db";
 
 export interface DemandSupplyForecast {
   cropId: string;
@@ -17,6 +19,10 @@ export interface DemandSupplyForecast {
   baselineSource: string;
   baselineAsOf: string;
   confidenceLabel: string;
+  productionStatVerified: boolean;
+  verifiedYieldKgPerHa: number | null;
+  demandBaselineVerified: boolean;
+  unverifiedNotes: string[];
   topProducingDistricts: { district: string; volumeMT: number }[];
   monthlyTrend: {
     month: string;
@@ -49,13 +55,23 @@ export async function generateNationalForecastFromDB(): Promise<{
   summary: NationalForecastSummary;
   cropForecasts: DemandSupplyForecast[];
 }> {
-  const [crops, districts, supplyAggs, cultivations, latestPrices] = await Promise.all([
-    referenceRepo.listCrops(false),
-    referenceRepo.listDistricts(false),
-    cultivationRepo.aggregateRegisteredSupplyByCrop(),
-    cultivationRepo.listAll(),
-    referenceRepo.listMarketPrices({ latestOnly: true }),
-  ]);
+  await connectDB();
+  const [crops, districts, supplyAggs, cultivations, latestPrices, prodStats, demandStats] =
+    await Promise.all([
+      referenceRepo.listCrops(false),
+      referenceRepo.listDistricts(false),
+      cultivationRepo.aggregateRegisteredSupplyByCrop(),
+      cultivationRepo.listAll(),
+      referenceRepo.listMarketPrices({ latestOnly: true }),
+      ProductionStat.find({ districtId: "national" }).sort({ year: -1 }).lean(),
+      DemandBaseline.find({ districtId: "national" }).lean(),
+    ]);
+
+  const prodMap = new Map<string, (typeof prodStats)[number]>();
+  for (const ps of prodStats) {
+    if (!prodMap.has(ps.cropId)) prodMap.set(ps.cropId, ps);
+  }
+  const demMap = new Map(demandStats.map((d) => [d.cropId, d]));
 
   const supplyMap = new Map(supplyAggs.map((s) => [s.cropId, s]));
   const priceMap = new Map<string, { wholesale: number; trend: string }>();
@@ -136,6 +152,12 @@ export async function generateNationalForecastFromDB(): Promise<{
           ? `Supply deficit (${gapPercentage}% below demand). Prioritize suitable agro-zones for ${crop.name}.`
           : `Supply and demand are within balanced seasonal range.`;
 
+    const pStat = prodMap.get(crop.id);
+    const dStat = demMap.get(crop.id);
+    const unverifiedNotes: string[] = [];
+    if (!pStat?.verified) unverifiedNotes.push("National crop production baseline unverified (awaiting DCS CSV)");
+    if (!dStat?.verified) unverifiedNotes.push("Per-capita crop consumption baseline unverified");
+
     return {
       cropId: crop.id,
       cropName: crop.name,
@@ -149,12 +171,20 @@ export async function generateNationalForecastFromDB(): Promise<{
       status,
       latestWholesalePriceLKR: priceInfo?.wholesale ?? null,
       priceTrend,
-      baselineSource: crop.baselineSource || crop.source || "demo",
-      baselineAsOf: new Date(crop.baselineAsOf).toISOString(),
+      baselineSource: pStat?.verified
+        ? `World Bank (${pStat.sourceId}) + Demo Crop Baseline`
+        : crop.baselineSource || crop.source || "demo",
+      baselineAsOf: pStat?.asOfDate
+        ? new Date(pStat.asOfDate).toISOString()
+        : new Date(crop.baselineAsOf).toISOString(),
       confidenceLabel:
-        crop.baselineSource === "demo"
-          ? "Demo baseline + live registered plots"
-          : `${crop.baselineSource} baseline + live registered plots`,
+        pStat?.verified && dStat?.verified
+          ? "Verified national baseline + live registered plots"
+          : "Unverified crop baseline + live registered plots",
+      productionStatVerified: Boolean(pStat?.verified),
+      verifiedYieldKgPerHa: pStat?.averageYieldKgPerHa ?? null,
+      demandBaselineVerified: Boolean(dStat?.verified),
+      unverifiedNotes,
       topProducingDistricts,
       monthlyTrend,
       recommendation,

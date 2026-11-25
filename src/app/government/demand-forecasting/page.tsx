@@ -43,6 +43,10 @@ interface CropForecastRow {
   status: string;
   baselineSource: string;
   baselineAsOf: string;
+  productionStatVerified?: boolean;
+  verifiedYieldKgPerHa?: number | null;
+  demandBaselineVerified?: boolean;
+  unverifiedNotes?: string[];
   recommendation: string;
 }
 
@@ -130,13 +134,24 @@ export default function GovernmentDemandForecastingPage() {
     },
     {
       key: "source",
-      header: "Source",
+      header: "Source & Verification",
       render: (r) => (
-        <SourceBadge
-          source={r.baselineSource}
-          asOfDate={r.baselineAsOf}
-          verified={r.baselineSource !== "demo"}
-        />
+        <div className="space-y-1">
+          <SourceBadge
+            source={
+              r.productionStatVerified
+                ? r.verifiedYieldKgPerHa
+                  ? `${r.baselineSource} (${r.verifiedYieldKgPerHa} kg/ha)`
+                  : r.baselineSource
+                : "Unverified crop baseline"
+            }
+            asOfDate={r.baselineAsOf}
+            verified={Boolean(r.productionStatVerified && r.demandBaselineVerified)}
+          />
+          {r.unverifiedNotes && r.unverifiedNotes.length > 0 && (
+            <div className="text-2xs text-amber-700">{r.unverifiedNotes[0]}</div>
+          )}
+        </div>
       ),
     },
   ];

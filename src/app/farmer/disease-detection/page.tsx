@@ -38,6 +38,23 @@ interface MyReportItem {
   createdAt: string;
 }
 
+interface SeasonalRiskItem {
+  districtId: string;
+  districtName: string;
+  cropId: string;
+  cropName: string;
+  diseaseRuleId: string;
+  diseaseName: string;
+  riskScore: number;
+  riskLevel: "Low" | "Moderate" | "High";
+  drivers: string[];
+  seasons: string[];
+  growthStages: string[];
+  validationStatus: string;
+  citationTitle: string;
+  citationUrl: string;
+}
+
 async function resizeImageToJpegDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -76,6 +93,9 @@ export default function DiseaseDetectionPage() {
     knowledge: DiseaseKnowledgeDTO[];
     myReports: MyReportItem[];
   }>("/api/disease-detection", swrFetcher);
+
+  const { data: riskData } = useSWR<{ items: SeasonalRiskItem[] }>("/api/disease-risk", swrFetcher);
+  const seasonalRisks = useMemo(() => (riskData?.items ?? []).slice(0, 6), [riskData?.items]);
 
   const knowledge = useMemo(() => data?.knowledge ?? [], [data?.knowledge]);
   const myReports = data?.myReports || [];
@@ -363,9 +383,59 @@ export default function DiseaseDetectionPage() {
       </Card>
 
       <Card className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="flex items-center gap-2 font-semibold text-sm text-slate-900">
+              <ShieldCheck className="w-4 h-4 text-emerald-600" aria-hidden="true" />
+              <span>Part A · Seasonal & Weather Disease Risk Watch (DOA Rule Index)</span>
+            </div>
+            <p className="text-xs text-slate-500">
+              Separate from Part B (AI leaf photo screening). Computed from Open-Meteo humidity/rainfall forecasts against cited DOA/RRDI/HORDI rules.
+            </p>
+          </div>
+          <SourceBadge source="DOA / RRDI Rules (rule-based, not statistically validated)" verified={true} />
+        </div>
+        {seasonalRisks.length === 0 ? (
+          <EmptyState
+            title="No seasonal disease risk indices loaded"
+            description="Run the disease risk pipeline to score weather against Department of Agriculture rules."
+          />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {seasonalRisks.map((item) => (
+              <div
+                key={`${item.districtId}-${item.diseaseRuleId}`}
+                className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-1.5 text-xs"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-900">{item.diseaseName}</span>
+                  <StatusPill
+                    status={`${item.riskLevel} (${item.riskScore}%)`}
+                    tone={item.riskLevel === "High" ? "danger" : item.riskLevel === "Moderate" ? "warning" : "info"}
+                  />
+                </div>
+                <p className="text-slate-600">
+                  {item.cropName} · {item.districtName}
+                </p>
+                <p className="text-2xs text-slate-500">{item.drivers.slice(0, 2).join("; ")}</p>
+                <a
+                  href={item.citationUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-block text-2xs text-emerald-700 hover:underline"
+                >
+                  {item.citationTitle}
+                </a>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <Card className="space-y-3">
         <div className="flex items-center gap-2 font-semibold text-sm text-slate-900">
           <History className="w-4 h-4 text-emerald-600" aria-hidden="true" />
-          <span>Logged Disease Reports ({myReports.length})</span>
+          <span>Part B / C · Logged Disease Reports ({myReports.length})</span>
         </div>
 
         {myReports.length === 0 ? (
