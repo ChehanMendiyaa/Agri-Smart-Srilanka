@@ -71,13 +71,14 @@ export const intelligenceRepo = {
       { "audience.role": params.role, "audience.districtIds": { $size: 0 } },
     ];
     if (params.district) {
+      const slug = params.district.toLowerCase().trim().replace(/\s+/g, "-");
       audienceOr.push({
         "audience.role": params.role,
-        "audience.districtIds": params.district,
+        "audience.districtIds": { $in: [params.district, slug] },
       });
       audienceOr.push({
         "audience.role": { $exists: false },
-        "audience.districtIds": params.district,
+        "audience.districtIds": { $in: [params.district, slug] },
       });
     }
 
@@ -85,9 +86,58 @@ export const intelligenceRepo = {
       $or: audienceOr,
       deletedBy: { $ne: uid },
     };
-    if (params.type) query.type = params.type;
+    if (params.type && params.type !== "all") query.type = params.type;
 
     return Notification.find(query).sort({ createdAt: -1 }).limit(100);
+  },
+
+  async markNotificationRead(
+    userId: string,
+    notificationId: string,
+    read: boolean
+  ): Promise<boolean> {
+    await connectDB();
+    if (!Types.ObjectId.isValid(userId) || !Types.ObjectId.isValid(notificationId)) return false;
+    const uid = new Types.ObjectId(userId);
+    const update = read ? { $addToSet: { readBy: uid } } : { $pull: { readBy: uid } };
+    const res = await Notification.updateOne({ _id: new Types.ObjectId(notificationId) }, update);
+    return res.matchedCount > 0;
+  },
+
+  async markAllNotificationsRead(params: {
+    userId: string;
+    role: string;
+    district?: string;
+  }): Promise<number> {
+    await connectDB();
+    if (!Types.ObjectId.isValid(params.userId)) return 0;
+    const uid = new Types.ObjectId(params.userId);
+    const items = await this.listNotificationsForUser(params);
+    const ids = items.map((n) => n._id);
+    if (ids.length === 0) return 0;
+    const res = await Notification.updateMany(
+      { _id: { $in: ids } },
+      { $addToSet: { readBy: uid } }
+    );
+    return res.modifiedCount;
+  },
+
+  async softDeleteNotification(userId: string, notificationId: string): Promise<boolean> {
+    await connectDB();
+    if (!Types.ObjectId.isValid(userId) || !Types.ObjectId.isValid(notificationId)) return false;
+    const uid = new Types.ObjectId(userId);
+    const res = await Notification.updateOne(
+      { _id: new Types.ObjectId(notificationId) },
+      { $addToSet: { deletedBy: uid } }
+    );
+    return res.matchedCount > 0;
+  },
+
+  async createDirective(
+    data: Partial<IDirectiveDoc> & { authorId: Types.ObjectId }
+  ): Promise<IDirectiveDoc> {
+    await connectDB();
+    return Directive.create(data);
   },
 
   async listDirectives(): Promise<IDirectiveDoc[]> {

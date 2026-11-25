@@ -137,6 +137,7 @@ export function PortalShell({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [liveUserName, setLiveUserName] = useState(initialUserName);
   const [liveUserMeta, setLiveUserMeta] = useState(initialUserMeta);
+  const [liveUnread, setLiveUnread] = useState(unreadNotifications);
   const [signingOut, setSigningOut] = useState(false);
 
   const styles = ACCENT_STYLES[accent];
@@ -176,10 +177,22 @@ export function PortalShell({
       .catch(() => {
         // Keep server-rendered user fallback when offline
       });
+    if (notificationsHref) {
+      fetch("/api/notifications?summary=true", { credentials: "same-origin" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((json) => {
+          if (active && typeof json?.data?.unreadCount === "number") {
+            setLiveUnread(json.data.unreadCount);
+          }
+        })
+        .catch(() => {
+          // Ignore unread badge failure
+        });
+    }
     return () => {
       active = false;
     };
-  }, [homeHref, initialUserMeta, pathname, router]);
+  }, [homeHref, initialUserMeta, notificationsHref, pathname, router]);
 
   useEffect(() => {
     if (!sidebarOpen) return;
@@ -226,7 +239,7 @@ export function PortalShell({
         </Link>
         <div className="flex items-center gap-2">
           {notificationsHref && (
-            <NotificationBell unreadCount={unreadNotifications} href={notificationsHref} />
+            <NotificationBell unreadCount={liveUnread} href={notificationsHref} />
           )}
           <button
             type="button"
@@ -271,7 +284,7 @@ export function PortalShell({
             <div className="flex items-center gap-1">
               {notificationsHref && (
                 <div className="hidden md:block">
-                  <NotificationBell unreadCount={unreadNotifications} href={notificationsHref} />
+                  <NotificationBell unreadCount={liveUnread} href={notificationsHref} />
                 </div>
               )}
               <button

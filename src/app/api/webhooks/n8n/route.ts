@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import { notify } from "@/lib/server/services/notifyService";
 
 const webhookSchema = z.object({
   workflow: z.enum([
@@ -10,26 +11,56 @@ const webhookSchema = z.object({
     "HARVEST_NOTIFICATION",
     "CULTIVATION_REMINDER",
   ]),
-  district: z.string().optional(),
-  cropName: z.string().optional(),
-  message: z.string().min(1),
+  district: z.string().trim().max(80).optional(),
+  cropName: z.string().trim().max(120).optional(),
+  title: z.string().trim().min(1).max(180).optional(),
+  message: z.string().trim().min(1).max(2000),
   severity: z.enum(["INFO", "WARNING", "CRITICAL"]).default("INFO"),
   targetUserRole: z.enum(["FARMER", "OFFICER", "BUYER", "ALL"]).default("FARMER"),
+  link: z.string().trim().max(240).optional(),
 });
+
+const ROLE_MAP = {
+  FARMER: "farmer",
+  OFFICER: "government",
+  BUYER: "buyer",
+  ALL: "all",
+} as const;
+
+const TYPE_MAP = {
+  WEATHER_ALERT: "weather",
+  OVERSUPPLY_NOTIFICATION: "oversupply",
+  DISEASE_MONITORING: "disease",
+  HARVEST_NOTIFICATION: "marketplace",
+  CULTIVATION_REMINDER: "system",
+} as const;
 
 export async function POST(req: NextRequest) {
   try {
     const suppliedSecret = req.headers.get("x-n8n-secret");
-    const configuredSecret = process.env.N8N_WEBHOOK_SECRET;
+    const configuredSecret = process.env.N8N_WEBHOOK_SECRET?.trim();
 
     if (!configuredSecret || configuredSecret.length < 32) {
-      return NextResponse.json({ error: "Webhook integration is not configured." }, { status: 503 });
+      return NextResponse.json(
+        { success: false, error: "Webhook integration is not configured." },
+        { status: 503 }
+      );
     }
 
-    const supplied = Buffer.from(suppliedSecret || "");
+    if (!suppliedSecret) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized webhook token." },
+        { status: 401 }
+      );
+    }
+
+    const supplied = Buffer.from(suppliedSecret);
     const expected = Buffer.from(configuredSecret);
     if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
-      return NextResponse.json({ error: "Unauthorized webhook token" }, { status: 401 });
+      return NextResponse.json(
+        { success: false, error: "Unauthorized webhook token." },
+        { status: 401 }
+      );
     }
 
     const body = await req.json();
@@ -37,45 +68,51 @@ export async function POST(req: NextRequest) {
 
     if (!validation.success) {
       return NextResponse.json(
-        { error: "Invalid webhook payload", details: validation.error.format() },
+        { success: false, error: "Invalid webhook payload." },
         { status: 400 }
       );
     }
 
     const event = validation.data;
+    const defaultTitle =
+      event.title ||
+      (event.workflow === "WEATHER_ALERT"
+        ? `Weather Advisory${event.district ? ` (${event.district})` : ""}`
+        : event.workflow === "OVERSUPPLY_NOTIFICATION"
+          ? `Oversupply Alert${event.cropName ? ` (${event.cropName})` : ""}`
+          : event.workflow === "DISEASE_MONITORING"
+            ? `Disease Surveillance Alert${event.district ? ` (${event.district})` : ""}`
+            : event.workflow === "HARVEST_NOTIFICATION"
+              ? `Harvest Opportunity${event.cropName ? ` (${event.cropName})` : ""}`
+              : "Seasonal Cultivation Reminder");
 
-    // Process n8n workflow events
-    let eventLog = "";
-    switch (event.workflow) {
-      case "WEATHER_ALERT":
-        eventLog = `[Workflow A: Weather Alert] Dispatched precipitation advisory to registered farmers in ${event.district || "target region"}: "${event.message}"`;
-        break;
-      case "OVERSUPPLY_NOTIFICATION":
-        eventLog = `[Workflow B: Oversupply Notification] Broadcasted glut risk warning for ${event.cropName || "commodity"}: "${event.message}"`;
-        break;
-      case "DISEASE_MONITORING":
-        eventLog = `[Workflow C: Regional Disease Monitoring] Alerted Agrarian Extension Officers regarding pathogen outbreak: "${event.message}"`;
-        break;
-      case "HARVEST_NOTIFICATION":
-        eventLog = `[Workflow D: Upcoming Harvest Notification] Matched available crop volume with commercial supermarket buyers: "${event.message}"`;
-        break;
-      case "CULTIVATION_REMINDER":
-        eventLog = `[Workflow E: Cultivation Reminder] Scheduled agronomic reminder for Maha/Yala seasonal calendar: "${event.message}"`;
-        break;
-    }
+    const { recipientCount } = await notify({
+      audience: {
+        role: ROLE_MAP[event.targetUserRole],
+        districtIds: event.district ? [event.district] : [],
+      },
+      type: TYPE_MAP[event.workflow],
+      severity: event.severity,
+      title: defaultTitle,
+      body: event.message,
+      link: event.link || "/farmer/notifications",
+      source: "n8n",
+    });
 
     return NextResponse.json({
       success: true,
-      processedAt: new Date().toISOString(),
-      workflowExecuted: event.workflow,
-      targetRole: event.targetUserRole,
-      log: eventLog,
-      status: "accepted_demo_event_not_dispatched",
-      demo: true,
+      data: {
+        processedAt: new Date().toISOString(),
+        workflowExecuted: event.workflow,
+        targetRole: ROLE_MAP[event.targetUserRole],
+        recipientCount,
+      },
+      recipientCount,
     });
-  } catch (err: any) {
+  } catch (err) {
+    console.error("POST /api/webhooks/n8n error:", err);
     return NextResponse.json(
-      { error: "n8n Webhook Processing Error", message: err.message },
+      { success: false, error: "n8n webhook processing failed." },
       { status: 500 }
     );
   }
@@ -83,15 +120,19 @@ export async function POST(req: NextRequest) {
 
 export async function GET() {
   return NextResponse.json({
-    status: process.env.N8N_WEBHOOK_SECRET ? "Configured; POST still requires signed secret" : "Not configured",
-    service: "AgriSmart Sri Lanka n8n Webhook Gateway",
-    demo: true,
-    supportedWorkflows: [
-      "WEATHER_ALERT (Workflow A)",
-      "OVERSUPPLY_NOTIFICATION (Workflow B)",
-      "DISEASE_MONITORING (Workflow C)",
-      "HARVEST_NOTIFICATION (Workflow D)",
-      "CULTIVATION_REMINDER (Workflow E)",
-    ],
+    success: true,
+    data: {
+      configured: Boolean(
+        process.env.N8N_WEBHOOK_SECRET && process.env.N8N_WEBHOOK_SECRET.trim().length >= 32
+      ),
+      service: "AgriSmart Sri Lanka n8n Webhook Gateway",
+      supportedWorkflows: [
+        "WEATHER_ALERT",
+        "OVERSUPPLY_NOTIFICATION",
+        "DISEASE_MONITORING",
+        "HARVEST_NOTIFICATION",
+        "CULTIVATION_REMINDER",
+      ],
+    },
   });
 }

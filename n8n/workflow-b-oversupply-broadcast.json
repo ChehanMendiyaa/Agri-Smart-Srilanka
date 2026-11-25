@@ -1,0 +1,41 @@
+{
+  "name": "AgriSmart Workflow B - Oversupply Broadcast",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "agrismart-oversupply",
+        "options": {}
+      },
+      "id": "webhook-in",
+      "name": "Receive Oversupply Event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AGRISMART_BASE_URL + '/api/webhooks/n8n' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "x-n8n-secret", "value": "={{ $env.N8N_WEBHOOK_SECRET }}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workflow: 'OVERSUPPLY_NOTIFICATION', cropName: $json.cropName || 'Vegetable Crop', district: $json.district, severity: 'WARNING', targetUserRole: 'FARMER', message: $json.message || 'Oversupply risk detected; review alternative crop guidance.' }) }}"
+      },
+      "id": "notify-back",
+      "name": "Dispatch Oversupply Notification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [520, 300]
+    }
+  ],
+  "connections": {
+    "Receive Oversupply Event": { "main": [[{ "node": "Dispatch Oversupply Notification", "type": "main", "index": 0 }]] }
+  },
+  "active": false
+}
