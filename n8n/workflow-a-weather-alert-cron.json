@@ -1,0 +1,72 @@
+{
+  "name": "AgriSmart Workflow A - Daily Weather Alert Cron",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "cronExpression", "expression": "0 6 * * *" }]
+        }
+      },
+      "id": "cron-weather",
+      "name": "Daily 06:00 Colombo",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://api.open-meteo.com/v1/forecast?latitude=6.9497&longitude=80.7891&daily=precipitation_sum&timezone=Asia%2FColombo",
+        "options": {}
+      },
+      "id": "fetch-open-meteo",
+      "name": "Fetch Open-Meteo (Nuwara Eliya)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $json.daily.precipitation_sum[0] }}",
+              "operation": "larger",
+              "value2": 30
+            }
+          ]
+        }
+      },
+      "id": "if-heavy-rain",
+      "name": "Rain > 30mm?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AGRISMART_BASE_URL + '/api/webhooks/n8n' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "x-n8n-secret", "value": "={{ $env.N8N_WEBHOOK_SECRET }}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"workflow\":\"WEATHER_ALERT\",\"district\":\"Nuwara Eliya\",\"severity\":\"WARNING\",\"targetUserRole\":\"FARMER\",\"message\":\"Heavy rain forecast (>30mm) in Nuwara Eliya. Check field drainage and harvesting schedule.\"}"
+      },
+      "id": "post-agrismart",
+      "name": "Notify Farmers via AgriSmart",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [920, 220]
+    }
+  ],
+  "connections": {
+    "Daily 06:00 Colombo": { "main": [[{ "node": "Fetch Open-Meteo (Nuwara Eliya)", "type": "main", "index": 0 }]] },
+    "Fetch Open-Meteo (Nuwara Eliya)": { "main": [[{ "node": "Rain > 30mm?", "type": "main", "index": 0 }]] },
+    "Rain > 30mm?": { "main": [[{ "node": "Notify Farmers via AgriSmart", "type": "main", "index": 0 }], []] }
+  },
+  "active": false
+}
