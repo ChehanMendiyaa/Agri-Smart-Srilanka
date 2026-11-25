@@ -8,6 +8,14 @@ export type AppLanguage = z.infer<typeof languageSchema>;
 
 export const dataSourceTagSchema = z.enum(["demo", "user", "admin", "imported", "ai", "kb"]);
 
+export const passwordSchema = z
+  .string()
+  .min(8)
+  .max(128)
+  .refine((value) => new TextEncoder().encode(value).length <= 72, {
+    message: "Password must not exceed 72 UTF-8 bytes.",
+  });
+
 export const geoPointSchema = z.object({
   type: z.literal("Point"),
   coordinates: z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]),
@@ -15,7 +23,7 @@ export const geoPointSchema = z.object({
 
 export const userCreateSchema = z.object({
   email: z.string().trim().email(),
-  password: z.string().min(8).max(128).optional(),
+  password: passwordSchema.optional(),
   role: roleSchema.default("farmer"),
   name: z.string().trim().min(1).max(120),
   phone: z.string().trim().min(7).max(24),

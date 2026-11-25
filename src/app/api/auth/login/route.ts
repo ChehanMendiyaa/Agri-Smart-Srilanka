@@ -13,7 +13,10 @@ import { checkRateLimit, getClientIp } from "@/lib/server/rateLimit";
 
 const loginSchema = z.object({
   email: z.string().trim().email().max(160),
-  password: z.string().min(1).max(128),
+  password: z.string().min(1).max(128).refine(
+    (value) => Buffer.byteLength(value, "utf8") <= 72,
+    "Password must not exceed 72 UTF-8 bytes."
+  ),
   // Accepted for backwards-compatibility with older callers, always ignored on the server.
   role: z.enum(["farmer", "government", "buyer", "admin"]).optional(),
 });
@@ -73,6 +76,7 @@ export async function POST(req: NextRequest) {
       id: safeUser.id,
       email: safeUser.email,
       role: safeUser.role,
+      sessionVersion: user.sessionVersion,
     });
 
     const response = NextResponse.json({

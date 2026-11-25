@@ -1,6 +1,7 @@
 import "server-only";
 
 export { User, type IUserDoc } from "./User";
+export { RegistrationInvite, type IRegistrationInviteDoc } from "./RegistrationInvite";
 export { Farm, type IFarmDoc } from "./Farm";
 export { Cultivation, type ICultivationDoc } from "./Cultivation";
 export {

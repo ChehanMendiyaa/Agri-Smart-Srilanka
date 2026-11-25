@@ -7,6 +7,7 @@ export interface SessionClaims {
   sub: string;
   email: string;
   role: AppRole;
+  ver?: number;
   iat?: number;
   exp?: number;
   iss?: string;
@@ -41,8 +42,13 @@ export async function createSessionToken(user: {
   id: string;
   email: string;
   role: AppRole;
+  sessionVersion?: number;
 }): Promise<string> {
-  return new SignJWT({ email: user.email, role: user.role })
+  return new SignJWT({
+    email: user.email,
+    role: user.role,
+    ver: user.sessionVersion ?? 0,
+  })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(user.id)
     .setIssuer("agrismart-sri-lanka")
@@ -61,6 +67,7 @@ export async function verifySessionToken(token: string): Promise<SessionClaims |
     const sub = typeof payload.sub === "string" ? payload.sub : "";
     const email = typeof payload.email === "string" ? payload.email : "";
     const role = typeof payload.role === "string" ? (payload.role as AppRole) : undefined;
+    const ver = typeof payload.ver === "number" ? payload.ver : 0;
     if (!sub || !email || !role || !VALID_ROLES.has(role)) {
       return null;
     }
@@ -68,6 +75,7 @@ export async function verifySessionToken(token: string): Promise<SessionClaims |
       sub,
       email,
       role,
+      ver,
       iat: payload.iat,
       exp: payload.exp,
       iss: payload.iss,
