@@ -6,8 +6,8 @@ AgriSmart is a full-stack Next.js 14 App Router application backed by MongoDB At
 
 ## Platform Architecture & Current Status
 
-- **Persistence**: Core reference datasets (25 districts, crop rules, economic centres, disease knowledge) and all operational entities (`User`, `Farm`, `Cultivation`, `HarvestListing`, `BuyerRequirement`, `Offer`, `Order`, `DiseaseReport`, `Notification`, `Directive`, `MarketPrice`, `WeatherCache`, `AuditLog`) are stored in MongoDB via Mongoose.
-- **Authentication & Authorization**: Email + bcryptjs password login issues signed, `HttpOnly` JWT session cookies (`jose`). Protected routes are guarded in both `src/middleware.ts` and server route handlers/layouts (`requireApiRole`, `requirePageRole`). Self-registration creates `farmer` accounts only; privileged accounts are provisioned by administrators or `npm run create-admin`.
+- **Persistence**: Core reference datasets (25 districts, crop rules, economic centres, disease knowledge) and all operational entities (`User`, `RegistrationInvite`, `Farm`, `Cultivation`, `HarvestListing`, `BuyerRequirement`, `Offer`, `Order`, `DiseaseReport`, `Notification`, `Directive`, `MarketPrice`, `WeatherCache`, `AuditLog`) are stored in MongoDB via Mongoose.
+- **Authentication & Authorization**: Email + bcryptjs password login issues signed, `HttpOnly` JWT session cookies (`jose`). Protected routes are guarded in both `src/middleware.ts` and server route handlers/layouts (`requireApiRole`, `requirePageRole`). Farmers and buyers may self-register; government and administrator self-registration requires an email-bound, single-use administrator invitation. Sessions are invalidated on logout and sensitive account changes.
 - **Crop Suitability & Demand Forecasting**: Multi-factor crop suitability evaluates agro-ecological zone, soil, pH, elevation, rainfall/water source, season, and national supply balance from database baselines plus registered `Cultivation` acreage.
 - **Market Prices**: Prices stored in `MarketPrice` carry explicit provenance (`source`, `sourceUrl`, `retrievedAt`, `asOfDate`). The platform does **not** claim live automated HARTI scraping where access is unverified; datasets are loaded via sourced pipelines or administrator CSV/data imports.
 - **Weather Advisory**: District forecasts fetch from Open-Meteo with a 30-minute MongoDB `WeatherCache` and fall back honestly to offline/unavailable states when unreachable. Outputs are advisory and not an official Department of Meteorology warning channel.
@@ -26,6 +26,7 @@ Copy `.env.example` to `.env.local` and set:
 
 - `MONGODB_URI`: MongoDB connection string
 - `JWT_SECRET`: random string of at least 32 characters
+- `ADMIN_BOOTSTRAP_SECRET`: random 32+ character secret, required only when using the one-time initial-admin setup screen/API (remove after setup)
 - `GEMINI_API_KEY` and `GEMINI_MODEL` (e.g. `gemini-3.8-flash`)
 - `N8N_WEBHOOK_SECRET` (random 32+ chars) and optional `N8N_WEBHOOK_URL`
 - `NEXT_PUBLIC_APP_URL` and `NEXT_PUBLIC_DEMO_MODE` (`false` in production)
@@ -48,6 +49,8 @@ Create an initial production administrator cleanly via CLI (never use default de
 npm run create-admin -- --email admin@yourdomain.lk --password "StrongUniquePassword123!" --name "System Admin"
 ```
 
+Alternatively, set `ADMIN_BOOTSTRAP_SECRET` before deployment and use **Initial admin setup** on the login screen. The endpoint is disabled after any administrator exists; remove the bootstrap secret from the deployment environment after setup.
+
 Start development server:
 
 ```bash
@@ -66,7 +69,7 @@ npm run test:e2e
 
 ## Deployment (Vercel / Node + MongoDB Atlas)
 
-1. Provision MongoDB Atlas and configure all production environment variables (`MONGODB_URI`, `JWT_SECRET`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `N8N_WEBHOOK_SECRET`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_DEMO_MODE=false`).
+1. Provision MongoDB Atlas and configure all production environment variables (`MONGODB_URI`, `JWT_SECRET`, optional one-time `ADMIN_BOOTSTRAP_SECRET`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `N8N_WEBHOOK_SECRET`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_DEMO_MODE=false`).
 2. Run `npm run seed` once against the production database (do **not** set `SEED_DEMO=true` in production).
 3. Run `npm run create-admin` once to create the first administrator user.
 4. Build and deploy with `npm run build && npm start` or via Vercel. Security headers (`Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`) are configured in `next.config.mjs`.

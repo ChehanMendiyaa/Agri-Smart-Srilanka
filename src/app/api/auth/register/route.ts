@@ -11,14 +11,21 @@ import { userRepo } from "@/lib/server/repositories";
 import { toSafeUser } from "@/lib/server/auth";
 import { checkRateLimit, getClientIp } from "@/lib/server/rateLimit";
 import { languageSchema } from "@/lib/shared/schemas";
+import { RegistrationInvite } from "@/lib/server/models";
+import { createHash, randomUUID } from "node:crypto";
 
 const registerSchema = z.object({
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().email().max(160),
-  password: z.string().min(8).max(128),
+  password: z.string().min(8).max(128).refine(
+    (value) => Buffer.byteLength(value, "utf8") <= 72,
+    "Password must not exceed 72 UTF-8 bytes."
+  ),
   phone: z.string().trim().min(7).max(24),
   district: z.string().trim().min(2).max(80),
   language: languageSchema.default("en"),
+  role: z.enum(["farmer", "buyer", "government", "admin"]).default("farmer"),
+  invitationCode: z.string().trim().min(20).max(256).optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -50,18 +57,89 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const role = parsed.data.role;
+    if ((role === "government" || role === "admin") && !parsed.data.invitationCode) {
+      return NextResponse.json(
+        { success: false, error: "An administrator-issued invitation is required." },
+        { status: 403 }
+      );
+    }
+    if ((role === "farmer" || role === "buyer") && parsed.data.invitationCode) {
+      return NextResponse.json(
+        { success: false, error: "Invitation codes are only valid for privileged roles." },
+        { status: 400 }
+      );
+    }
+
+    let claimedInviteId: string | undefined;
+    let claimId: string | undefined;
+    if (role === "government" || role === "admin") {
+      claimId = randomUUID();
+      const tokenHash = createHash("sha256")
+        .update(parsed.data.invitationCode!, "utf8")
+        .digest("hex");
+      const invite = await RegistrationInvite.findOneAndUpdate(
+        {
+          email,
+          tokenHash,
+          role,
+          expiresAt: { $gt: new Date() },
+          consumedAt: { $exists: false },
+          claimId: { $exists: false },
+        },
+        { $set: { claimId } },
+        { new: true }
+      );
+      if (!invite) {
+        return NextResponse.json(
+          { success: false, error: "The invitation is invalid, expired, or already used." },
+          { status: 400 }
+        );
+      }
+      claimedInviteId = String(invite._id);
+    }
+
     const passwordHash = await bcrypt.hash(parsed.data.password, 10);
-    const created = await userRepo.upsertByEmail({
+    let created;
+    try {
+      created = await userRepo.create({
       email,
       passwordHash,
-      role: "farmer",
+      role,
       name: parsed.data.name,
       phone: parsed.data.phone,
       district: parsed.data.district,
       language: parsed.data.language,
       active: true,
       source: "user",
-    });
+      });
+    } catch (error) {
+      if (claimedInviteId && claimId) {
+        await RegistrationInvite.updateOne(
+          { _id: claimedInviteId, claimId },
+          { $unset: { claimId: 1 } }
+        );
+      }
+      if (
+        error &&
+        typeof error === "object" &&
+        "code" in error &&
+        error.code === 11000
+      ) {
+        return NextResponse.json(
+          { success: false, error: "An account with this email already exists." },
+          { status: 409 }
+        );
+      }
+      throw error;
+    }
+
+    if (claimedInviteId && claimId) {
+      await RegistrationInvite.updateOne(
+        { _id: claimedInviteId, claimId },
+        { $set: { consumedAt: new Date() }, $unset: { claimId: 1 } }
+      );
+    }
 
     const safeUser = toSafeUser(created);
     const redirectUrl = ROLE_HOME[safeUser.role];
@@ -69,6 +147,7 @@ export async function POST(req: NextRequest) {
       id: safeUser.id,
       email: safeUser.email,
       role: safeUser.role,
+      sessionVersion: created.sessionVersion,
     });
 
     const response = NextResponse.json(
