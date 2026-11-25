@@ -25,7 +25,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ workflow: 'HARVEST_NOTIFICATION', cropName: $json.cropName, district: $json.districts?.[0], severity: 'INFO', targetUserRole: 'FARMER', message: $json.message || 'A commercial buyer published a matching procurement request.' }) }}"
+        "jsonBody": "={{ JSON.stringify({ eventId: $json.eventId || ('harvest-match:' + $execution.id), workflow: 'HARVEST_NOTIFICATION', cropName: $json.cropName, district: $json.districts?.[0], severity: 'INFO', targetUserRole: 'FARMER', message: $json.message || 'A commercial buyer published a matching procurement request.' }) }}"
       },
       "id": "post-match",
       "name": "Create Farmer Match Notification",

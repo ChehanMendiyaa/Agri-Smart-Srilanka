@@ -64,3 +64,4 @@ export {
   type IDiseaseRuleDoc,
   type IDiseaseRiskIndexDoc,
 } from "./Pipeline";
+export { WebhookDelivery, type IWebhookDeliveryDoc, type WebhookDeliveryStatus } from "./WebhookDelivery";

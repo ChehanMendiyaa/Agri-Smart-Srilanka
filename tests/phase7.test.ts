@@ -94,6 +94,18 @@ vi.mock("@/lib/server/repositories", () => ({
   },
 }));
 
+vi.mock("@/lib/server/repositories/webhookDeliveryRepo", () => ({
+  webhookDeliveryRepo: {
+    enqueue: vi.fn(async () => ({ status: "not_configured", eventId: "test-event" })),
+    claimDue: vi.fn(async () => null),
+    claimEvent: vi.fn(async () => null),
+    markNotConfigured: vi.fn(async () => undefined),
+    markEventNotConfigured: vi.fn(async () => undefined),
+    markDelivered: vi.fn(async () => undefined),
+    markFailed: vi.fn(async () => undefined),
+  },
+}));
+
 import { generateNationalForecastFromDB } from "@/lib/server/services/demandForecastingService";
 import { GET as reportsGet } from "@/app/api/disease-reports/route";
 import { POST as directivePost } from "@/app/api/directives/route";

@@ -52,6 +52,22 @@ export const intelligenceRepo = {
 
   async createNotification(data: Partial<INotificationDoc>): Promise<INotificationDoc> {
     await connectDB();
+    if (data.seedKey) {
+      try {
+        const notification = await Notification.findOneAndUpdate(
+          { seedKey: data.seedKey },
+          { $setOnInsert: data },
+          { upsert: true, new: true }
+        );
+        if (notification) return notification;
+      } catch (error) {
+        if (!(error && typeof error === "object" && "code" in error && error.code === 11000)) {
+          throw error;
+        }
+      }
+      const existing = await Notification.findOne({ seedKey: data.seedKey });
+      if (existing) return existing;
+    }
     return Notification.create(data);
   },
 

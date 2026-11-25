@@ -49,8 +49,14 @@ export async function GET(req: NextRequest) {
       openMeteo: { status: openMeteoStatus },
       n8n: {
         webhookUrlConfigured: Boolean(process.env.N8N_WEBHOOK_URL?.trim()),
-        secretConfigured: Boolean(
-          process.env.N8N_WEBHOOK_SECRET && process.env.N8N_WEBHOOK_SECRET.length >= 32
+        secretConfigured: Boolean(process.env.N8N_WEBHOOK_SECRET?.trim()),
+        externalDeliveryEnabled: Boolean(
+          process.env.N8N_WEBHOOK_URL?.trim() &&
+            process.env.N8N_WEBHOOK_SECRET &&
+            process.env.N8N_WEBHOOK_SECRET.trim().length >= 32
+        ),
+        cronRetryConfigured: Boolean(
+          process.env.CRON_SECRET && process.env.CRON_SECRET.trim().length >= 32
         ),
       },
     },
