@@ -33,7 +33,7 @@
 
 ## Git state
 
-- `origin/main` was fetched and fast-forwarded into local `main`; its feature branch history is already integrated. No development branches were deleted or force-pushed.
+- `origin/main` was fetched and fast-forwarded into local `main`; its feature branch history is already integrated. The n8n hardening commit `ca441f7478dc11d2e444f5de2baf6ca7b9880324` was fast-forwarded and pushed to `origin/main` without force. Local `main` and `origin/main` matched at that hash immediately after push.
 - The local `chehan` checkpoint is a divergent, single-commit branch based on the original `origin/chehan` design branch. Its auth/UI/service changes overlap with newer completed phase commits but predate the current architecture, so it was inspected and deliberately left untouched rather than merged blindly.
-- A backup branch was created at the pre-fast-forward commit.
-- The focused implementation remains on `codex/phase-6-n8n-optional-delivery`; merge/push follows after commit review. No production deployment was performed.
+- A backup branch `codex/backup-before-production-implementation-2026-11-26` preserves the pre-fast-forward commit. The focused implementation branch `codex/phase-6-n8n-optional-delivery` is preserved.
+- Final implementation commit: `ca441f7478dc11d2e444f5de2baf6ca7b9880324` (`feat: persist optional n8n webhook delivery`). No production deployment was performed.
