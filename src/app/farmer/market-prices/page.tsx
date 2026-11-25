@@ -37,12 +37,16 @@ export default function MarketPricesPage() {
             Market Price Intelligence
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            HARTI daily farmgate, wholesale, and retail price bulletin across Sri Lankan economic centres.
+            Explore the market comparison interface. No live or verified market price feed is connected.
           </p>
         </div>
         <span className="badge bg-emerald-50 text-emerald-700 self-start sm:self-center">
           {filteredPrices.length} Commodities
         </span>
+      </div>
+
+      <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+        <strong>DEMO DATA — NOT MARKET QUOTES.</strong> Every displayed price, trend, volume and transport estimate is illustrative. Source feeds and observation timestamps are not connected; do not use these values for buying or selling decisions.
       </div>
 
       {/* Market Filter Pills */}
@@ -166,7 +170,7 @@ export default function MarketPricesPage() {
           <Truck className="w-5 h-5 text-blue-600" />
           <div>
             <h2 className="font-semibold text-base text-slate-900">Transport Cost Estimator</h2>
-            <p className="text-xs text-slate-500">Compare haulage overhead across economic centres</p>
+            <p className="text-xs text-slate-500">Illustrative estimate only; verify route, distance and transporter quotes directly</p>
           </div>
         </div>
 

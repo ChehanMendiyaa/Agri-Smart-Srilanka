@@ -2,35 +2,32 @@
 
 import React, { useState } from "react";
 import { VERIFIED_DISEASE_DATABASE } from "@/lib/data/demoDiseaseKnowledge";
-import { analyzeCropDiseaseImage, DiseaseDiagnosisResponse } from "@/lib/intelligence/geminiAgriculturalService";
-import { Bug, UploadCloud, CheckCircle2, AlertTriangle, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import { Bug, UploadCloud, AlertTriangle } from "lucide-react";
 
 export function DiseaseDetectionDemo() {
   const [selectedPresetIndex, setSelectedPresetIndex] = useState(0);
   const [customImage, setCustomImage] = useState<string | null>(null);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [diagnosis, setDiagnosis] = useState<DiseaseDiagnosisResponse | null>(null);
+  const [analysisMessage, setAnalysisMessage] = useState<string | null>(null);
 
   const activeSample = VERIFIED_DISEASE_DATABASE[selectedPresetIndex] || VERIFIED_DISEASE_DATABASE[0];
 
   const handleRunDiagnosis = async () => {
-    setIsAnalyzing(true);
-    const result = await analyzeCropDiseaseImage(
-      activeSample.cropName,
-      customImage || activeSample.sampleImage,
-      "Field sample tested via AgriSmart Visual Diagnostic Protocol"
-    );
-    setDiagnosis(result);
-    setIsAnalyzing(false);
+    setAnalysisMessage("Public preview does not send images for analysis. Sign in to upload your own plant photo for preliminary screening.");
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 3 * 1024 * 1024) {
+        setAnalysisMessage("Choose a JPG, PNG or WebP photo smaller than 3 MB.");
+        e.target.value = "";
+        return;
+      }
       const reader = new FileReader();
       reader.onload = (event) => {
         setCustomImage(event.target?.result as string);
-        setDiagnosis(null);
+        setAnalysisMessage(null);
       };
       reader.readAsDataURL(file);
     }
@@ -40,9 +37,9 @@ export function DiseaseDetectionDemo() {
     <section id="disease-ai" className="section bg-slate-50/50 border-b border-slate-100">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         <div className="section-header">
-          <h2 className="section-title">AI Crop Disease Detection</h2>
+          <h2 className="section-title">Crop health, with expert review</h2>
           <p className="section-subtitle">
-            Powered by Google Gemini Vision and Sri Lanka DOA pathology archives to identify crop diseases and deliver verified treatments.
+            Prepare a clear plant photo for preliminary screening. A local agricultural officer should confirm suspected disease before treatment.
           </p>
         </div>
 
@@ -58,7 +55,7 @@ export function DiseaseDetectionDemo() {
                   onClick={() => {
                     setSelectedPresetIndex(idx);
                     setCustomImage(null);
-                    setDiagnosis(null);
+                    setAnalysisMessage(null);
                   }}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                     selectedPresetIndex === idx && !customImage
@@ -86,77 +83,33 @@ export function DiseaseDetectionDemo() {
               <label className="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-lg border border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50 cursor-pointer text-xs font-medium text-slate-700 transition-colors">
                 <UploadCloud className="w-4 h-4 text-slate-500" />
                 <span>Upload Leaf Photo</span>
-                <input type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
+                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFileUpload} className="hidden" />
               </label>
 
               <button
                 type="button"
                 onClick={handleRunDiagnosis}
-                disabled={isAnalyzing}
                 className="btn-primary w-full"
               >
-                {isAnalyzing ? "Analyzing..." : "Run Disease Analysis"}
+                Sign in to check a plant photo
               </button>
             </div>
 
             {/* Right Result */}
             <div className="lg:col-span-7">
-              {diagnosis ? (
-                <div className="space-y-4">
-                  <div className="p-4 rounded-lg bg-emerald-50/70 border border-emerald-200">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-emerald-700">
-                        {diagnosis.pathogenType} Pathogen
-                      </span>
-                      <span className="badge bg-emerald-600 text-white">
-                        {diagnosis.confidenceScore}% Confidence
-                      </span>
-                    </div>
-                    <h3 className="text-lg font-semibold text-slate-900 mt-1">
-                      {diagnosis.diseaseName}
-                    </h3>
-                    <p className="text-xs text-slate-600">
-                      {diagnosis.sinhalaName} · {diagnosis.tamilName}
-                    </p>
-                  </div>
-
-                  <div>
-                    <h4 className="text-xs font-semibold text-slate-900 mb-2">Observed Symptoms</h4>
-                    <ul className="space-y-1.5 text-xs text-slate-600">
-                      {diagnosis.symptoms.map((s, i) => (
-                        <li key={i} className="flex items-start gap-2">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                          <span>{s}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="p-4 rounded-lg bg-slate-50 border border-slate-200/80">
-                    <h4 className="text-xs font-semibold text-slate-900 flex items-center gap-1.5 mb-2">
-                      <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                      <span>DOA Verified Treatments</span>
-                    </h4>
-                    <ul className="space-y-1.5 text-xs text-slate-600">
-                      {diagnosis.verifiedTreatments.map((tr, i) => (
-                        <li key={i} className="pl-2.5 border-l-2 border-emerald-500">
-                          {tr}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="p-3 rounded-lg bg-amber-50/70 border border-amber-200 text-xs text-amber-900 flex items-start gap-2">
-                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                    <span>{diagnosis.uncertaintyWarning}</span>
-                  </div>
+              {analysisMessage ? (
+                <div className="h-full min-h-[240px] flex flex-col items-center justify-center p-6 text-center rounded-lg border border-amber-200 bg-amber-50/70">
+                  <AlertTriangle className="w-7 h-7 text-amber-600 mb-2" />
+                  <p className="text-sm font-medium text-slate-800">Preview only</p>
+                  <p className="text-xs text-slate-600 mt-1 max-w-sm">{analysisMessage}</p>
+                  <Link href="/login" className="btn-primary mt-4">Go to sign in</Link>
                 </div>
               ) : (
                 <div className="h-full min-h-[240px] flex flex-col items-center justify-center p-6 text-center rounded-lg border border-dashed border-slate-200 bg-slate-50/50">
                   <Bug className="w-8 h-8 text-slate-300 mb-2" />
                   <p className="text-sm font-medium text-slate-700">Ready for Analysis</p>
                   <p className="text-xs text-slate-500 mt-1 max-w-xs">
-                    Select a specimen or upload a leaf photo, then run analysis to view DOA-verified treatment guidance.
+                    Sample photos are illustrative only. Sign in to submit your own photo for preliminary image screening.
                   </p>
                 </div>
               )}

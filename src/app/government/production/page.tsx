@@ -13,7 +13,7 @@ export default function GovernmentProductionPage() {
             Crop Production Registers
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            National catalog of {SRI_LANKA_CROPS.length} strategic crops, suitable agro-zones, and wholesale benchmarks.
+            Illustrative crop catalogue preview. Yield, suitability, demand and price fields are not verified.
           </p>
         </div>
 
@@ -25,6 +25,10 @@ export default function GovernmentProductionPage() {
           <Download className="w-4 h-4" />
           <span>Export Catalog</span>
         </button>
+      </div>
+
+      <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+        <strong>DEMO DATA — NOT OFFICIAL REGISTRY.</strong> This sample catalogue is not a Department of Agriculture recommendation or production register. Crop rules, yields and prices require source-level review before use.
       </div>
 
       <div className="card p-0 overflow-hidden">

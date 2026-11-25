@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { VERIFIED_DISEASE_DATABASE } from "@/lib/data/demoDiseaseKnowledge";
-import { analyzeCropDiseaseImage, DiseaseDiagnosisResponse } from "@/lib/intelligence/geminiAgriculturalService";
+import type { DiseaseDiagnosisResponse } from "@/lib/intelligence/geminiAgriculturalService";
 import {
   Bug,
   AlertTriangle,
@@ -23,20 +23,42 @@ export default function DiseaseDetectionPage() {
   const activeSample = VERIFIED_DISEASE_DATABASE[selectedPresetIndex] || VERIFIED_DISEASE_DATABASE[0];
 
   const handleRunDiagnosis = async () => {
+    if (!customImage) {
+      alert("Upload a JPG, PNG or WebP plant photo first. Sample images are not diagnosed.");
+      return;
+    }
     setIsAnalyzing(true);
-    const result = await analyzeCropDiseaseImage(
-      activeSample.cropName,
-      customImage || activeSample.sampleImage,
-      "Field sample tested via AgriSmart Visual Diagnostic Protocol"
-    );
-    setDiagnosis(result);
-    setHistory((prev) => [result, ...prev.slice(0, 5)]);
-    setIsAnalyzing(false);
+    try {
+      const response = await fetch("/api/disease-detection", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cropName: activeSample.cropName, imageBase64OrUrl: customImage }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Image analysis is unavailable.");
+      const result = payload.diagnosis as DiseaseDiagnosisResponse;
+      setDiagnosis(result);
+      setHistory((prev) => [result, ...prev.slice(0, 5)]);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Image analysis is unavailable.");
+    } finally {
+      setIsAnalyzing(false);
+    }
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        alert("Choose a JPG, PNG or WebP plant photo.");
+        e.target.value = "";
+        return;
+      }
+      if (file.size > 3 * 1024 * 1024) {
+        alert("The photo must be smaller than 3 MB for this demo service.");
+        e.target.value = "";
+        return;
+      }
       const reader = new FileReader();
       reader.onload = (event) => {
         setCustomImage(event.target?.result as string);
@@ -53,7 +75,7 @@ export default function DiseaseDetectionPage() {
           AI Crop Disease Detection
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Identify leaf blights, viral curls, and fungal pathogens using Gemini Vision and DOA standards.
+          Preliminary image screening is advisory only. Upload your own plant photo; consult an agricultural officer before treatment.
         </p>
       </div>
 
@@ -95,7 +117,7 @@ export default function DiseaseDetectionPage() {
             <label className="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-lg border border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50 cursor-pointer text-xs font-medium text-slate-700 transition-colors">
               <UploadCloud className="w-4 h-4 text-slate-500" />
               <span>Upload Leaf Photo</span>
-              <input type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
+              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFileUpload} className="hidden" />
             </label>
 
             <button
@@ -117,7 +139,7 @@ export default function DiseaseDetectionPage() {
                       {diagnosis.pathogenType} Pathogen
                     </span>
                     <span className="badge bg-emerald-600 text-white">
-                      {diagnosis.confidenceScore}% Confidence
+                      {diagnosis.confidenceScore > 0 ? `${diagnosis.confidenceScore}% preliminary` : "Unable to confirm"}
                     </span>
                   </div>
                   <h2 className="text-lg font-semibold text-slate-900 mt-1">
@@ -143,7 +165,7 @@ export default function DiseaseDetectionPage() {
                 <div className="p-4 rounded-lg bg-slate-50 border border-slate-200/80">
                   <h3 className="text-xs font-semibold text-slate-900 flex items-center gap-1.5 mb-2">
                     <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                    <span>DOA Verified Treatments</span>
+                    <span>Treatment guidance</span>
                   </h3>
                   <ul className="space-y-1.5 text-xs text-slate-600">
                     {diagnosis.verifiedTreatments.map((tr, i) => (
@@ -152,6 +174,9 @@ export default function DiseaseDetectionPage() {
                       </li>
                     ))}
                   </ul>
+                  {diagnosis.verifiedTreatments.length === 0 && (
+                    <p className="text-xs text-slate-600">No treatment is shown. Ask an agricultural officer to confirm the cause and current approved options.</p>
+                  )}
                 </div>
 
                 <div className="p-3.5 rounded-lg bg-amber-50/70 border border-amber-200 text-xs text-amber-900 space-y-1.5">

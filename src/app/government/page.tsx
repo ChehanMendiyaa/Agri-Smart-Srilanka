@@ -31,12 +31,12 @@ export default function GovernmentDashboardPage() {
       {/* Header */}
       <div className="card border-l-4 border-l-blue-600 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <span className="badge bg-blue-50 text-blue-700 mb-1.5">DOA Command</span>
+          <span className="badge bg-amber-50 text-amber-800 mb-1.5">DEMO DATA</span>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
             National Agricultural Command
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            District-wide monitoring, seasonal demand forecasting, and biosecurity surveillance.
+            Preview of regional monitoring and reporting. No verified government dataset is connected.
           </p>
         </div>
 
@@ -57,6 +57,10 @@ export default function GovernmentDashboardPage() {
             <span>Export Dossier</span>
           </button>
         </div>
+      </div>
+
+      <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+        <strong>DEMONSTRATION VALUES — NOT OFFICIAL STATISTICS.</strong> Farmer counts, farm counts, cultivated area, forecast totals, disease reports and climate watches below are illustrative only. This portal is not an authorized Department of Agriculture system.
       </div>
 
       {/* Key Macro Metrics */}
@@ -176,7 +180,7 @@ export default function GovernmentDashboardPage() {
               <h2 className="font-semibold text-base text-slate-900">
                 Regional Production Breakdown (MT)
               </h2>
-              <p className="text-xs text-slate-500">Top agricultural district clusters</p>
+              <p className="text-xs text-slate-500">Synthetic sample breakdown; no verified production source connected</p>
             </div>
 
             <div className="w-full h-60">
@@ -203,7 +207,7 @@ export default function GovernmentDashboardPage() {
                 <span>Re-balancing Advisory</span>
               </div>
               <p className="text-amber-800 leading-relaxed">
-                Nuwara Eliya carrot acreage exceeds target by +24%. Advisories queued to divert Yala planting toward Pole Beans and Red Onions.
+                Sample alert only. No verified acreage, demand or crop-allocation dataset is connected; no planting directive has been issued.
               </p>
             </div>
           </div>

@@ -64,12 +64,16 @@ export default function FarmerDashboardPage() {
         </div>
       </div>
 
+      <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+        <strong>DEMO WORKSPACE.</strong> Farmer profile, planned harvest, buyer, market and weather values on this page are sample records; they are not synced to a database or live services.
+      </div>
+
       {/* 6 Key Metrics */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
         <div className="stat-card">
           <span className="stat-label">Registered Land</span>
           <span className="stat-value text-xl">{farmerFarm.landSizeAcres} ac</span>
-          <span className="text-xs text-emerald-600 font-medium">GIS Verified</span>
+          <span className="text-xs text-amber-700 font-medium">Sample farm record</span>
         </div>
 
         <div className="stat-card">
@@ -168,11 +172,11 @@ export default function FarmerDashboardPage() {
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium text-sm text-slate-900">{rec.crop.name}</span>
                     <span className="badge bg-emerald-50 text-emerald-700">
-                      {rec.suitabilityScore}%
+                      {rec.suitabilityScore === null ? "Needs verified data" : `${rec.suitabilityScore}%`}
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-xs text-slate-500">
-                    <span>Farmgate: <strong className="text-slate-800">Rs. {rec.expectedMarketPriceLKR}/kg</strong></span>
+                    <span>Farmgate: <strong className="text-slate-800">{rec.expectedMarketPriceLKR === null ? "Not available" : `Rs. ${rec.expectedMarketPriceLKR}/kg`}</strong></span>
                     <span>{rec.cultivationDurationDays}</span>
                   </div>
                   {rec.oversupplyRisk && (
@@ -253,7 +257,7 @@ export default function FarmerDashboardPage() {
                 <TrendingUp className="w-4 h-4 text-emerald-600" />
                 <span>Wholesale Market Prices</span>
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">HARTI daily economic centre feed</p>
+              <p className="text-xs text-slate-500 mt-0.5">Illustrative prices · no live market feed</p>
             </div>
             <Link
               href="/farmer/market-prices"

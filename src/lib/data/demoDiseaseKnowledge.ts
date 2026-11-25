@@ -191,6 +191,6 @@ export function findDiseaseInKnowledgeBase(queryOrCropId: string): DiseaseKnowle
         d.cropId.toLowerCase() === q ||
         d.cropName.toLowerCase().includes(q) ||
         d.diseaseName.toLowerCase().includes(q)
-    ) || VERIFIED_DISEASE_DATABASE[0]
+    )
   );
 }

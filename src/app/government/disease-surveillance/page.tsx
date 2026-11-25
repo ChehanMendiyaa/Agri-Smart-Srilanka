@@ -11,9 +11,9 @@ const OUTBREAKS = [
     crop: "Paddy (Bg 352)",
     district: "Polonnaruwa & Anuradhapura",
     casesReported: 64,
-    severity: "High",
-    status: "Containment Active",
-    action: "Tricyclazole dispatched to Agrarian Services Centres; temporary field drainage.",
+    severity: "Demo only",
+    status: "Fictional demonstration record",
+    action: "No field action has been issued; this entry is fictional sample data.",
   },
   {
     id: "ds-2",
@@ -21,9 +21,9 @@ const OUTBREAKS = [
     crop: "Potato (Granola)",
     district: "Nuwara Eliya (WU1)",
     casesReported: 42,
-    severity: "Critical",
-    status: "Quarantine Advisory",
-    action: "Prophylactic spraying ordered across Sita Eliya and Kandapola terraces.",
+    severity: "Demo only",
+    status: "Fictional demonstration record",
+    action: "No field action has been issued; this entry is fictional sample data.",
   },
   {
     id: "ds-3",
@@ -31,9 +31,9 @@ const OUTBREAKS = [
     crop: "Green Chilli",
     district: "Hambantota & Anuradhapura",
     casesReported: 22,
-    severity: "Moderate",
-    status: "Monitoring",
-    action: "Yellow sticky traps distributed to suppress vector whiteflies.",
+    severity: "Demo only",
+    status: "Fictional demonstration record",
+    action: "No field action has been issued; this entry is fictional sample data.",
   },
 ];
 
@@ -46,18 +46,22 @@ export default function DiseaseSurveillancePage() {
             Disease Surveillance
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Regional pathogen telemetry gathered from AI leaf diagnostics and field instructors.
+            Demonstration layout only. No live reports, field confirmations or outbreak surveillance feed is connected.
           </p>
         </div>
 
         <button
           type="button"
-          onClick={() => alert("Broadcasting National Biosecurity Alert...")}
+          onClick={() => alert("Demo only: no biosecurity alert was sent.")}
           className="btn bg-red-600 hover:bg-red-700 text-white px-4 py-2.5 text-xs sm:text-sm shrink-0"
         >
           <BellRing className="w-4 h-4" />
-          <span>Broadcast Alert</span>
+          <span>Preview Alert</span>
         </button>
+      </div>
+
+      <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+        <strong>FICTIONAL DEMONSTRATION REPORTS.</strong> These records are not confirmed cases or outbreaks. No quarantine, pesticide, containment or government action has been issued from this application.
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

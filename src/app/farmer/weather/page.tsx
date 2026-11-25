@@ -2,23 +2,28 @@
 
 import React, { useState, useEffect } from "react";
 import { SRI_LANKA_DISTRICTS } from "@/lib/data/sriLankaDistricts";
-import { getDistrictWeather, DistrictWeatherReport } from "@/lib/intelligence/weatherService";
+import type { DistrictWeatherReport } from "@/lib/intelligence/weatherService";
 import { CloudSun, CloudRain, Droplets, Wind, AlertTriangle, Calendar, ShieldCheck } from "lucide-react";
 
 export default function WeatherClimatePage() {
   const [districtId, setDistrictId] = useState("nuwara-eliya");
   const [weatherData, setWeatherData] = useState<DistrictWeatherReport | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
-    getDistrictWeather(districtId).then((res) => {
-      if (active) {
-        setWeatherData(res);
-        setLoading(false);
-      }
-    });
+    setLoadError(null);
+    fetch(`/api/weather?district=${encodeURIComponent(districtId)}`)
+      .then(async (response) => {
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "Weather is unavailable.");
+        return payload.report as DistrictWeatherReport;
+      })
+      .then((report) => { if (active) setWeatherData(report); })
+      .catch(() => { if (active) setLoadError("Weather information is temporarily unavailable. Follow official government warnings and instructions."); })
+      .finally(() => { if (active) setLoading(false); });
     return () => {
       active = false;
     };
@@ -35,7 +40,7 @@ export default function WeatherClimatePage() {
             Climate & Weather
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            7-day meteorological forecast and agrarian advisories via Open-Meteo.
+            District-centre forecast from Open-Meteo; this is not an exact farm GPS forecast.
           </p>
         </div>
 
@@ -55,12 +60,21 @@ export default function WeatherClimatePage() {
         </div>
       </div>
 
+      <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+        Weather forecasts are advisory and are not official Sri Lankan warnings. This page does not calculate flood or drought risk. Follow official government warnings and instructions.
+      </div>
+
       {loading ? (
         <div className="card h-48 flex items-center justify-center text-sm text-slate-500">
           Loading weather data for {currentDistrict.name}...
         </div>
+      ) : loadError ? (
+        <div className="card text-sm text-slate-600" role="status">{loadError}</div>
       ) : weatherData ? (
         <div className="space-y-6">
+          {weatherData.dataStatus === "UNAVAILABLE" && (
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">Current weather feed unavailable. No fallback sample forecast is shown.</div>
+          )}
           {/* Current Weather */}
           <div className="card grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div className="lg:col-span-4 flex items-center gap-4 pb-4 lg:pb-0 lg:pr-6 border-b lg:border-b-0 lg:border-r border-slate-100">
@@ -68,10 +82,10 @@ export default function WeatherClimatePage() {
                 <CloudSun className="w-7 h-7" />
               </div>
               <div>
-                <div className="text-3xl font-bold text-slate-900">{weatherData.current.tempC}°C</div>
+                <div className="text-3xl font-bold text-slate-900">{weatherData.current.tempC === null ? "—" : `${weatherData.current.tempC}°C`}</div>
                 <div className="text-sm font-medium text-slate-700">{weatherData.current.condition}</div>
                 <div className="text-xs text-slate-400">
-                  Feels like {weatherData.current.feelsLikeC}°C · {weatherData.lastUpdated}
+                  {weatherData.current.feelsLikeC === null ? "" : `Feels like ${weatherData.current.feelsLikeC}°C · `}{weatherData.dataSource} · {weatherData.lastUpdated === "Unavailable" ? weatherData.lastUpdated : new Date(weatherData.lastUpdated).toLocaleString()}
                 </div>
               </div>
             </div>
@@ -83,7 +97,7 @@ export default function WeatherClimatePage() {
                   <span>Humidity</span>
                 </div>
                 <div className="text-xl font-semibold text-slate-900 mt-1">
-                  {weatherData.current.humidityPct}%
+                  {weatherData.current.humidityPct === null ? "—" : `${weatherData.current.humidityPct}%`}
                 </div>
               </div>
 
@@ -93,7 +107,7 @@ export default function WeatherClimatePage() {
                   <span>24h Rainfall</span>
                 </div>
                 <div className="text-xl font-semibold text-slate-900 mt-1">
-                  {weatherData.current.rainfallPast24hMm} mm
+                  {weatherData.current.rainfallPast24hMm === null ? "—" : `${weatherData.current.rainfallPast24hMm} mm`}
                 </div>
               </div>
 
@@ -103,7 +117,7 @@ export default function WeatherClimatePage() {
                   <span>Wind Speed</span>
                 </div>
                 <div className="text-xl font-semibold text-slate-900 mt-1">
-                  {weatherData.current.windSpeedKmh} km/h
+                  {weatherData.current.windSpeedKmh === null ? "—" : `${weatherData.current.windSpeedKmh} km/h`}
                 </div>
               </div>
             </div>
@@ -133,6 +147,9 @@ export default function WeatherClimatePage() {
                 <p className="text-xs font-medium pt-1">Action: {alert.recommendedAction}</p>
               </div>
             ))}
+            {weatherData.climateAlerts.length === 0 && weatherData.dataStatus === "UNAVAILABLE" && (
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">No advisory generated because the weather feed is unavailable.</div>
+            )}
           </div>
 
           {/* 7-Day Forecast (horizontal scroll on mobile, 7 cols on lg) */}
@@ -142,11 +159,12 @@ export default function WeatherClimatePage() {
                 7-Day Forecast ({currentDistrict.name})
               </h2>
               <p className="text-xs text-slate-500">
-                Plan spraying, fertilizer application, and harvesting windows
+                Forecast only · check official alerts before field work
               </p>
             </div>
 
             <div className="flex lg:grid lg:grid-cols-7 gap-3 overflow-x-auto pb-2 lg:pb-0">
+              {weatherData.forecast7Days.length === 0 && <div className="text-xs text-slate-500">Forecast unavailable.</div>}
               {weatherData.forecast7Days.map((day, idx) => (
                 <div
                   key={idx}

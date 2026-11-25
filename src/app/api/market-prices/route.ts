@@ -21,8 +21,9 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      reportedAt: "Today (06:00 AM SLST)",
-      dataSource: "Hector Kobbekaduwa Agrarian Research and Training Institute (HARTI)",
+      dataStatus: "DEMO",
+      reportedAt: null,
+      dataSource: "Illustrative demo values; no verified market feed connected",
       count: prices.length,
       prices,
       transportEstimate,

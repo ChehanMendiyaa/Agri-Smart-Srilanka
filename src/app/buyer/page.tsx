@@ -21,7 +21,7 @@ export default function BuyerMarketplacePage() {
 
   const handleOrder = (item: HarvestListing) => {
     setOrderSubmitted(
-      `Purchase request for ${formatKg(item.quantityKg)} of ${item.cropName} submitted to ${item.farmerName}.`
+      `Demo request for ${formatKg(item.quantityKg)} of ${item.cropName} saved in this browser only. It was not sent to ${item.farmerName}.`
     );
     setTimeout(() => setOrderSubmitted(null), 5000);
   };
@@ -33,8 +33,12 @@ export default function BuyerMarketplacePage() {
           Harvest Marketplace
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Source upcoming produce directly from verified commercial farms across Sri Lanka.
+          Browse illustrative sample listings. No farmer identity or harvest has been verified.
         </p>
+      </div>
+
+      <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+        <strong>DEMO MARKETPLACE.</strong> Listings, grades, quantities and farmer details are sample data. Purchase requests are not transmitted and no buyer/farmer contact service is connected.
       </div>
 
       {orderSubmitted && (

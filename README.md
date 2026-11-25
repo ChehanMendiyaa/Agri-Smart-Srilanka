@@ -1,111 +1,85 @@
-# 🌱 AgriSmart Sri Lanka
-### AI-Powered National Agricultural Intelligence & Management Platform
+# AgriSmart Sri Lanka
 
-**AgriSmart Sri Lanka** is a modern, production-grade agricultural technology platform engineered to revolutionize food security and agrarian planning across Sri Lanka's 25 districts.
+**Intelligent agriculture for a sustainable future.**
 
----
+AgriSmart is a Next.js App Router application for farmer, agricultural officer, buyer and administrator workflows. It includes a public landing page, role portals, crop planning, weather, market, disease screening, demand charts, sample Sri Lankan administrative data, and server route handlers.
 
-## 🌟 Key Innovations & Capabilities
+## Current implementation status
 
-### 1. Location-Based Crop Recommendation Engine
-- **Agro-Ecological Precision:** Evaluates land against official Sri Lankan agro-ecological regions (e.g., `WU1`, `WU2`, `DL1`, `IM1`), elevation (0m - 2200m), monsoonal rainfall, and soil classification (Red Yellow Podzolic, Reddish Brown Earths, Low Humic Gley, etc.).
-- **10-Factor Multi-Criteria Scoring:** Calculates suitability based on Agro-Zones, Soil pH, Elevation, Water Source (Drip, Major Tank, Rainfed), Seasonal Monsoons (Maha / Yala), Duration, and Market Profitability.
-- **National Glut Prevention & Alternative Crops:** When high oversupply risk is detected (e.g., Nuwara Eliya carrots or Dambulla tomatoes), the engine recommends high-value alternatives (such as Pole Beans or Red Onions) to safeguard farmer earnings.
+This repository is a **demonstration build**, not a production agricultural service. Most dashboard and crop data are illustrative local fixtures. Do not use the demo's crop scores, yields, market prices, demand figures, weather examples or disease examples for farm, trading, treatment or government decisions.
 
-### 2. National Agricultural Demand & Production Forecasting
-- **Macro-Econometric Modeling:** Compares national consumer demand against expected harvest yields across all 25 districts.
-- **Visual Analytics:** Interactive Recharts charts detailing demand vs. supply gaps, monthly harvest trajectories, and regional production shares.
-- **Pre-emptive Interventions:** Empowers government agricultural authorities to avert vegetable dumping and critical shortages before seeds are planted.
+- The demo login now validates the selected role and `demo123` password and issues a signed, HttpOnly session cookie. Portal routes require that signed role session. Demo accounts are public and must never be used for a real deployment.
+- MongoDB connection helpers and initial User/Farm schemas exist, but dashboard CRUD and most reports still read bundled demo data. Data is not yet persisted in Atlas.
+- Crop suitability deliberately returns **Insufficient Information** until crop rules have reviewed sources, review dates and farm-level inputs. The current crop catalogue is illustrative.
+- Demand forecasts and price records are illustrative fixtures, not live HARTI or government figures. The APIs label them as demo data.
+- Weather uses Open-Meteo when available and is advisory. It is not an official warning channel.
+- Disease screening requires a user-uploaded JPG/PNG/WebP photo and a server-side Gemini key. It is preliminary only; the model does not provide treatment or pesticide directions. When analysis is unavailable, the system returns “Unable to identify reliably.”
+- The n8n endpoint requires a configured secret, but currently acknowledges a demo event; it does not dispatch or persist notifications.
+- Sinhala/Tamil translations and fixture names still need a complete encoding and editorial review before release.
 
-### 3. AI Crop Disease Diagnostics with Google Gemini
-- **Computer Vision Diagnostics:** Analyzes leaf photographs using Google Gemini Vision alongside the Sri Lanka Department of Agriculture (DOA) plant pathology archives.
-- **Clinical Safety:** Strict safeguards prevent invented chemicals. Delivers verified chemical and organic treatment protocols matching DOA pesticide registrar regulations.
-- **Trilingual Guidance:** Delivers symptoms, treatments, and Agrarian Service Centre contact advice in **English, Sinhala (සිංහල), and Tamil (தமிழ்)**.
+## Local setup
 
-### 4. Live Agricultural Market Price Intelligence & Logistics
-- **Wholesale Price Bulletin:** Live prices from Sri Lanka's major economic centres: Dambulla, Pettah, Kandy, Meegoda, Keppetipola, and Thambuththegama.
-- **Transport Cost Estimator:** Haulage overhead calculator helping farmers choose the most cost-effective market destination.
+Requirements: Node.js 20+ and npm.
 
-### 5. Smart Harvest & Commercial Buyer Marketplace
-- **Forward Contracting:** Farmers register upcoming harvests 2 to 4 weeks prior to harvest.
-- **Direct Supermarket Sourcing:** Supermarket chains (Cargills, Keells) and exporters browse verified harvests, publish procurement requirements, and submit purchase bids.
-
----
-
-## 👥 Demo Stakeholder Accounts & Roles
-
-The platform features 4 distinct role-based portals with instant 1-click preview via the **"Demo Persona Switcher"** pill at the bottom-right of the screen:
-
-| Role | Demo Email | Password | Primary Portal |
-| :--- | :--- | :--- | :--- |
-| **🌾 Farmer** | `farmer@agrismart.lk` | `demo123` | `/farmer` |
-| **🏛️ Gov Officer** | `officer@agrismart.lk` | `demo123` | `/government` |
-| **🛒 Buyer** | `buyer@agrismart.lk` | `demo123` | `/buyer` |
-| **⚙️ Admin** | `admin@agrismart.lk` | `demo123` | `/admin` |
-
----
-
-## 🛠️ Technology Stack
-
-- **Framework:** Next.js 14 (App Router, Server-Side Components & Route Handlers)
-- **Frontend:** React 18, TypeScript, Tailwind CSS, Framer Motion, Lucide Icons, Recharts
-- **GIS Mapping:** Interactive Sri Lanka Agro-Spatial Map with district and farm pin locators
-- **Artificial Intelligence:** Google Gemini API (`@google/generative-ai`) with multimodal plant pathology
-- **Meteorology:** Open-Meteo High-Resolution Sri Lankan weather API (zero API key needed)
-- **Database:** MongoDB Atlas with Mongoose (graceful serverless fallback for local/demo runs)
-- **Validation:** Zod schema validation on all routes
-- **Automation:** n8n-compatible webhook architecture (`/api/webhooks/n8n`)
-
----
-
-## 🚀 Quick Start Guide
-
-### 1. Install Dependencies
 ```bash
 npm install
 ```
 
-### 2. Configure Environment Variables
-Copy `.env.example` to `.env.local`:
-```bash
-cp .env.example .env.local
-```
+Copy `.env.example` to `.env.local`. Generate unique random values for `JWT_SECRET` (at least 32 characters) and `N8N_WEBHOOK_SECRET`. Do not use the example placeholders or the retired demo signing secret. Keep `.env.local` out of source control.
 
-| Variable | Description |
-| :--- | :--- |
-| `GEMINI_API_KEY` | Google Gemini API key for live AI leaf diagnosis |
-| `MONGODB_URI` | MongoDB Atlas connection string (optional in demo mode) |
-| `N8N_WEBHOOK_SECRET` | Secret token for n8n automated notifications |
-| `NEXT_PUBLIC_APP_URL` | Application root URL (default: `http://localhost:3000`) |
-
-### 3. Run Development Server
 ```bash
 npm run dev
 ```
-Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-### 4. Build for Production
+Open [http://localhost:3000](http://localhost:3000).
+
+## Demo accounts
+
+All four public demo users use password `demo123`:
+
+| Role | Email | Portal |
+| --- | --- | --- |
+| Farmer | `farmer@agrismart.lk` | `/farmer` |
+| Government officer | `officer@agrismart.lk` | `/government` |
+| Buyer | `buyer@agrismart.lk` | `/buyer` |
+| Administrator | `admin@agrismart.lk` | `/admin` |
+
+The password is intentionally shared for presentation only. Replace demo login with password-hashed MongoDB accounts, account recovery, CSRF protections, rate limiting, account lockout, audit logs and a maintained authentication library before production.
+
+## Environment variables
+
+| Name | Required | Purpose |
+| --- | --- | --- |
+| `JWT_SECRET` | Yes | Signs portal session cookies. Use a unique random secret with 32+ characters. |
+| `MONGODB_URI` | No for demo | MongoDB Atlas connection string. Connection/model foundations exist; most screens still use demo fixtures. |
+| `GEMINI_API_KEY` | Optional | Enables server-side preliminary disease image screening. Never expose it as `NEXT_PUBLIC_*`. |
+| `WEATHER_API_KEY` | Optional | Reserved for a future provider integration; Open-Meteo requires no key. |
+| `NEXT_PUBLIC_APP_URL` | Optional | Public app URL. |
+| `N8N_WEBHOOK_URL` | Optional | Reserved for an external workflow endpoint. |
+| `N8N_WEBHOOK_SECRET` | Optional | Required by the demo webhook route when that integration is used. |
+
+Google Maps is not required; the app uses Leaflet/OpenStreetMap. Do not add any secret to a `NEXT_PUBLIC_` variable.
+
+## Build and deploy
+
 ```bash
 npm run build
 npm start
 ```
 
----
+The App Router application is Vercel-compatible. Import the repository into Vercel, select Next.js, and configure a unique `JWT_SECRET` before enabling portal access. Add MongoDB and Gemini variables only after those integrations are configured and tested. Set `NEXT_PUBLIC_APP_URL` to the deployed URL. Never deploy the shared demo accounts for real users.
 
-## 🌐 Deploy to Vercel
+## Useful project paths
 
-1. Push this repository to GitHub or GitLab.
-2. Import the project into the [Vercel Dashboard](https://vercel.com).
-3. Set your environment variables (`GEMINI_API_KEY`, `MONGODB_URI`, `N8N_WEBHOOK_SECRET`).
-4. Click **Deploy**. The platform is optimized for Vercel Serverless Edge runtime with zero permanent background process dependencies.
+- `src/app` — public site, dashboards, and Route Handlers.
+- `src/lib/auth` and `middleware.ts` — signed role session and portal access checks.
+- `src/lib/intelligence` — crop screening, demand calculations, weather and Gemini service modules.
+- `src/lib/data` — Sri Lanka district/crop fixtures and demo records.
+- `src/lib/db` — MongoDB connection helper and initial Mongoose models.
+- `scripts/seed.mjs` — initial seed utility.
+- `.env.example` — safe variable names and placeholders.
 
----
+## Production work still required
 
-## 🏛️ Institutional Citations & Data Sources
-- **Department of Agriculture Sri Lanka (DOA)** - Peradeniya
-- **Natural Resources Management Centre (NRMC)** - Agro-Ecological Region Mapping
-- **Hector Kobbekaduwa Agrarian Research and Training Institute (HARTI)** - Wholesale Price Feeds
-- **Department of Meteorology Sri Lanka** - Monsoonal and Precipitation Data
-- **Central Bank of Sri Lanka** - Agricultural Commodity Economic Statistics
+Before a national or operational launch, implement and review: persistent authentication and role permissions; MongoDB CRUD and migrations/indexes; verified, versioned Department of Agriculture suitability rules; source-backed historical production and demand data with uncertainty; a real market source and timestamp freshness; official weather warnings and alert delivery; carefully validated disease knowledge and image storage; officer case workflows; rate limiting and anti-abuse controls; privacy/retention rules; audit logging; security review; and automated unit, integration, accessibility and build tests.
 
-© 2026 AgriSmart Sri Lanka. All Rights Reserved.

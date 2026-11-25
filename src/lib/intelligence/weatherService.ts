@@ -14,7 +14,7 @@ export interface WeatherDay {
 }
 
 export interface ClimateAlert {
-  type: "Flood Risk" | "Drought Risk" | "Heavy Rain Advisory" | "Favourable Conditions" | "High Heat Advisory";
+  type: "Heavy Rain Advisory" | "Dry Spell Advisory" | "Favourable Conditions";
   severity: "High" | "Moderate" | "Low";
   title: string;
   description: string;
@@ -24,15 +24,17 @@ export interface ClimateAlert {
 }
 
 export interface DistrictWeatherReport {
+  dataStatus: "LIVE" | "UNAVAILABLE";
+  dataSource: string;
   districtName: string;
   latitude: number;
   longitude: number;
   current: {
-    tempC: number;
-    feelsLikeC: number;
-    humidityPct: number;
-    windSpeedKmh: number;
-    rainfallPast24hMm: number;
+    tempC: number | null;
+    feelsLikeC: number | null;
+    humidityPct: number | null;
+    windSpeedKmh: number | null;
+    rainfallPast24hMm: number | null;
     condition: string;
     icon: string;
   };
@@ -44,11 +46,8 @@ export interface DistrictWeatherReport {
 }
 
 export async function getDistrictWeather(districtId: string): Promise<DistrictWeatherReport> {
-  const district = getDistrictById(districtId) || {
-    name: "Nuwara Eliya",
-    coordinates: { lat: 6.9497, lng: 80.7891 },
-    climateZone: "Wet Zone",
-  };
+  const district = getDistrictById(districtId);
+  if (!district) throw new Error("Unknown Sri Lankan district.");
 
   const { lat, lng } = district.coordinates;
 
@@ -105,42 +104,39 @@ export async function getDistrictWeather(districtId: string): Promise<DistrictWe
 
     if (totalWeeklyRain > 120) {
       alerts.push({
-        type: "Flood Risk",
+        type: "Heavy Rain Advisory",
         severity: "High",
-        title: "High Precipitation & Waterlogging Warning",
-        description: `Cumulative 7-day projected rainfall is ${totalWeeklyRain.toFixed(1)} mm. Low-lying plots at high inundation risk.`,
-        recommendedAction: "Ensure deep drainage ditches around vegetable beds and postpone fertilizer broadcasting.",
-        source: "Department of Meteorology Sri Lanka & AgriSmart Sentinel",
-        affectedCrops: ["Potato", "Carrot", "Vegetables", "Paddy nurseries"],
+        title: "High rainfall forecast — check official advisories",
+        description: `Open-Meteo forecast totals ${totalWeeklyRain.toFixed(1)} mm over seven days. This is not a flood-risk assessment.`,
+        recommendedAction: "Follow official government warnings and instructions; confirm field decisions with a local agricultural officer.",
+        source: "Open-Meteo forecast; not an official warning",
+        affectedCrops: [],
       });
     } else if (totalWeeklyRain < 5 && district.climateZone === "Dry Zone") {
       alerts.push({
-        type: "Drought Risk",
+        type: "Dry Spell Advisory",
         severity: "Moderate",
-        title: "Prolonged Dry Spell Notice",
-        description: `Very low rainfall anticipated (< 5 mm). High evapotranspiration rate in the region.`,
-        recommendedAction: "Practice straw mulching, schedule irrigation for early morning or evening to curb evaporation.",
-        source: "Department of Meteorology Sri Lanka",
-        affectedCrops: ["Chilli", "Big Onion", "Maize"],
+        title: "Low rainfall forecast — check local water advice",
+        description: `Open-Meteo forecast totals ${totalWeeklyRain.toFixed(1)} mm over seven days. This is not a drought-risk assessment.`,
+        recommendedAction: "Check official irrigation and water allocation notices before changing cultivation plans.",
+        source: "Open-Meteo forecast; not an official warning",
+        affectedCrops: [],
       });
     } else {
       alerts.push({
         type: "Favourable Conditions",
         severity: "Low",
-        title: "Favourable Cultivation Weather",
-        description: "Moderate precipitation and balanced sunshine hours expected throughout this week.",
-        recommendedAction: "Proceed with scheduled agronomic activities, weeding, and organic compost application.",
-        source: "AgriSmart Climate Engine",
-        affectedCrops: ["All seasonal crops"],
+        title: "Weather outlook",
+        description: "A general forecast summary is available. This service does not determine crop suitability or issue official alerts.",
+        recommendedAction: "Use current official warnings and local agricultural guidance for farm decisions.",
+        source: "Open-Meteo forecast; not an official warning",
+        affectedCrops: [],
       });
     }
 
-    let harvestingAdvisory = "Normal harvesting windows open during mid-day dry spells.";
-    if (totalWeeklyRain > 80) {
-      harvestingAdvisory = "CAUTION: Postpone harvesting leafy vegetables and curing onions until rainfall eases to prevent post-harvest fungal rot.";
-    }
-
     return {
+      dataStatus: "LIVE",
+      dataSource: "Open-Meteo",
       districtName: district.name,
       latitude: lat,
       longitude: lng,
@@ -155,9 +151,9 @@ export async function getDistrictWeather(districtId: string): Promise<DistrictWe
       },
       forecast7Days: days,
       climateAlerts: alerts,
-      harvestingAdvisory,
-      cultivationAdvice: `Recommended for ${district.name}: Maintain bund integrity and monitor for fungal spore multiplication if humidity remains above 85%.`,
-      lastUpdated: new Date().toLocaleTimeString("en-LK", { hour: "2-digit", minute: "2-digit" }),
+      harvestingAdvisory: "This forecast does not determine harvest readiness. Follow local agricultural guidance and official weather warnings.",
+      cultivationAdvice: "This forecast does not assess crop suitability. Confirm planting and field decisions with an agricultural officer.",
+      lastUpdated: new Date().toISOString(),
     };
   } catch (err) {
     // Graceful offline fallback
@@ -167,40 +163,24 @@ export async function getDistrictWeather(districtId: string): Promise<DistrictWe
 
 function getOfflineWeatherFallback(name: string, lat: number, lng: number): DistrictWeatherReport {
   return {
+    dataStatus: "UNAVAILABLE",
+    dataSource: "No current weather feed",
     districtName: name,
     latitude: lat,
     longitude: lng,
     current: {
-      tempC: 25,
-      feelsLikeC: 26,
-      humidityPct: 78,
-      windSpeedKmh: 14,
-      rainfallPast24hMm: 12.5,
-      condition: "Partly Cloudy with Scattered Showers",
-      icon: "cloud-rain",
+      tempC: null,
+      feelsLikeC: null,
+      humidityPct: null,
+      windSpeedKmh: null,
+      rainfallPast24hMm: null,
+      condition: "Forecast unavailable",
+      icon: "cloud",
     },
-    forecast7Days: [
-      { date: "2026-11-25", dayName: "Today", tempMaxC: 27, tempMinC: 19, rainfallMm: 8.2, precipitationProbability: 60, humidityPct: 80, windSpeedKmh: 12, condition: "Scattered Rain", icon: "cloud-rain" },
-      { date: "2026-11-26", dayName: "Wed", tempMaxC: 28, tempMinC: 18, rainfallMm: 4.5, precipitationProbability: 40, humidityPct: 75, windSpeedKmh: 10, condition: "Partly Cloudy", icon: "cloud" },
-      { date: "2026-11-27", dayName: "Thu", tempMaxC: 29, tempMinC: 19, rainfallMm: 1.2, precipitationProbability: 25, humidityPct: 70, windSpeedKmh: 9, condition: "Mainly Clear", icon: "sun-cloud" },
-      { date: "2026-11-28", dayName: "Fri", tempMaxC: 28, tempMinC: 18, rainfallMm: 0.0, precipitationProbability: 10, humidityPct: 68, windSpeedKmh: 11, condition: "Sunny", icon: "sun" },
-      { date: "2026-11-29", dayName: "Sat", tempMaxC: 27, tempMinC: 19, rainfallMm: 6.8, precipitationProbability: 55, humidityPct: 76, windSpeedKmh: 15, condition: "Afternoon Showers", icon: "cloud-rain" },
-      { date: "2026-11-30", dayName: "Sun", tempMaxC: 26, tempMinC: 18, rainfallMm: 14.2, precipitationProbability: 75, humidityPct: 82, windSpeedKmh: 16, condition: "Moderate Rain", icon: "cloud-rain" },
-      { date: "2026-12-01", dayName: "Mon", tempMaxC: 26, tempMinC: 17, rainfallMm: 9.0, precipitationProbability: 65, humidityPct: 79, windSpeedKmh: 13, condition: "Passing Showers", icon: "cloud-rain" },
-    ],
-    climateAlerts: [
-      {
-        type: "Heavy Rain Advisory",
-        severity: "Moderate",
-        title: "Inter-monsoonal Thunderstorm Advisory",
-        description: "Localized heavy rain showers expected in the late afternoon. Total 7-day rainfall: 43.9 mm.",
-        recommendedAction: "Clear field channels and avoid foliar chemical sprays when cloud cover increases.",
-        source: "Department of Meteorology Sri Lanka",
-        affectedCrops: ["Vegetables", "Paddy"],
-      },
-    ],
-    harvestingAdvisory: "Plan vegetable harvesting between 08:00 AM and 01:00 PM before convective afternoon clouds form.",
-    cultivationAdvice: "Inspect seedling trays and maintain proper soil aeration.",
-    lastUpdated: "Live Sync",
+    forecast7Days: [],
+    climateAlerts: [],
+    harvestingAdvisory: "Live weather is unavailable. Follow official government warnings and instructions.",
+    cultivationAdvice: "No weather-based cultivation advice is available without a current forecast.",
+    lastUpdated: "Unavailable",
   };
 }

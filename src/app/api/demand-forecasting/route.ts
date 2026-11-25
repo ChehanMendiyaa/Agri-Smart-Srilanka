@@ -17,6 +17,9 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
+      dataStatus: forecast.dataStatus,
+      dataCoverage: forecast.dataCoverage,
+      forecastPeriod: forecast.summary.season,
       season: forecast.summary.season,
       summary: forecast.summary,
       cropForecasts: crops,

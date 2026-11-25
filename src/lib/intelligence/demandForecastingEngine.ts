@@ -12,7 +12,7 @@ export interface DemandSupplyForecast {
   status: "Severe Shortage" | "Shortage" | "Balanced" | "Oversupply Risk" | "Severe Glut";
   priceForecastAvgLKR: number;
   priceTrend: "Upward" | "Stable" | "Downward";
-  confidenceScore: number; // 0 - 100%
+  confidenceScore: number | null; // null while the input series is illustrative rather than validated
   topProducingDistricts: { district: string; volumeMT: number }[];
   monthlyTrend: { month: string; demandMT: number; projectedSupplyMT: number; estPriceLKR: number }[];
   recommendation: string;
@@ -31,6 +31,8 @@ export interface NationalAgricultureSummary {
 }
 
 export function generateNationalDemandForecast(): {
+  dataStatus: "DEMO";
+  dataCoverage: string;
   summary: NationalAgricultureSummary;
   cropForecasts: DemandSupplyForecast[];
 } {
@@ -132,10 +134,10 @@ export function generateNationalDemandForecast(): {
       status,
       priceForecastAvgLKR: crop.currentWholesalePriceLKR,
       priceTrend,
-      confidenceScore: 88,
+      confidenceScore: null,
       topProducingDistricts,
       monthlyTrend,
-      recommendation,
+    recommendation: "Illustrative demo signal only. Do not use for production, procurement, or policy decisions.",
     };
   });
 
@@ -175,5 +177,10 @@ export function generateNationalDemandForecast(): {
     ],
   };
 
-  return { summary, cropForecasts };
+  return {
+    dataStatus: "DEMO",
+    dataCoverage: "Synthetic illustrative values; no verified national production or demand series is connected.",
+    summary,
+    cropForecasts,
+  };
 }
