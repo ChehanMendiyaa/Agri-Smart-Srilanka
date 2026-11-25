@@ -1,36 +1,73 @@
 import { NextRequest, NextResponse } from "next/server";
-import { DEMO_MARKET_PRICES, calculateEstimatedTransportCost } from "@/lib/data/demoMarketPrices";
+import { z } from "zod";
+import { referenceRepo } from "@/lib/server/repositories";
+import { calculateEstimatedTransportCost } from "@/lib/data/demoMarketPrices";
+
+export const dynamic = "force-dynamic";
+
+const querySchema = z.object({
+  market: z.string().trim().max(160).optional(),
+  cropId: z.string().trim().max(80).optional(),
+  origin: z.string().trim().max(80).optional(),
+  destination: z.string().trim().max(160).optional(),
+  weight: z.coerce.number().positive().max(1000).optional(),
+  history: z.enum(["true", "false"]).optional(),
+});
 
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    const market = searchParams.get("market");
-    const origin = searchParams.get("origin");
-    const destination = searchParams.get("destination");
-    const weightMT = parseFloat(searchParams.get("weight") || "0");
+    const parsed = querySchema.safeParse({
+      market: searchParams.get("market") || undefined,
+      cropId: searchParams.get("cropId") || undefined,
+      origin: searchParams.get("origin") || undefined,
+      destination: searchParams.get("destination") || undefined,
+      weight: searchParams.get("weight") || undefined,
+      history: searchParams.get("history") || undefined,
+    });
 
-    let prices = DEMO_MARKET_PRICES;
-    if (market && market !== "ALL") {
-      prices = prices.filter((p) => p.marketName === market);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { success: false, error: "Invalid market price query parameters." },
+        { status: 400 }
+      );
     }
+
+    const { market, cropId, origin, destination, weight, history } = parsed.data;
+    const { markets, prices } = await referenceRepo.listMarketPrices({
+      market,
+      cropId,
+      latestOnly: history !== "true",
+    });
 
     let transportEstimate = null;
-    if (origin && destination && weightMT > 0) {
-      transportEstimate = calculateEstimatedTransportCost(origin, destination, weightMT);
+    if (origin && destination && weight) {
+      const resolvedDest = await referenceRepo.resolveMarket(destination);
+      transportEstimate = calculateEstimatedTransportCost(
+        origin,
+        resolvedDest?.name ?? destination,
+        weight
+      );
     }
+
+    const latestAsOf = prices[0]?.asOf ?? null;
+    const source = prices[0]?.source ?? "demo";
 
     return NextResponse.json({
       success: true,
-      dataStatus: "DEMO",
-      reportedAt: null,
-      dataSource: "Illustrative demo values; no verified market feed connected",
-      count: prices.length,
-      prices,
-      transportEstimate,
+      data: {
+        source,
+        asOf: latestAsOf,
+        count: prices.length,
+        markets,
+        prices,
+        transportEstimate,
+      },
     });
-  } catch (err: any) {
+  } catch (err) {
+    console.error("Market prices GET failed:", err);
     return NextResponse.json(
-      { error: "Market Prices Service Error", message: err.message },
+      { success: false, error: "Unable to load market prices from the database." },
       { status: 500 }
     );
   }
