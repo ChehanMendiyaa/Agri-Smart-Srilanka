@@ -1,110 +1,179 @@
 "use client";
 
 import React from "react";
-import { CheckCircle2 } from "lucide-react";
+import useSWR from "swr";
+import { Download } from "lucide-react";
+import { swrFetcher } from "@/lib/client/fetcher";
+import { downloadCsv } from "@/lib/client/csv";
 import { formatKg } from "@/lib/utils";
+import {
+  Button,
+  Card,
+  StatCard,
+  PageHeader,
+  StatusPill,
+  SourceBadge,
+  EmptyState,
+  ErrorState,
+  Skeleton,
+} from "@/components/ui";
 
-const SURPLUS_ALERTS = [
-  {
-    id: "fw-1",
-    crop: "Carrot (New Kuroda)",
-    district: "Nuwara Eliya",
-    surplusVolumeMT: 5500,
-    riskLevel: "Critical Glut Risk",
-    recommendedIntervention:
-      "Illustrative intervention field only. Verify verified production, storage capacity and buyer commitments before any action.",
-    status: "Demo record",
-  },
-  {
-    id: "fw-2",
-    crop: "Tomato (Thilina)",
-    district: "Badulla & Matale",
-    surplusVolumeMT: 4000,
-    riskLevel: "High Waste Risk",
-    recommendedIntervention:
-      "Illustrative intervention field only. No logistics request has been sent and no processing partner is confirmed.",
-    status: "Demo record",
-  },
-  {
-    id: "fw-3",
-    crop: "Cabbage",
-    district: "Nuwara Eliya & Badulla",
-    surplusVolumeMT: 3200,
-    riskLevel: "Moderate Waste Risk",
-    recommendedIntervention:
-      "Illustrative intervention field only. Confirm current prices, transport costs and buyer demand before planning.",
-    status: "Demo record",
-  },
-];
+interface FoodWasteResponse {
+  foodWaste: {
+    totalGlutSurplusMT: number;
+    totalUnsoldKg: number;
+    glutCrops: Array<{
+      cropId: string;
+      cropName: string;
+      gapMT: number;
+      gapPercentage: number;
+      status: string;
+      baselineSource: string;
+      baselineAsOf: string;
+      recommendation: string;
+    }>;
+    unsoldListings: Array<{
+      _id: string;
+      cropName: string;
+      districtName: string;
+      remainingKg: number;
+      askingPricePerKg: number;
+      expectedDate: string;
+      status: string;
+    }>;
+  };
+}
 
 export default function FoodWastePage() {
+  const { data, error, isLoading, mutate } = useSWR<FoodWasteResponse>(
+    "/api/government/overview",
+    swrFetcher
+  );
+
+  const fw = data?.foodWaste;
+
+  const handleExport = () => {
+    if (!fw) return;
+    downloadCsv(
+      `agrismart-food-waste-risk-${new Date().toISOString().slice(0, 10)}.csv`,
+      ["Crop", "Projected Surplus (MT)", "Status", "Recommendation", "Source"],
+      fw.glutCrops.map((c) => [
+        c.cropName,
+        Math.max(0, -c.gapMT),
+        c.status,
+        c.recommendation,
+        c.baselineSource,
+      ])
+    );
+  };
+
   return (
     <div className="space-y-6">
-      <div className="card border-l-4 border-l-blue-600">
-        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-          Food Waste & Glut Prevention
-        </h1>
-        <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Demonstration layout for surplus monitoring. No production, waste, processor or buyer data is connected.
-        </p>
-      </div>
-
-      <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-        <strong>DEMO DATA — NO VERIFIED INTERVENTIONS.</strong> Sample quantities and income figures below are fictional examples. No produce has been diverted, purchased, stored or rescued by this application.
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="stat-card">
-          <span className="stat-label">Diverted Surplus</span>
-          <span className="stat-value text-xl text-emerald-600">12,700 MT</span>
-          <span className="text-xs text-slate-500">Illustrative sample value</span>
-        </div>
-
-        <div className="stat-card">
-          <span className="stat-label">Farmer Income Protected</span>
-          <span className="stat-value text-xl">Rs. 1.84B</span>
-          <span className="text-xs text-slate-500 font-medium">No guarantees issued</span>
-        </div>
-
-        <div className="stat-card">
-          <span className="stat-label">Processing Corridors</span>
-          <span className="stat-value text-xl">8 Facilities</span>
-          <span className="text-xs text-slate-500">Canneries & dehydration units</span>
-        </div>
-      </div>
-
-      <div className="space-y-3">
-        <h2 className="font-semibold text-base text-slate-900">
-          Active Surplus Interventions
-        </h2>
-
-        {SURPLUS_ALERTS.map((item) => (
-          <div
-            key={item.id}
-            className="card flex flex-col md:flex-row md:items-center justify-between gap-4"
+      <PageHeader
+        title="Food Waste & Glut Prevention"
+        description="Monitors oversupply-risk crops and uncontracted farmer harvest listings."
+        actions={
+          <Button
+            onClick={handleExport}
+            disabled={!fw || fw.glutCrops.length === 0}
+            leftIcon={<Download className="w-4 h-4" aria-hidden="true" />}
           >
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="badge bg-red-50 text-red-700">{item.riskLevel}</span>
-                <span className="text-xs text-slate-500">{item.district}</span>
-              </div>
+            Export CSV
+          </Button>
+        }
+      />
 
-              <h3 className="text-base font-semibold text-slate-900">
-                {item.crop} · {formatKg(item.surplusVolumeMT)} Projected Glut
-              </h3>
-
-              <p className="text-xs text-slate-600 max-w-2xl leading-relaxed">
-                {item.recommendedIntervention}
-              </p>
-            </div>
-
-            <span className="badge bg-emerald-50 text-emerald-700 shrink-0 self-start md:self-center">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>{item.status}</span>
-            </span>
+      {isLoading ? (
+        <Skeleton className="h-64 w-full rounded-xl" />
+      ) : error || !fw ? (
+        <ErrorState
+          title="Unable to load surplus monitor"
+          message={error?.message}
+          onRetry={() => mutate()}
+        />
+      ) : (
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <StatCard
+              label="Oversupply Watch Crops"
+              value={fw.glutCrops.length}
+              hint="Crops exceeding demand threshold"
+            />
+            <StatCard
+              label="Projected Surplus Volume"
+              value={`${fw.totalGlutSurplusMT.toLocaleString()} MT`}
+              hint="Baseline + registered surplus"
+            />
+            <StatCard
+              label="Uncontracted Listings"
+              value={formatKg(fw.totalUnsoldKg)}
+              hint={`${fw.unsoldListings.length} open harvest batches`}
+            />
           </div>
-        ))}
-      </div>
+
+          <div className="space-y-3">
+            <h2 className="font-semibold text-base text-slate-900">Glut Watchlist Crops</h2>
+            {fw.glutCrops.length === 0 ? (
+              <EmptyState
+                title="No crops in oversupply"
+                description="All monitored crops are currently balanced or in shortage."
+              />
+            ) : (
+              fw.glutCrops.map((item) => (
+                <Card key={item.cropId} className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-base text-slate-900">{item.cropName}</span>
+                      <StatusPill status={item.status} />
+                    </div>
+                    <SourceBadge
+                      source={item.baselineSource}
+                      asOfDate={item.baselineAsOf}
+                      verified={item.baselineSource !== "demo"}
+                    />
+                  </div>
+                  <p className="text-xs text-slate-700">
+                    Projected surplus: <strong>{Math.round(Math.max(0, -item.gapMT))} MT</strong> (
+                    {Math.abs(item.gapPercentage)}% above demand)
+                  </p>
+                  <p className="text-xs text-slate-600">{item.recommendation}</p>
+                </Card>
+              ))
+            )}
+          </div>
+
+          <div className="space-y-3">
+            <h2 className="font-semibold text-base text-slate-900">
+              Uncontracted Harvest Batches ({fw.unsoldListings.length})
+            </h2>
+            {fw.unsoldListings.length === 0 ? (
+              <EmptyState
+                title="No uncontracted batches"
+                description="All published farmer harvests are currently contracted."
+              />
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {fw.unsoldListings.map((l) => (
+                  <Card key={l._id} className="flex items-center justify-between gap-3">
+                    <div>
+                      <div className="font-semibold text-sm text-slate-900">{l.cropName}</div>
+                      <div className="text-xs text-slate-500">
+                        {l.districtName} · Harvest {new Date(l.expectedDate).toLocaleDateString("en-LK")}
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="font-semibold text-sm text-emerald-700">
+                        {formatKg(l.remainingKg)}
+                      </div>
+                      <div className="text-xs text-slate-500">Rs. {l.askingPricePerKg}/kg</div>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }

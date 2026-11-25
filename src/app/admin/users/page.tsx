@@ -1,100 +1,310 @@
 "use client";
 
-import React from "react";
-import { DEMO_USERS } from "@/lib/data/demoFarms";
-import { Key } from "lucide-react";
+import React, { useState } from "react";
+import useSWR from "swr";
+import { Plus, KeyRound } from "lucide-react";
+import { apiFetch, swrFetcher } from "@/lib/client/fetcher";
+import {
+  Button,
+  PageHeader,
+  StatusPill,
+  Modal,
+  Field,
+  Input,
+  Select,
+  DataTable,
+  Skeleton,
+  ErrorState,
+  useToast,
+  type ColumnDef,
+} from "@/components/ui";
 
-const DEMO_ACCOUNTS = [
-  { role: "Farmer", email: "farmer@agrismart.lk", tone: "text-emerald-700" },
-  { role: "Government", email: "officer@agrismart.lk", tone: "text-blue-700" },
-  { role: "Buyer", email: "buyer@agrismart.lk", tone: "text-amber-700" },
-  { role: "Admin", email: "admin@agrismart.lk", tone: "text-violet-700" },
-];
+interface UserRow {
+  id: string;
+  email: string;
+  name: string;
+  phone: string;
+  role: "farmer" | "government" | "buyer" | "admin";
+  district?: string;
+  organization?: string;
+  active: boolean;
+}
 
 export default function AdminUsersPage() {
-  const userList = Object.values(DEMO_USERS);
+  const { pushToast } = useToast();
+  const [showCreate, setShowCreate] = useState(false);
+  const [resetTarget, setResetTarget] = useState<UserRow | null>(null);
+  const [newPassword, setNewPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    role: "farmer",
+    district: "Nuwara Eliya",
+    password: "",
+  });
+
+  const { data, error, isLoading, mutate } = useSWR<{ users: UserRow[] }>(
+    "/api/admin/users",
+    swrFetcher
+  );
+
+  const users = data?.users || [];
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      await apiFetch("/api/admin/users", {
+        method: "POST",
+        body: JSON.stringify(form),
+      });
+      await mutate();
+      setShowCreate(false);
+      setForm({ name: "", email: "", phone: "", role: "farmer", district: "Nuwara Eliya", password: "" });
+      pushToast({ title: "User created and audit logged.", tone: "success" });
+    } catch (err) {
+      pushToast({
+        title: "Create user failed",
+        description: err instanceof Error ? err.message : "Validation error.",
+        tone: "danger",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleToggleActive = async (u: UserRow) => {
+    try {
+      await apiFetch("/api/admin/users", {
+        method: "PATCH",
+        body: JSON.stringify({ userId: u.id, active: !u.active }),
+      });
+      await mutate();
+      pushToast({
+        title: `${u.email} ${!u.active ? "activated" : "deactivated"}.`,
+        tone: "info",
+      });
+    } catch (err) {
+      pushToast({
+        title: "Update failed",
+        description: err instanceof Error ? err.message : "Could not toggle user.",
+        tone: "danger",
+      });
+    }
+  };
+
+  const handleRoleChange = async (userId: string, role: UserRow["role"]) => {
+    try {
+      await apiFetch("/api/admin/users", {
+        method: "PATCH",
+        body: JSON.stringify({ userId, role }),
+      });
+      await mutate();
+      pushToast({ title: `Updated role to ${role}.`, tone: "success" });
+    } catch (err) {
+      pushToast({
+        title: "Role change failed",
+        description: err instanceof Error ? err.message : "Error changing role.",
+        tone: "danger",
+      });
+    }
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetTarget) return;
+    setSubmitting(true);
+    try {
+      await apiFetch("/api/admin/users", {
+        method: "PATCH",
+        body: JSON.stringify({ userId: resetTarget.id, newPassword }),
+      });
+      setResetTarget(null);
+      setNewPassword("");
+      pushToast({ title: "Password updated and audit logged.", tone: "success" });
+    } catch (err) {
+      pushToast({
+        title: "Password reset failed",
+        description: err instanceof Error ? err.message : "Minimum 8 characters required.",
+        tone: "danger",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const columns: ColumnDef<UserRow>[] = [
+    {
+      key: "name",
+      header: "User",
+      render: (u) => (
+        <div>
+          <div className="font-medium text-slate-900">{u.name}</div>
+          <div className="text-2xs text-slate-500">
+            {u.email} · {u.phone}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "role",
+      header: "Role",
+      render: (u) => (
+        <Select
+          aria-label={`Role for ${u.email}`}
+          value={u.role}
+          onChange={(e) => handleRoleChange(u.id, e.target.value as UserRow["role"])}
+          className="h-8 text-xs"
+        >
+          <option value="farmer">farmer</option>
+          <option value="government">government</option>
+          <option value="buyer">buyer</option>
+          <option value="admin">admin</option>
+        </Select>
+      ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      render: (u) => (
+        <StatusPill
+          status={u.active ? "Active" : "Deactivated"}
+          tone={u.active ? "success" : "danger"}
+        />
+      ),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      align: "right",
+      render: (u) => (
+        <div className="flex justify-end gap-1.5">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setResetTarget(u);
+              setNewPassword("");
+            }}
+            title="Reset password"
+          >
+            <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => handleToggleActive(u)}>
+            {u.active ? "Deactivate" : "Activate"}
+          </Button>
+        </div>
+      ),
+    },
+  ];
 
   return (
     <div className="space-y-6">
-      <div className="card border-l-4 border-l-violet-600">
-        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-          Users & Role Permissions
-        </h1>
-        <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Manage access tiers for farmers, government officers, commercial buyers, and admins.
-        </p>
-      </div>
+      <PageHeader
+        title="Users & Role Permissions"
+        description="Create accounts, manage roles, deactivate access, and audit password resets."
+        actions={
+          <Button
+            onClick={() => setShowCreate(true)}
+            leftIcon={<Plus className="w-4 h-4" aria-hidden="true" />}
+          >
+            Create User
+          </Button>
+        }
+      />
 
-      {/* Demo Credentials Reference */}
-      <div className="card bg-amber-50/50 border-amber-200 space-y-3">
-        <div className="flex items-center gap-2 text-slate-900 font-semibold text-sm">
-          <Key className="w-4 h-4 text-amber-600" />
-          <span>Demo Accounts</span>
-        </div>
-        <p className="text-xs text-slate-600">
-          Pre-configured demo personas (password: <code className="font-mono">demo123</code>). You can also switch views using the portal switcher pill.
-        </p>
+      {isLoading ? (
+        <Skeleton className="h-64 w-full rounded-xl" />
+      ) : error ? (
+        <ErrorState title="Unable to load users" message={error.message} onRetry={() => mutate()} />
+      ) : (
+        <DataTable<UserRow> data={users} columns={columns} rowKey={(u) => u.id} />
+      )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
-          {DEMO_ACCOUNTS.map((acc) => (
-            <div key={acc.role} className="p-3 rounded-lg bg-white border border-slate-200/80 text-xs">
-              <div className={`font-semibold ${acc.tone}`}>{acc.role}</div>
-              <div className="font-mono text-slate-700 mt-1 truncate">{acc.email}</div>
-              <div className="font-mono text-slate-400">demo123</div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Active Users */}
-      <div className="card p-0 overflow-hidden">
-        <div className="p-5 border-b border-slate-100">
-          <h2 className="font-semibold text-base text-slate-900">Active Profiles</h2>
-        </div>
-
-        <div className="divide-y divide-slate-100">
-          {userList.map((user) => (
-            <div
-              key={user.id}
-              className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-            >
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold text-sm text-slate-900">{user.name}</span>
-                  <span
-                    className={`badge uppercase ${
-                      user.role === "farmer"
-                        ? "bg-emerald-50 text-emerald-700"
-                        : user.role === "government"
-                        ? "bg-blue-50 text-blue-700"
-                        : user.role === "buyer"
-                        ? "bg-amber-50 text-amber-700"
-                        : "bg-violet-50 text-violet-700"
-                    }`}
-                  >
-                    {user.role}
-                  </span>
-                </div>
-                <p className="text-xs text-slate-500">
-                  {user.email} · {user.phone}
-                </p>
-                <p className="text-xs text-slate-600">
-                  {user.title}
-                  {user.organization ? ` · ${user.organization}` : ""}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => alert(`Reviewing permissions for ${user.name}`)}
-                className="btn-secondary text-xs py-2 px-3 shrink-0 self-start sm:self-center"
+      <Modal open={showCreate} onClose={() => setShowCreate(false)} title="Create New User">
+        <form onSubmit={handleCreate} className="space-y-3.5">
+          <Field label="Full Name" htmlFor="au-name" required>
+            <Input
+              id="au-name"
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+            />
+          </Field>
+          <Field label="Email" htmlFor="au-email" required>
+            <Input
+              id="au-email"
+              type="email"
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+            />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Phone" htmlFor="au-phone" required>
+              <Input
+                id="au-phone"
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              />
+            </Field>
+            <Field label="Role" htmlFor="au-role" required>
+              <Select
+                id="au-role"
+                value={form.role}
+                onChange={(e) => setForm({ ...form, role: e.target.value })}
               >
-                Manage
-              </button>
-            </div>
-          ))}
-        </div>
-      </div>
+                <option value="farmer">farmer</option>
+                <option value="government">government</option>
+                <option value="buyer">buyer</option>
+                <option value="admin">admin</option>
+              </Select>
+            </Field>
+          </div>
+          <Field label="Password (min 8 characters)" htmlFor="au-pw" required>
+            <Input
+              id="au-pw"
+              type="password"
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+            />
+          </Field>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setShowCreate(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={submitting}>
+              Create User
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(resetTarget)}
+        onClose={() => setResetTarget(null)}
+        title={resetTarget ? `Reset Password — ${resetTarget.email}` : ""}
+      >
+        <form onSubmit={handleResetPassword} className="space-y-4">
+          <Field label="New Password (min 8 chars)" htmlFor="rp-pw" required>
+            <Input
+              id="rp-pw"
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+            />
+          </Field>
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setResetTarget(null)}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={submitting}>
+              Update Password
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }
