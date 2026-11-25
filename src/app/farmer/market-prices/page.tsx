@@ -1,248 +1,291 @@
 "use client";
 
-import React, { useState } from "react";
-import { DEMO_MARKET_PRICES, calculateEstimatedTransportCost } from "@/lib/data/demoMarketPrices";
-import { Truck, ArrowUpRight, ArrowDownRight, Minus } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import useSWR from "swr";
+import { Truck } from "lucide-react";
+import { swrFetcher } from "@/lib/client/fetcher";
 import { formatCurrencyLKR } from "@/lib/utils";
+import type { DistrictOption } from "@/components/maps/FarmLocationPicker";
+import {
+  Card,
+  PageHeader,
+  StatusPill,
+  SourceBadge,
+  DataTable,
+  EmptyState,
+  Field,
+  Input,
+  Select,
+  Skeleton,
+  ErrorState,
+  type ColumnDef,
+} from "@/components/ui";
 
-const MARKETS = [
-  { label: "All Centres", value: "ALL" },
-  { label: "Dambulla", value: "Dambulla Dedicated Economic Centre" },
-  { label: "Pettah", value: "Pettah Wholesale Market" },
-  { label: "Keppetipola", value: "Keppetipola Economic Centre" },
-  { label: "Thambuththegama", value: "Thambuththegama Market" },
-];
+interface MarketPriceItem {
+  marketId: string;
+  marketCode: string;
+  marketName: string;
+  cropId: string;
+  cropName: string;
+  farmgate: number;
+  wholesale: number;
+  retail: number;
+  priceChangeDailyPct: number;
+  trend: "Up" | "Down" | "Stable";
+  volumeTradedMT: number;
+  source: string;
+  asOf: string;
+}
+
+interface MarketItem {
+  id: string;
+  code: string;
+  name: string;
+}
+
+interface TransportEstimate {
+  originDistrict: string;
+  destinationMarket: string;
+  distanceKm: number;
+  estimatedCostLKR: number;
+  costPerKgLKR: number;
+  recommendedCenter: string;
+  source: string;
+}
 
 export default function MarketPricesPage() {
-  const [selectedMarket, setSelectedMarket] = useState<string>("ALL");
+  const [selectedMarket, setSelectedMarket] = useState("ALL");
   const [originDistrict, setOriginDistrict] = useState("Nuwara Eliya");
-  const [destinationMarket, setDestinationMarket] = useState("Dambulla Dedicated Economic Centre");
+  const [destinationMarket, setDestinationMarket] = useState("DAMBULLA");
   const [cargoWeightMT, setCargoWeightMT] = useState(2.5);
 
-  const filteredPrices = DEMO_MARKET_PRICES.filter((p) =>
-    selectedMarket === "ALL" ? true : p.marketName === selectedMarket
+  const { data: refData } = useSWR<{ districts: DistrictOption[] }>("/api/reference", swrFetcher);
+  const {
+    data: priceRes,
+    error,
+    isLoading,
+    mutate,
+  } = useSWR<{
+    source: string;
+    asOf: string | null;
+    markets: MarketItem[];
+    prices: MarketPriceItem[];
+  }>(
+    `/api/market-prices${
+      selectedMarket !== "ALL" ? `?market=${encodeURIComponent(selectedMarket)}` : ""
+    }`,
+    swrFetcher
   );
 
-  const transportCalc = calculateEstimatedTransportCost(
-    originDistrict,
-    destinationMarket,
-    cargoWeightMT
+  const { data: transportRes } = useSWR<{ estimate: TransportEstimate }>(
+    `/api/transport-estimate?origin=${encodeURIComponent(originDistrict)}&destination=${encodeURIComponent(
+      destinationMarket
+    )}&weight=${encodeURIComponent(String(cargoWeightMT || 1))}`,
+    swrFetcher
   );
+
+  const districts = refData?.districts || [];
+  const markets = useMemo(() => priceRes?.markets ?? [], [priceRes?.markets]);
+  const prices = priceRes?.prices || [];
+  const estimate = transportRes?.estimate || null;
+
+  useEffect(() => {
+    if (markets.length > 0 && !markets.some((m) => m.code === destinationMarket)) {
+      setDestinationMarket(markets[0].code);
+    }
+  }, [markets, destinationMarket]);
+
+  const columns: ColumnDef<MarketPriceItem>[] = [
+    {
+      key: "cropName",
+      header: "Commodity",
+      render: (r) => <span className="font-medium text-slate-900">{r.cropName}</span>,
+    },
+    {
+      key: "marketName",
+      header: "Market",
+      render: (r) => <span className="text-slate-600">{r.marketName}</span>,
+    },
+    {
+      key: "farmgate",
+      header: "Farmgate",
+      render: (r) => <span className="font-medium text-emerald-700">Rs. {r.farmgate}</span>,
+    },
+    {
+      key: "wholesale",
+      header: "Wholesale",
+      render: (r) => <span className="font-semibold text-slate-900">Rs. {r.wholesale}</span>,
+    },
+    {
+      key: "retail",
+      header: "Retail",
+      render: (r) => <span className="text-slate-600">Rs. {r.retail}</span>,
+    },
+    {
+      key: "trend",
+      header: "Trend",
+      render: (r) => (
+        <StatusPill
+          status={`${r.priceChangeDailyPct > 0 ? "+" : ""}${r.priceChangeDailyPct}%`}
+          tone={r.trend === "Up" ? "success" : r.trend === "Down" ? "danger" : "neutral"}
+        />
+      ),
+    },
+    {
+      key: "volume",
+      header: "Volume",
+      align: "right",
+      render: (r) => <span className="font-medium text-slate-700">{r.volumeTradedMT} MT</span>,
+    },
+  ];
 
   return (
     <div className="space-y-6">
-      <div className="card border-l-4 border-l-emerald-600 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Market Price Intelligence
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Explore the market comparison interface. No live or verified market price feed is connected.
-          </p>
-        </div>
-        <span className="badge bg-emerald-50 text-emerald-700 self-start sm:self-center">
-          {filteredPrices.length} Commodities
-        </span>
-      </div>
+      <PageHeader
+        title="Market Price Intelligence"
+        description="Market prices across Sri Lankan Economic Centres stored in the MongoDB price bulletin."
+        badge={
+          <SourceBadge
+            source={priceRes?.source || "demo"}
+            asOfDate={priceRes?.asOf}
+            verified={Boolean(priceRes?.source && priceRes.source !== "demo")}
+          />
+        }
+      />
 
-      <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
-        <strong>DEMO DATA — NOT MARKET QUOTES.</strong> Every displayed price, trend, volume and transport estimate is illustrative. Source feeds and observation timestamps are not connected; do not use these values for buying or selling decisions.
-      </div>
-
-      {/* Market Filter Pills */}
       <div className="flex flex-wrap gap-2">
-        {MARKETS.map((m) => (
+        <button
+          type="button"
+          onClick={() => setSelectedMarket("ALL")}
+          className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+            selectedMarket === "ALL"
+              ? "bg-emerald-600 text-white border-emerald-600"
+              : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+          }`}
+        >
+          All Centres
+        </button>
+        {markets.map((m) => (
           <button
-            key={m.value}
+            key={m.id}
             type="button"
-            onClick={() => setSelectedMarket(m.value)}
+            onClick={() => setSelectedMarket(m.code)}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-              selectedMarket === m.value
+              selectedMarket === m.code
                 ? "bg-emerald-600 text-white border-emerald-600"
                 : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
             }`}
           >
-            {m.label}
+            {m.name}
           </button>
         ))}
       </div>
 
-      {/* Prices Table (Desktop) + Cards (Mobile) */}
-      <div className="card p-0 overflow-hidden">
-        <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
-              <tr>
-                <th className="py-3 px-4 font-medium">Commodity</th>
-                <th className="py-3 px-4 font-medium">Market</th>
-                <th className="py-3 px-4 font-medium">Farmgate</th>
-                <th className="py-3 px-4 font-medium">Wholesale</th>
-                <th className="py-3 px-4 font-medium">Retail</th>
-                <th className="py-3 px-4 font-medium">Trend</th>
-                <th className="py-3 px-4 font-medium text-right">Volume</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filteredPrices.map((row) => (
-                <tr key={row.id} className="hover:bg-slate-50/60">
-                  <td className="py-3 px-4">
-                    <div className="font-medium text-slate-900">{row.cropName}</div>
-                    <div className="text-2xs text-slate-400">{row.sinhalaName}</div>
-                  </td>
-                  <td className="py-3 px-4 text-slate-600">{row.marketName}</td>
-                  <td className="py-3 px-4 font-medium text-emerald-700">Rs. {row.farmgatePriceLKR}</td>
-                  <td className="py-3 px-4 font-semibold text-slate-900">Rs. {row.wholesalePriceLKR}</td>
-                  <td className="py-3 px-4 text-slate-500">Rs. {row.retailPriceLKR}</td>
-                  <td className="py-3 px-4">
-                    <span
-                      className={`badge ${
-                        row.trend === "Up"
-                          ? "bg-emerald-50 text-emerald-700"
-                          : row.trend === "Down"
-                          ? "bg-red-50 text-red-700"
-                          : "bg-slate-100 text-slate-600"
-                      }`}
-                    >
-                      {row.trend === "Up" && <ArrowUpRight className="w-3 h-3" />}
-                      {row.trend === "Down" && <ArrowDownRight className="w-3 h-3" />}
-                      {row.trend === "Stable" && <Minus className="w-3 h-3" />}
-                      <span>
-                        {row.priceChangeDailyPct > 0
-                          ? `+${row.priceChangeDailyPct}%`
-                          : `${row.priceChangeDailyPct}%`}
-                      </span>
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 text-right font-medium text-slate-700">
-                    {row.volumeTradedMT} MT
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {isLoading ? (
+        <Skeleton className="h-72 w-full rounded-xl" />
+      ) : error ? (
+        <ErrorState
+          title="Could not load market prices"
+          message={error.message}
+          onRetry={() => mutate()}
+        />
+      ) : prices.length === 0 ? (
+        <EmptyState
+          title="No market price records"
+          description="Select another market or import price records from Admin."
+        />
+      ) : (
+        <DataTable<MarketPriceItem>
+          data={prices}
+          columns={columns}
+          rowKey={(r, idx) => `${r.marketId}-${r.cropId}-${idx}`}
+        />
+      )}
 
-        {/* Mobile Cards */}
-        <div className="md:hidden divide-y divide-slate-100">
-          {filteredPrices.map((row) => (
-            <div key={row.id} className="p-4 space-y-2">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="font-semibold text-sm text-slate-900">{row.cropName}</div>
-                  <div className="text-xs text-slate-500">{row.marketName}</div>
-                </div>
-                <span
-                  className={`badge ${
-                    row.trend === "Up"
-                      ? "bg-emerald-50 text-emerald-700"
-                      : row.trend === "Down"
-                      ? "bg-red-50 text-red-700"
-                      : "bg-slate-100 text-slate-600"
-                  }`}
-                >
-                  {row.priceChangeDailyPct > 0
-                    ? `+${row.priceChangeDailyPct}%`
-                    : `${row.priceChangeDailyPct}%`}
-                </span>
-              </div>
-              <div className="grid grid-cols-3 gap-2 pt-2 text-xs">
-                <div>
-                  <span className="text-slate-400 block">Farmgate</span>
-                  <span className="font-medium text-emerald-700">Rs. {row.farmgatePriceLKR}</span>
-                </div>
-                <div>
-                  <span className="text-slate-400 block">Wholesale</span>
-                  <span className="font-semibold text-slate-900">Rs. {row.wholesalePriceLKR}</span>
-                </div>
-                <div>
-                  <span className="text-slate-400 block">Retail</span>
-                  <span className="font-medium text-slate-600">Rs. {row.retailPriceLKR}</span>
-                </div>
-              </div>
+      <Card className="space-y-5">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div className="flex items-center gap-2.5">
+            <Truck className="w-5 h-5 text-blue-600" aria-hidden="true" />
+            <div>
+              <h2 className="font-semibold text-base text-slate-900">Transport Cost Estimator</h2>
+              <p className="text-xs text-slate-500">
+                Calculated from database district and market coordinates; verify actual haulier quotes.
+              </p>
             </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Transport Cost Estimator */}
-      <div className="card space-y-5">
-        <div className="flex items-center gap-2.5">
-          <Truck className="w-5 h-5 text-blue-600" />
-          <div>
-            <h2 className="font-semibold text-base text-slate-900">Transport Cost Estimator</h2>
-            <p className="text-xs text-slate-500">Illustrative estimate only; verify route, distance and transporter quotes directly</p>
           </div>
+          {estimate && <SourceBadge source={estimate.source} verified={false} />}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div>
-            <label className="label">Origin District</label>
-            <select
+          <Field label="Origin District" htmlFor="tr-origin">
+            <Select
+              id="tr-origin"
               value={originDistrict}
               onChange={(e) => setOriginDistrict(e.target.value)}
-              className="select"
             >
-              <option value="Nuwara Eliya">Nuwara Eliya</option>
-              <option value="Anuradhapura">Anuradhapura</option>
-              <option value="Polonnaruwa">Polonnaruwa</option>
-              <option value="Badulla">Badulla</option>
-              <option value="Hambantota">Hambantota</option>
-              <option value="Jaffna">Jaffna</option>
-            </select>
-          </div>
+              {districts.map((d) => (
+                <option key={d.id} value={d.name}>
+                  {d.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
 
-          <div>
-            <label className="label">Target Market</label>
-            <select
+          <Field label="Target Market" htmlFor="tr-market">
+            <Select
+              id="tr-market"
               value={destinationMarket}
               onChange={(e) => setDestinationMarket(e.target.value)}
-              className="select"
             >
-              <option value="Dambulla Dedicated Economic Centre">Dambulla DEC</option>
-              <option value="Keppetipola Economic Centre">Keppetipola DEC</option>
-              <option value="Pettah Wholesale Market">Pettah Wholesale</option>
-              <option value="Kandy Wholesale Market">Kandy Market</option>
-              <option value="Thambuththegama Market">Thambuththegama DEC</option>
-            </select>
-          </div>
+              {markets.map((m) => (
+                <option key={m.id} value={m.code}>
+                  {m.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
 
-          <div>
-            <label className="label">Cargo Weight (MT)</label>
-            <input
+          <Field label="Cargo Weight (MT)" htmlFor="tr-weight">
+            <Input
+              id="tr-weight"
               type="number"
               step="0.5"
+              min="0.1"
               value={cargoWeightMT}
-              onChange={(e) => setCargoWeightMT(parseFloat(e.target.value) || 1)}
-              className="input"
+              onChange={(e) => setCargoWeightMT(parseFloat(e.target.value) || 0.5)}
             />
-          </div>
+          </Field>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-lg bg-slate-50 border border-slate-200/70 text-xs">
-          <div>
-            <span className="text-slate-500 block">Distance</span>
-            <span className="font-semibold text-base text-slate-900">{transportCalc.distanceKm} km</span>
+        {estimate && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-lg bg-slate-50 border border-slate-200/70 text-xs">
+            <div>
+              <span className="text-slate-500 block">Estimated Distance</span>
+              <span className="font-semibold text-base text-slate-900">
+                {estimate.distanceKm} km
+              </span>
+            </div>
+            <div>
+              <span className="text-slate-500 block">Estimated Haulage</span>
+              <span className="font-semibold text-base text-emerald-700">
+                {formatCurrencyLKR(estimate.estimatedCostLKR)}
+              </span>
+            </div>
+            <div>
+              <span className="text-slate-500 block">Cost / kg</span>
+              <span className="font-semibold text-base text-slate-900">
+                Rs. {estimate.costPerKgLKR}
+              </span>
+            </div>
+            <div>
+              <span className="text-slate-500 block">Destination Hub</span>
+              <span className="font-medium text-sm text-blue-700 line-clamp-1">
+                {estimate.recommendedCenter}
+              </span>
+            </div>
           </div>
-          <div>
-            <span className="text-slate-500 block">Estimated Haulage</span>
-            <span className="font-semibold text-base text-emerald-700">
-              {formatCurrencyLKR(transportCalc.estimatedCostLKR)}
-            </span>
-          </div>
-          <div>
-            <span className="text-slate-500 block">Cost / kg</span>
-            <span className="font-semibold text-base text-slate-900">
-              Rs. {transportCalc.costPerKgLKR}
-            </span>
-          </div>
-          <div>
-            <span className="text-slate-500 block">Recommended Hub</span>
-            <span className="font-medium text-sm text-blue-600 line-clamp-1">
-              {transportCalc.recommendedCenter}
-            </span>
-          </div>
-        </div>
-      </div>
+        )}
+      </Card>
     </div>
   );
 }

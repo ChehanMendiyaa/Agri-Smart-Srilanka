@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { referenceRepo } from "@/lib/server/repositories";
 import { requireApiRole } from "@/lib/server/auth";
-import { calculateEstimatedTransportCost } from "@/lib/data/demoMarketPrices";
+import { estimateTransportFromDB } from "@/lib/server/services/transportService";
 
 export const dynamic = "force-dynamic";
 
@@ -46,12 +46,11 @@ export async function GET(req: NextRequest) {
 
     let transportEstimate = null;
     if (origin && destination && weight) {
-      const resolvedDest = await referenceRepo.resolveMarket(destination);
-      transportEstimate = calculateEstimatedTransportCost(
+      transportEstimate = await estimateTransportFromDB({
         origin,
-        resolvedDest?.name ?? destination,
-        weight
-      );
+        destination,
+        weightMT: weight,
+      });
     }
 
     const latestAsOf = prices[0]?.asOf ?? null;

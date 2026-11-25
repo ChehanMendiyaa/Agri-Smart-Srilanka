@@ -1,41 +1,201 @@
 "use client";
 
-import React, { useState } from "react";
-import { DEMO_FARMS, DemoFarm } from "@/lib/data/demoFarms";
-import { FarmLocationPicker } from "@/components/maps/FarmLocationPicker";
-import { SriLankaMap } from "@/components/maps/SriLankaMap";
+import React, { useEffect, useMemo, useState } from "react";
+import useSWR from "swr";
 import { CheckCircle2, ChevronRight, ChevronLeft, Save } from "lucide-react";
+import { apiFetch, swrFetcher } from "@/lib/client/fetcher";
+import { FarmLocationPicker, type DistrictOption } from "@/components/maps/FarmLocationPicker";
+import { SriLankaMap } from "@/components/maps/SriLankaMap";
+import {
+  Button,
+  Card,
+  PageHeader,
+  Field,
+  Input,
+  Select,
+  StatusPill,
+  Skeleton,
+  ErrorState,
+  useToast,
+} from "@/components/ui";
 
 const STEPS = [
-  { num: 1, label: "Details" },
+  { num: 1, label: "Farm Profile" },
   { num: 2, label: "Location" },
   { num: 3, label: "Soil & Water" },
-  { num: 4, label: "Cultivations" },
 ];
 
-export default function MyFarmPage() {
-  const [step, setStep] = useState(1);
-  const [farmData, setFarmData] = useState<DemoFarm>(DEMO_FARMS[0]);
-  const [saveSuccess, setSaveSuccess] = useState(false);
+interface FarmRecord {
+  _id: string;
+  name: string;
+  districtId: string;
+  dsDivision: string;
+  gnDivision?: string;
+  agroZone: string;
+  elevationM: number;
+  location: { type: "Point"; coordinates: [number, number] };
+  landSizeAcres: number;
+  soilType: string;
+  soilPh: number;
+  waterSource: string;
+  landType: string;
+}
 
-  const handleSave = () => {
-    setSaveSuccess(true);
-    setTimeout(() => setSaveSuccess(false), 4000);
+export default function MyFarmPage() {
+  const { pushToast } = useToast();
+  const [step, setStep] = useState(1);
+  const [saving, setSaving] = useState(false);
+
+  const { data: refData, isLoading: refLoading, error: refError } = useSWR<{
+    districts: DistrictOption[];
+  }>("/api/reference", swrFetcher);
+
+  const {
+    data: farmsData,
+    isLoading: farmsLoading,
+    error: farmsError,
+    mutate,
+  } = useSWR<{ farms: FarmRecord[] }>("/api/farms", swrFetcher);
+
+  const districts = useMemo(() => refData?.districts ?? [], [refData?.districts]);
+  const existingFarm = farmsData?.farms?.[0] || null;
+
+  const [form, setForm] = useState({
+    name: "",
+    districtId: "nuwara-eliya",
+    dsDivision: "Nuwara Eliya",
+    gnDivision: "",
+    agroZone: "WU1",
+    elevationM: 1868,
+    latitude: 6.9497,
+    longitude: 80.7891,
+    landSizeAcres: 2.5,
+    soilType: "Red Yellow Podzolic (RYP)",
+    soilPh: 6.1,
+    waterSource: "Drip / Sprinkler",
+    landType: "Upland / Highlands",
+  });
+
+  useEffect(() => {
+    if (existingFarm) {
+      setForm({
+        name: existingFarm.name,
+        districtId: existingFarm.districtId,
+        dsDivision: existingFarm.dsDivision,
+        gnDivision: existingFarm.gnDivision || "",
+        agroZone: existingFarm.agroZone,
+        elevationM: existingFarm.elevationM,
+        longitude: existingFarm.location.coordinates[0],
+        latitude: existingFarm.location.coordinates[1],
+        landSizeAcres: existingFarm.landSizeAcres,
+        soilType: existingFarm.soilType,
+        soilPh: existingFarm.soilPh,
+        waterSource: existingFarm.waterSource,
+        landType: existingFarm.landType,
+      });
+    } else if (districts.length > 0) {
+      setForm((prev) => {
+        if (prev.name) return prev;
+        const d = districts.find((x) => x.id === prev.districtId) || districts[0];
+        return {
+          ...prev,
+          districtId: d.id,
+          dsDivision: d.dsDivisions[0] || "General",
+          agroZone: d.agroZones[0] || "WU1",
+          elevationM: d.elevationMeters,
+          latitude: d.coordinates.lat,
+          longitude: d.coordinates.lng,
+        };
+      });
+    }
+  }, [existingFarm, districts]);
+
+  const handleSave = async () => {
+    if (!form.name.trim()) {
+      pushToast({ title: "Enter a farm name before saving.", tone: "warning" });
+      setStep(1);
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const payload = {
+        name: form.name.trim(),
+        districtId: form.districtId,
+        dsDivision: form.dsDivision || "General",
+        gnDivision: form.gnDivision.trim() || undefined,
+        agroZone: form.agroZone.trim() || "WU1",
+        elevationM: Number(form.elevationM) || 0,
+        location: {
+          type: "Point" as const,
+          coordinates: [Number(form.longitude), Number(form.latitude)] as [number, number],
+        },
+        landSizeAcres: Number(form.landSizeAcres) || 1,
+        soilType: form.soilType,
+        soilPh: Number(form.soilPh) || 6.2,
+        waterSource: form.waterSource,
+        landType: form.landType,
+      };
+
+      if (existingFarm) {
+        await apiFetch(`/api/farms/${existingFarm._id}`, {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        });
+      } else {
+        await apiFetch("/api/farms", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+      }
+
+      await mutate();
+      pushToast({ title: "Farm profile saved to database.", tone: "success" });
+    } catch (err) {
+      pushToast({
+        title: "Could not save farm",
+        description: err instanceof Error ? err.message : "Check farm fields.",
+        tone: "danger",
+      });
+    } finally {
+      setSaving(false);
+    }
   };
+
+  if (refLoading || farmsLoading) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-20 w-full rounded-xl" />
+        <Skeleton className="h-96 w-full rounded-xl" />
+      </div>
+    );
+  }
+
+  if (refError || farmsError) {
+    return (
+      <ErrorState
+        title="Unable to load farm profile"
+        message={(farmsError || refError)?.message}
+        onRetry={() => mutate()}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-          My Farm Profile
-        </h1>
-        <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Configure administrative division, coordinates, soil classification, and water source.
-        </p>
-      </div>
+      <PageHeader
+        title="My Farm Profile"
+        description="Configure your administrative division, GPS coordinates, agro-zone, soil classification, and water source."
+        badge={
+          <StatusPill
+            status={existingFarm ? "Saved in Database" : "New Farm Setup"}
+            tone={existingFarm ? "success" : "info"}
+          />
+        }
+      />
 
       {/* Stepper */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         {STEPS.map((s) => {
           const isCurrent = step === s.num;
           const isDone = step > s.num;
@@ -48,8 +208,8 @@ export default function MyFarmPage() {
                 isCurrent
                   ? "bg-emerald-600 text-white border-emerald-600"
                   : isDone
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                  : "bg-white text-slate-500 border-slate-200 hover:bg-slate-50"
+                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                    : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
               }`}
             >
               <div className="text-2xs font-medium opacity-80">Step 0{s.num}</div>
@@ -59,56 +219,30 @@ export default function MyFarmPage() {
         })}
       </div>
 
-      {saveSuccess && (
-        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>Farm profile updated successfully.</span>
-        </div>
-      )}
-
-      {/* Step Content */}
-      <div className="card p-5 sm:p-6 space-y-6">
+      <Card className="space-y-6">
         {step === 1 && (
           <div className="space-y-4">
             <h2 className="text-base font-semibold text-slate-900 pb-3 border-b border-slate-100">
-              Farmer & Farm Details
+              Farm Identification
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="label">Farm Name</label>
-                <input
-                  type="text"
-                  value={farmData.name}
-                  onChange={(e) => setFarmData({ ...farmData, name: e.target.value })}
-                  className="input"
+              <Field label="Farm Name" htmlFor="my-farm-name" required>
+                <Input
+                  id="my-farm-name"
+                  placeholder="e.g. Highland Terrace Farm"
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
                 />
-              </div>
-              <div>
-                <label className="label">Farmer Full Name</label>
-                <input
-                  type="text"
-                  value={farmData.farmerName}
-                  onChange={(e) => setFarmData({ ...farmData, farmerName: e.target.value })}
-                  className="input"
+              </Field>
+
+              <Field label="GN Division (Optional)" htmlFor="my-farm-gn">
+                <Input
+                  id="my-farm-gn"
+                  placeholder="e.g. Kandapola East"
+                  value={form.gnDivision}
+                  onChange={(e) => setForm({ ...form, gnDivision: e.target.value })}
                 />
-              </div>
-              <div>
-                <label className="label">Contact Mobile</label>
-                <input
-                  type="text"
-                  value={farmData.farmerPhone}
-                  onChange={(e) => setFarmData({ ...farmData, farmerPhone: e.target.value })}
-                  className="input"
-                />
-              </div>
-              <div>
-                <label className="label">Preferred Language</label>
-                <select className="select">
-                  <option>Sinhala (සිංහල)</option>
-                  <option>Tamil (தமிழ்)</option>
-                  <option>English</option>
-                </select>
-              </div>
+              </Field>
             </div>
           </div>
         )}
@@ -120,26 +254,38 @@ export default function MyFarmPage() {
             </h2>
 
             <FarmLocationPicker
-              selectedDistrictId={farmData.districtId}
-              selectedDsDivision={farmData.dsDivision}
-              onLocationChange={(loc) => {
-                setFarmData({
-                  ...farmData,
-                  districtId: loc.districtId,
-                  districtName: loc.districtName,
-                  dsDivision: loc.dsDivision,
-                  agroZone: loc.agroZone,
-                  elevationMeters: loc.elevationMeters,
-                  coordinates: loc.coordinates,
-                });
-              }}
+              districts={districts}
+              selectedDistrictId={form.districtId}
+              selectedDsDivision={form.dsDivision}
+              agroZone={form.agroZone}
+              elevationM={form.elevationM}
+              latitude={form.latitude}
+              longitude={form.longitude}
+              onLocationChange={(loc) => setForm((prev) => ({ ...prev, ...loc }))}
             />
 
             <div className="space-y-2">
-              <span className="label">OpenStreetMap Location Preview</span>
+              <span className="text-xs font-medium text-slate-700 block">
+                OpenStreetMap Preview (click map to fine-tune GPS pin)
+              </span>
               <SriLankaMap
-                selectedDistrictId={farmData.districtId}
-                highlightedFarmId={farmData.id}
+                districts={districts}
+                selectedDistrictId={form.districtId}
+                farms={[
+                  {
+                    id: existingFarm?._id || "draft",
+                    name: form.name || "My Farm",
+                    agroZone: form.agroZone,
+                    landSizeAcres: form.landSizeAcres,
+                    waterSource: form.waterSource,
+                    lat: form.latitude,
+                    lng: form.longitude,
+                  },
+                ]}
+                highlightedFarmId={existingFarm?._id || "draft"}
+                onCoordinatePick={(lat, lng) =>
+                  setForm((prev) => ({ ...prev, latitude: lat, longitude: lng }))
+                }
                 className="h-[320px] w-full"
               />
             </div>
@@ -152,154 +298,121 @@ export default function MyFarmPage() {
               Soil Profile & Irrigation
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div>
-                <label className="label">Total Land Size (Acres)</label>
-                <input
+              <Field label="Total Land Size (Acres)" htmlFor="farm-acres" required>
+                <Input
+                  id="farm-acres"
                   type="number"
-                  step="0.5"
-                  value={farmData.landSizeAcres}
+                  step="0.25"
+                  min="0.1"
+                  value={form.landSizeAcres}
                   onChange={(e) =>
-                    setFarmData({ ...farmData, landSizeAcres: parseFloat(e.target.value) || 1.0 })
+                    setForm({ ...form, landSizeAcres: parseFloat(e.target.value) || 0.5 })
                   }
-                  className="input"
                 />
-              </div>
+              </Field>
 
-              <div>
-                <label className="label">Land Type</label>
-                <select
-                  value={farmData.landType}
-                  onChange={(e) =>
-                    setFarmData({
-                      ...farmData,
-                      landType: e.target.value as DemoFarm["landType"],
-                    })
-                  }
-                  className="select"
+              <Field label="Land Type" htmlFor="farm-land-type" required>
+                <Select
+                  id="farm-land-type"
+                  value={form.landType}
+                  onChange={(e) => setForm({ ...form, landType: e.target.value })}
                 >
                   <option value="Upland / Highlands">Upland / Highlands</option>
                   <option value="Lowland (Paddy Field)">Lowland (Paddy Field)</option>
                   <option value="Homegarden">Homegarden</option>
-                </select>
-              </div>
+                </Select>
+              </Field>
 
-              <div>
-                <label className="label">Soil Classification</label>
-                <select
-                  value={farmData.soilType}
-                  onChange={(e) => setFarmData({ ...farmData, soilType: e.target.value })}
-                  className="select"
+              <Field label="Soil Classification" htmlFor="farm-soil" required>
+                <Select
+                  id="farm-soil"
+                  value={form.soilType}
+                  onChange={(e) => setForm({ ...form, soilType: e.target.value })}
                 >
                   <option value="Red Yellow Podzolic (RYP)">Red Yellow Podzolic (RYP)</option>
                   <option value="Reddish Brown Earths (RBE)">Reddish Brown Earths (RBE)</option>
                   <option value="Low Humic Gley (LHG)">Low Humic Gley (LHG)</option>
                   <option value="Calcic Red-Yellow Latosols">Calcic Red-Yellow Latosols</option>
                   <option value="Mountain Regosols">Mountain Regosols</option>
-                </select>
-              </div>
+                  <option value="Alluvial">Alluvial</option>
+                </Select>
+              </Field>
 
-              <div>
-                <label className="label">Soil pH</label>
-                <input
+              <Field label="Soil pH" htmlFor="farm-ph">
+                <Input
+                  id="farm-ph"
                   type="number"
                   step="0.1"
-                  value={farmData.soilPh}
+                  min="3.5"
+                  max="9.0"
+                  value={form.soilPh}
                   onChange={(e) =>
-                    setFarmData({ ...farmData, soilPh: parseFloat(e.target.value) || 6.2 })
+                    setForm({ ...form, soilPh: parseFloat(e.target.value) || 6.2 })
                   }
-                  className="input"
                 />
-              </div>
+              </Field>
 
               <div className="sm:col-span-2">
-                <label className="label">Water Source</label>
-                <select
-                  value={farmData.waterSource}
-                  onChange={(e) =>
-                    setFarmData({
-                      ...farmData,
-                      waterSource: e.target.value as DemoFarm["waterSource"],
-                    })
-                  }
-                  className="select"
-                >
-                  <option value="Drip / Sprinkler">Drip / Sprinkler</option>
-                  <option value="Irrigated (Major Tank)">Irrigated (Major Tank)</option>
-                  <option value="Irrigated (Minor Tank / Well)">Irrigated (Minor Tank / Well)</option>
-                  <option value="Tube Well">Tube Well</option>
-                  <option value="Rainfed">Rainfed</option>
-                </select>
+                <Field label="Water Source" htmlFor="farm-water" required>
+                  <Select
+                    id="farm-water"
+                    value={form.waterSource}
+                    onChange={(e) => setForm({ ...form, waterSource: e.target.value })}
+                  >
+                    <option value="Drip / Sprinkler">Drip / Sprinkler</option>
+                    <option value="Irrigated (Major Tank)">Irrigated (Major Tank)</option>
+                    <option value="Irrigated (Minor Tank / Well)">Irrigated (Minor Tank / Well)</option>
+                    <option value="Tube Well">Tube Well</option>
+                    <option value="Rainfed">Rainfed</option>
+                  </Select>
+                </Field>
               </div>
             </div>
           </div>
         )}
 
-        {step === 4 && (
-          <div className="space-y-4">
-            <h2 className="text-base font-semibold text-slate-900 pb-3 border-b border-slate-100">
-              Active Cultivations
-            </h2>
-            <div className="space-y-3">
-              {farmData.activeCrops.map((crop, idx) => (
-                <div
-                  key={idx}
-                  className="p-4 rounded-lg bg-slate-50/70 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                >
-                  <div>
-                    <div className="font-medium text-sm text-slate-900">{crop.cropName}</div>
-                    <div className="text-xs text-slate-500 mt-0.5">
-                      Planted {crop.plantedDate} · Est. Yield {crop.expectedYieldKg.toLocaleString()} kg
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <span className="badge bg-emerald-50 text-emerald-700">{crop.status}</span>
-                    <span className="text-xs font-medium text-slate-700">{crop.acres} Acres</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Footer Controls */}
         <div className="pt-5 border-t border-slate-100 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
           {step > 1 ? (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
               onClick={() => setStep((s) => Math.max(s - 1, 1))}
-              className="btn-secondary"
+              leftIcon={<ChevronLeft className="w-4 h-4" aria-hidden="true" />}
             >
-              <ChevronLeft className="w-4 h-4" />
-              <span>Previous</span>
-            </button>
+              Previous
+            </Button>
           ) : (
             <div className="hidden sm:block" />
           )}
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-            <button type="button" onClick={handleSave} className="btn-secondary">
-              <Save className="w-4 h-4" />
-              <span>Save</span>
-            </button>
+            <Button
+              variant="secondary"
+              loading={saving}
+              onClick={handleSave}
+              leftIcon={<Save className="w-4 h-4" aria-hidden="true" />}
+            >
+              Save Farm
+            </Button>
 
-            {step < 4 ? (
-              <button
-                type="button"
-                onClick={() => setStep((s) => Math.min(s + 1, 4))}
-                className="btn-primary"
+            {step < 3 ? (
+              <Button
+                onClick={() => setStep((s) => Math.min(s + 1, 3))}
+                rightIcon={<ChevronRight className="w-4 h-4" aria-hidden="true" />}
               >
-                <span>Continue</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
+                Continue
+              </Button>
             ) : (
-              <button type="button" onClick={handleSave} className="btn-primary">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Save Profile</span>
-              </button>
+              <Button
+                loading={saving}
+                onClick={handleSave}
+                leftIcon={<CheckCircle2 className="w-4 h-4" aria-hidden="true" />}
+              >
+                Save Profile
+              </Button>
             )}
           </div>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }
