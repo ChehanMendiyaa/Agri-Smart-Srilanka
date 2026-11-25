@@ -41,6 +41,7 @@ import { GET as adminHealthGet } from "@/app/api/admin/health/route";
 import { GET as weatherGet } from "@/app/api/weather/route";
 import { GET as meGet } from "@/app/api/auth/me/route";
 import { middleware } from "@/middleware";
+import { passwordSchema } from "@/lib/shared/schemas";
 
 describe("Phase 3 authentication and authorization", () => {
   beforeEach(async () => {
@@ -94,6 +95,12 @@ describe("Phase 3 authentication and authorization", () => {
 
     const tampered = `${token.slice(0, -4)}xxxx`;
     expect(await verifySessionToken(tampered)).toBeNull();
+  });
+
+  it("enforces bcrypt's UTF-8 byte limit while allowing multibyte passwords within the limit", () => {
+    expect(passwordSchema.safeParse("pässword123").success).toBe(true);
+    expect(passwordSchema.safeParse("😀".repeat(18)).success).toBe(true);
+    expect(passwordSchema.safeParse("😀".repeat(19)).success).toBe(false);
   });
 
   it("ignores client-supplied role on login and returns same 401 message for unknown/wrong/inactive", async () => {

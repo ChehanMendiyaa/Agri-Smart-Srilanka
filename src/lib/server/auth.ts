@@ -46,7 +46,11 @@ async function resolveActiveUser(token: string | undefined): Promise<SafeUser | 
   if (!claims) return null;
 
   const doc = await userRepo.findById(claims.sub);
-  if (!doc || !doc.active) {
+  if (
+    !doc ||
+    !doc.active ||
+    (claims.ver ?? 0) !== (doc.sessionVersion ?? 0)
+  ) {
     return null;
   }
   return toSafeUser(doc);

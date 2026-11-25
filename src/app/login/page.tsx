@@ -6,10 +6,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import useSWR from "swr";
 import {
   Sprout,
-  Shield,
-  ShoppingCart,
-  User,
-  Layers,
   ArrowRight,
   Eye,
   EyeOff,
@@ -27,21 +23,7 @@ import {
 import { swrFetcher } from "@/lib/client/fetcher";
 import { sanitizeNextUrl } from "@/lib/auth/session";
 
-type Role = "farmer" | "government" | "buyer" | "admin";
-
-const DEMO_ENABLED = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
-
-const DEMO_PRESETS: Array<{
-  role: Role;
-  label: string;
-  email: string;
-  icon: typeof User;
-}> = [
-  { role: "farmer", label: "Farmer", email: "farmer@agrismart.lk", icon: User },
-  { role: "government", label: "Government", email: "officer@agrismart.lk", icon: Shield },
-  { role: "buyer", label: "Buyer", email: "buyer@agrismart.lk", icon: ShoppingCart },
-  { role: "admin", label: "Admin", email: "admin@agrismart.lk", icon: Layers },
-];
+type RegistrationRole = "farmer" | "buyer" | "government" | "admin";
 
 function LoginContent() {
   const router = useRouter();
@@ -53,7 +35,7 @@ function LoginContent() {
   );
   const districtOptions = refData?.districts || [];
 
-  const [mode, setMode] = useState<"signin" | "register">(
+  const [mode, setMode] = useState<"signin" | "register" | "bootstrap">(
     searchParams.get("mode") === "register" ? "register" : "signin"
   );
   useEffect(() => {
@@ -68,17 +50,13 @@ function LoginContent() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [district, setDistrict] = useState("Nuwara Eliya");
+  const [registrationRole, setRegistrationRole] = useState<RegistrationRole>("farmer");
+  const [invitationCode, setInvitationCode] = useState("");
+  const [bootstrapSecret, setBootstrapSecret] = useState("");
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-
-  const applyDemoPreset = (presetEmail: string) => {
-    setEmail(presetEmail);
-    setPassword("demo123");
-    setFormError(null);
-    setFieldErrors({});
-  };
 
   const validateSignIn = () => {
     const errors: Record<string, string> = {};
@@ -99,7 +77,21 @@ function LoginContent() {
       errors.email = t.auth.invalidEmail;
     }
     if (phone.trim().length < 7) errors.phone = t.auth.phoneRequired;
-    if (password.length < 8) errors.password = t.auth.passwordMin;
+    if (password.length < (mode === "bootstrap" ? 12 : 8)) {
+      errors.password = mode === "bootstrap" ? t.auth.bootstrapPasswordMin : t.auth.passwordMin;
+    } else if (new TextEncoder().encode(password).length > 72) {
+      errors.password = t.auth.passwordMaxBytes;
+    }
+    if (mode === "bootstrap" && !bootstrapSecret.trim()) {
+      errors.bootstrapSecret = t.auth.bootstrapSecretLabel;
+    }
+    if (
+      mode === "register" &&
+      (registrationRole === "government" || registrationRole === "admin") &&
+      !invitationCode.trim()
+    ) {
+      errors.invitationCode = t.auth.invitationCodeLabel;
+    }
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -109,15 +101,30 @@ function LoginContent() {
     setFormError(null);
 
     if (mode === "signin" && !validateSignIn()) return;
-    if (mode === "register" && !validateRegister()) return;
+    if (mode !== "signin" && !validateRegister()) return;
 
     setLoading(true);
     try {
-      const endpoint = mode === "signin" ? "/api/auth/login" : "/api/auth/register";
+      const endpoint =
+        mode === "signin"
+          ? "/api/auth/login"
+          : mode === "bootstrap"
+            ? "/api/auth/bootstrap"
+            : "/api/auth/register";
       const payload =
         mode === "signin"
           ? { email: email.trim(), password }
-          : { name: name.trim(), email: email.trim(), password, phone: phone.trim(), district, language };
+          : {
+              name: name.trim(),
+              email: email.trim(),
+              password,
+              phone: phone.trim(),
+              district,
+              language,
+              ...(mode === "bootstrap"
+                ? { bootstrapSecret: bootstrapSecret.trim() }
+                : { role: registrationRole, invitationCode: invitationCode.trim() || undefined }),
+            };
 
       const res = await fetch(endpoint, {
         method: "POST",
@@ -157,10 +164,18 @@ function LoginContent() {
 
         <div className="text-center">
           <h1 className="text-2xl font-semibold text-slate-900">
-            {mode === "signin" ? t.auth.signInTitle : t.auth.registerTitle}
+            {mode === "signin"
+              ? t.auth.signInTitle
+              : mode === "bootstrap"
+                ? t.auth.bootstrapTitle
+                : t.auth.registerTitle}
           </h1>
           <p className="text-sm text-slate-600 mt-1">
-            {mode === "signin" ? t.auth.signInSubtitle : t.auth.registerSubtitle}
+            {mode === "signin"
+              ? t.auth.signInSubtitle
+              : mode === "bootstrap"
+                ? t.auth.bootstrapSubtitle
+                : t.auth.registerSubtitle}
           </p>
         </div>
 
@@ -168,35 +183,17 @@ function LoginContent() {
           <Tabs
             value={mode}
             onChange={(k) => {
-              setMode(k as "signin" | "register");
+              setMode(k as "signin" | "register" | "bootstrap");
               setFormError(null);
               setFieldErrors({});
             }}
             options={[
               { id: "signin", label: t.auth.signInTab },
               { id: "register", label: t.auth.registerTab },
+              { id: "bootstrap", label: t.auth.bootstrapTab },
             ]}
             className="w-full"
           />
-
-          {mode === "signin" && DEMO_ENABLED && (
-            <div className="p-3 rounded-lg bg-emerald-50/70 border border-emerald-200 space-y-2">
-              <p className="text-xs text-emerald-900 font-medium">{t.auth.demoNotice}</p>
-              <div className="grid grid-cols-2 gap-2">
-                {DEMO_PRESETS.map((preset) => (
-                  <button
-                    key={preset.role}
-                    type="button"
-                    onClick={() => applyDemoPreset(preset.email)}
-                    className="flex items-center gap-2 px-2.5 py-2 rounded-lg border border-emerald-200 bg-white text-xs font-medium text-slate-700 hover:bg-emerald-50 transition-colors"
-                  >
-                    <preset.icon className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
-                    <span>{preset.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
 
           {formError && (
             <div
@@ -208,7 +205,7 @@ function LoginContent() {
           )}
 
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
-            {mode === "register" && (
+            {mode !== "signin" && (
               <>
                 <Field label={t.auth.nameLabel} htmlFor="auth-name" required error={fieldErrors.name}>
                   <Input
@@ -220,6 +217,58 @@ function LoginContent() {
                     hasError={Boolean(fieldErrors.name)}
                   />
                 </Field>
+
+                {mode === "register" && (
+                  <>
+                    <Field label={t.auth.roleLabel} htmlFor="auth-role" required>
+                      <Select
+                        id="auth-role"
+                        value={registrationRole}
+                        onChange={(e) => setRegistrationRole(e.target.value as RegistrationRole)}
+                      >
+                        <option value="farmer">{t.auth.farmerRole}</option>
+                        <option value="buyer">{t.auth.buyerRole}</option>
+                        <option value="government">{t.auth.governmentRole}</option>
+                        <option value="admin">{t.auth.adminRole}</option>
+                      </Select>
+                    </Field>
+                    {(registrationRole === "government" || registrationRole === "admin") && (
+                      <Field
+                        label={t.auth.invitationCodeLabel}
+                        htmlFor="auth-invitation"
+                        required
+                        error={fieldErrors.invitationCode}
+                      >
+                        <Input
+                          id="auth-invitation"
+                          type="password"
+                          autoComplete="one-time-code"
+                          value={invitationCode}
+                          onChange={(e) => setInvitationCode(e.target.value)}
+                          hasError={Boolean(fieldErrors.invitationCode)}
+                        />
+                      </Field>
+                    )}
+                  </>
+                )}
+
+                {mode === "bootstrap" && (
+                  <Field
+                    label={t.auth.bootstrapSecretLabel}
+                    htmlFor="auth-bootstrap-secret"
+                    required
+                    error={fieldErrors.bootstrapSecret}
+                  >
+                    <Input
+                      id="auth-bootstrap-secret"
+                      type="password"
+                      autoComplete="one-time-code"
+                      value={bootstrapSecret}
+                      onChange={(e) => setBootstrapSecret(e.target.value)}
+                      hasError={Boolean(fieldErrors.bootstrapSecret)}
+                    />
+                  </Field>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Field label={t.auth.phoneLabel} htmlFor="auth-phone" required error={fieldErrors.phone}>
@@ -302,6 +351,10 @@ function LoginContent() {
                 ? loading
                   ? t.auth.signingIn
                   : t.auth.signInBtn
+                : mode === "bootstrap"
+                  ? loading
+                    ? t.auth.registering
+                    : t.auth.bootstrapBtn
                 : loading
                   ? t.auth.registering
                   : t.auth.registerBtn}

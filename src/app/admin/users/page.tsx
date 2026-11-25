@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import useSWR from "swr";
-import { Plus, KeyRound } from "lucide-react";
+import { Plus, KeyRound, MailPlus, Copy } from "lucide-react";
 import { apiFetch, swrFetcher } from "@/lib/client/fetcher";
 import {
   Button,
@@ -33,6 +33,14 @@ interface UserRow {
 export default function AdminUsersPage() {
   const { pushToast } = useToast();
   const [showCreate, setShowCreate] = useState(false);
+  const [showInvite, setShowInvite] = useState(false);
+  const [inviteForm, setInviteForm] = useState({ email: "", role: "government" });
+  const [issuedInvite, setIssuedInvite] = useState<{
+    email: string;
+    role: string;
+    invitationCode: string;
+    expiresAt: string;
+  } | null>(null);
   const [resetTarget, setResetTarget] = useState<UserRow | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -136,6 +144,34 @@ export default function AdminUsersPage() {
     }
   };
 
+  const handleCreateInvite = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      const invitation = await apiFetch<{
+        email: string;
+        role: string;
+        invitationCode: string;
+        expiresAt: string;
+      }>("/api/admin/invitations", {
+        method: "POST",
+        body: JSON.stringify(inviteForm),
+      });
+      setShowInvite(false);
+      setIssuedInvite(invitation);
+      setInviteForm({ email: "", role: "government" });
+      pushToast({ title: "Invitation created.", tone: "success" });
+    } catch (err) {
+      pushToast({
+        title: "Invitation failed",
+        description: err instanceof Error ? err.message : "Could not create invitation.",
+        tone: "danger",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const columns: ColumnDef<UserRow>[] = [
     {
       key: "name",
@@ -160,9 +196,7 @@ export default function AdminUsersPage() {
           className="h-8 text-xs"
         >
           <option value="farmer">farmer</option>
-          <option value="government">government</option>
           <option value="buyer">buyer</option>
-          <option value="admin">admin</option>
         </Select>
       ),
     },
@@ -207,12 +241,21 @@ export default function AdminUsersPage() {
         title="Users & Role Permissions"
         description="Create accounts, manage roles, deactivate access, and audit password resets."
         actions={
+          <div className="flex flex-wrap gap-2">
+          <Button
+            variant="secondary"
+            onClick={() => setShowInvite(true)}
+            leftIcon={<MailPlus className="w-4 h-4" aria-hidden="true" />}
+          >
+            Invite Officer/Admin
+          </Button>
           <Button
             onClick={() => setShowCreate(true)}
             leftIcon={<Plus className="w-4 h-4" aria-hidden="true" />}
           >
             Create User
           </Button>
+          </div>
         }
       />
 
@@ -262,7 +305,7 @@ export default function AdminUsersPage() {
               </Select>
             </Field>
           </div>
-          <Field label="Password (min 8 characters)" htmlFor="au-pw" required>
+          <Field label="Password (min 8 characters; max 72 UTF-8 bytes)" htmlFor="au-pw" required>
             <Input
               id="au-pw"
               type="password"
@@ -304,6 +347,66 @@ export default function AdminUsersPage() {
             </Button>
           </div>
         </form>
+      </Modal>
+
+      <Modal open={showInvite} onClose={() => setShowInvite(false)} title="Invite Government Officer or Admin">
+        <form onSubmit={handleCreateInvite} className="space-y-4">
+          <Field label="Email address" htmlFor="invite-email" required>
+            <Input
+              id="invite-email"
+              type="email"
+              autoComplete="email"
+              value={inviteForm.email}
+              onChange={(e) => setInviteForm({ ...inviteForm, email: e.target.value })}
+              required
+            />
+          </Field>
+          <Field label="Role" htmlFor="invite-role" required>
+            <Select
+              id="invite-role"
+              value={inviteForm.role}
+              onChange={(e) => setInviteForm({ ...inviteForm, role: e.target.value })}
+            >
+              <option value="government">Government officer</option>
+              <option value="admin">Administrator</option>
+            </Select>
+          </Field>
+          <p className="text-xs text-slate-600">The invitation is bound to this email and expires in 72 hours.</p>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => setShowInvite(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={submitting}>Create Invitation</Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(issuedInvite)}
+        onClose={() => setIssuedInvite(null)}
+        title="Invitation Created"
+      >
+        {issuedInvite && (
+          <div className="space-y-4">
+            <p className="text-sm text-slate-700">
+              Share this one-time code with <strong>{issuedInvite.email}</strong>. It will not be shown again and expires {new Date(issuedInvite.expiresAt).toLocaleString()}.
+            </p>
+            <code className="block break-all rounded-lg bg-slate-100 p-3 text-xs text-slate-900">
+              {issuedInvite.invitationCode}
+            </code>
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                leftIcon={<Copy className="w-4 h-4" aria-hidden="true" />}
+                onClick={() => navigator.clipboard.writeText(issuedInvite.invitationCode)}
+              >
+                Copy code
+              </Button>
+              <Button type="button" onClick={() => setIssuedInvite(null)}>Done</Button>
+            </div>
+          </div>
+        )}
       </Modal>
     </div>
   );
