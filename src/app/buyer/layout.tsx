@@ -1,27 +1,28 @@
-"use client";
-
 import React from "react";
-import { ShoppingCart, Search, PlusCircle } from "lucide-react";
-import { DEMO_USERS } from "@/lib/data/demoFarms";
+import { requirePageRole } from "@/lib/server/auth";
 import { PortalShell, PortalNavItem } from "@/components/shared/PortalShell";
 
 const NAV_ITEMS: PortalNavItem[] = [
-  { name: "Marketplace", href: "/buyer", icon: Search },
-  { name: "Requirements", href: "/buyer/requirements", icon: PlusCircle },
-  { name: "Orders", href: "/buyer/orders", icon: ShoppingCart },
+  { name: "Marketplace", href: "/buyer", iconName: "Search" },
+  { name: "Requirements", href: "/buyer/requirements", iconName: "PlusCircle" },
+  { name: "Orders", href: "/buyer/orders", iconName: "ShoppingCart" },
 ];
 
-export default function BuyerLayout({ children }: { children: React.ReactNode }) {
+export const dynamic = "force-dynamic";
+
+export default async function BuyerLayout({ children }: { children: React.ReactNode }) {
+  const user = await requirePageRole(["buyer"], "/buyer");
+
   return (
     <PortalShell
       portalName="Commercial Buyer"
       badgeText="Buyer"
-      userName={DEMO_USERS.buyer.name}
-      userMeta={DEMO_USERS.buyer.organization || "Commercial Buyer"}
+      userName={user.name}
+      userMeta={user.organization || "Commercial Buyer"}
       homeHref="/buyer"
       accent="amber"
       navItems={NAV_ITEMS}
-      brandIcon={ShoppingCart}
+      brandIconName="ShoppingCart"
     >
       {children}
     </PortalShell>

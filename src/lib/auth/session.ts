@@ -1,18 +1,31 @@
-import jwt, { JwtPayload } from "jsonwebtoken";
+import { SignJWT } from "jose/jwt/sign";
+import { jwtVerify } from "jose/jwt/verify";
 
 export type AppRole = "farmer" | "government" | "buyer" | "admin";
 
-export interface SessionClaims extends JwtPayload {
+export interface SessionClaims {
   sub: string;
   email: string;
   role: AppRole;
+  iat?: number;
+  exp?: number;
+  iss?: string;
 }
 
-const SESSION_COOKIE = "agrismart_session";
-const SESSION_TTL_SECONDS = 60 * 60 * 8;
+export const SESSION_COOKIE = "agrismart_session";
+export const SESSION_TTL_SECONDS = 60 * 60 * 8;
 
-export function getSessionSecret(): string {
-  const secret = process.env.JWT_SECRET;
+export const ROLE_HOME: Record<AppRole, string> = {
+  farmer: "/farmer",
+  government: "/government",
+  buyer: "/buyer",
+  admin: "/admin",
+};
+
+const VALID_ROLES = new Set<AppRole>(["farmer", "government", "buyer", "admin"]);
+
+function getSecretKey(): Uint8Array {
+  const secret = process.env.JWT_SECRET?.trim();
   if (
     !secret ||
     secret.length < 32 ||
@@ -21,30 +34,54 @@ export function getSessionSecret(): string {
   ) {
     throw new Error("JWT_SECRET must be configured with at least 32 random characters.");
   }
-  return secret;
+  return new TextEncoder().encode(secret);
 }
 
-export function createSessionToken(user: { id: string; email: string; role: AppRole }): string {
-  return jwt.sign(
-    { email: user.email, role: user.role },
-    getSessionSecret(),
-    { subject: user.id, expiresIn: SESSION_TTL_SECONDS, issuer: "agrismart-sri-lanka" }
-  );
+export async function createSessionToken(user: {
+  id: string;
+  email: string;
+  role: AppRole;
+}): Promise<string> {
+  return new SignJWT({ email: user.email, role: user.role })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(user.id)
+    .setIssuer("agrismart-sri-lanka")
+    .setIssuedAt()
+    .setExpirationTime(`${SESSION_TTL_SECONDS}s`)
+    .sign(getSecretKey());
 }
 
-export function verifySessionToken(token: string): SessionClaims | null {
+export async function verifySessionToken(token: string): Promise<SessionClaims | null> {
+  if (!token) return null;
   try {
-    const claims = jwt.verify(token, getSessionSecret(), {
+    const { payload } = await jwtVerify(token, getSecretKey(), {
       issuer: "agrismart-sri-lanka",
       algorithms: ["HS256"],
-    }) as SessionClaims;
-    if (!claims.sub || !claims.email || !["farmer", "government", "buyer", "admin"].includes(claims.role)) {
+    });
+    const sub = typeof payload.sub === "string" ? payload.sub : "";
+    const email = typeof payload.email === "string" ? payload.email : "";
+    const role = typeof payload.role === "string" ? (payload.role as AppRole) : undefined;
+    if (!sub || !email || !role || !VALID_ROLES.has(role)) {
       return null;
     }
-    return claims;
+    return {
+      sub,
+      email,
+      role,
+      iat: payload.iat,
+      exp: payload.exp,
+      iss: payload.iss,
+    };
   } catch {
     return null;
   }
 }
 
-export { SESSION_COOKIE, SESSION_TTL_SECONDS };
+export function sanitizeNextUrl(nextUrl: string | null | undefined, fallback: string): string {
+  if (!nextUrl) return fallback;
+  const trimmed = nextUrl.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.includes("\\")) {
+    return fallback;
+  }
+  return trimmed;
+}

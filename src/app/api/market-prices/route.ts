@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { referenceRepo } from "@/lib/server/repositories";
+import { requireApiRole } from "@/lib/server/auth";
 import { calculateEstimatedTransportCost } from "@/lib/data/demoMarketPrices";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +16,9 @@ const querySchema = z.object({
 });
 
 export async function GET(req: NextRequest) {
+  const auth = await requireApiRole(req);
+  if (auth.response) return auth.response;
+
   try {
     const { searchParams } = new URL(req.url);
     const parsed = querySchema.safeParse({
