@@ -16,6 +16,7 @@ export const marketplaceRepo = {
   async listHarvestListings(filter?: {
     cropId?: string;
     districtId?: string;
+    grade?: string;
     status?: string;
     ownerId?: string;
   }): Promise<IHarvestListingDoc[]> {
@@ -23,11 +24,18 @@ export const marketplaceRepo = {
     const query: Record<string, unknown> = {};
     if (filter?.cropId) query.cropId = filter.cropId;
     if (filter?.districtId) query.districtId = filter.districtId;
+    if (filter?.grade) query.grade = filter.grade;
     if (filter?.status) query.status = filter.status;
     if (filter?.ownerId && Types.ObjectId.isValid(filter.ownerId)) {
       query.ownerId = new Types.ObjectId(filter.ownerId);
     }
     return HarvestListing.find(query).sort({ expectedDate: 1, createdAt: -1 });
+  },
+
+  async getHarvestListingById(id: string): Promise<IHarvestListingDoc | null> {
+    await connectDB();
+    if (!Types.ObjectId.isValid(id)) return null;
+    return HarvestListing.findById(id);
   },
 
   async createHarvestListing(
@@ -38,6 +46,15 @@ export const marketplaceRepo = {
   ): Promise<IHarvestListingDoc> {
     await connectDB();
     return HarvestListing.create(data);
+  },
+
+  async updateHarvestListing(
+    id: string,
+    updates: Partial<IHarvestListingDoc>
+  ): Promise<IHarvestListingDoc | null> {
+    await connectDB();
+    if (!Types.ObjectId.isValid(id)) return null;
+    return HarvestListing.findByIdAndUpdate(id, { $set: updates }, { new: true });
   },
 
   async listBuyerRequirements(filter?: {
@@ -57,11 +74,26 @@ export const marketplaceRepo = {
     return BuyerRequirement.find(query).sort({ deadline: 1, createdAt: -1 });
   },
 
+  async getBuyerRequirementById(id: string): Promise<IBuyerRequirementDoc | null> {
+    await connectDB();
+    if (!Types.ObjectId.isValid(id)) return null;
+    return BuyerRequirement.findById(id);
+  },
+
   async createBuyerRequirement(
     data: Partial<IBuyerRequirementDoc> & { buyerId: Types.ObjectId }
   ): Promise<IBuyerRequirementDoc> {
     await connectDB();
     return BuyerRequirement.create(data);
+  },
+
+  async updateBuyerRequirement(
+    id: string,
+    updates: Partial<IBuyerRequirementDoc>
+  ): Promise<IBuyerRequirementDoc | null> {
+    await connectDB();
+    if (!Types.ObjectId.isValid(id)) return null;
+    return BuyerRequirement.findByIdAndUpdate(id, { $set: updates }, { new: true });
   },
 
   async listOffersForUser(userId: string): Promise<IOfferDoc[]> {
@@ -73,9 +105,38 @@ export const marketplaceRepo = {
     });
   },
 
+  async getOfferById(id: string): Promise<IOfferDoc | null> {
+    await connectDB();
+    if (!Types.ObjectId.isValid(id)) return null;
+    return Offer.findById(id);
+  },
+
   async createOffer(data: Partial<IOfferDoc>): Promise<IOfferDoc> {
     await connectDB();
     return Offer.create(data);
+  },
+
+  async updateOffer(id: string, updates: Partial<IOfferDoc>): Promise<IOfferDoc | null> {
+    await connectDB();
+    if (!Types.ObjectId.isValid(id)) return null;
+    return Offer.findByIdAndUpdate(id, { $set: updates }, { new: true });
+  },
+
+  async createOrder(data: Partial<IOrderDoc>): Promise<IOrderDoc> {
+    await connectDB();
+    return Order.create(data);
+  },
+
+  async getOrderById(id: string): Promise<IOrderDoc | null> {
+    await connectDB();
+    if (!Types.ObjectId.isValid(id)) return null;
+    return Order.findById(id);
+  },
+
+  async updateOrder(id: string, updates: Partial<IOrderDoc>): Promise<IOrderDoc | null> {
+    await connectDB();
+    if (!Types.ObjectId.isValid(id)) return null;
+    return Order.findByIdAndUpdate(id, { $set: updates }, { new: true });
   },
 
   async listOrdersForUser(userId: string, role: string): Promise<IOrderDoc[]> {
