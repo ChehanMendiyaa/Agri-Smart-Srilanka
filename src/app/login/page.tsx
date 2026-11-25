@@ -1,8 +1,9 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import useSWR from "swr";
 import {
   Sprout,
   Shield,
@@ -23,7 +24,7 @@ import {
   Tabs,
   LanguageSwitcher,
 } from "@/components/ui";
-import { SRI_LANKA_DISTRICTS } from "@/lib/data/sriLankaDistricts";
+import { swrFetcher } from "@/lib/client/fetcher";
 import { sanitizeNextUrl } from "@/lib/auth/session";
 
 type Role = "farmer" | "government" | "buyer" | "admin";
@@ -46,8 +47,20 @@ function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { t, language } = useLanguage();
+  const { data: refData } = useSWR<{ districts?: Array<{ id: string; name: string }> }>(
+    "/api/reference",
+    swrFetcher
+  );
+  const districtOptions = refData?.districts || [];
 
-  const [mode, setMode] = useState<"signin" | "register">("signin");
+  const [mode, setMode] = useState<"signin" | "register">(
+    searchParams.get("mode") === "register" ? "register" : "signin"
+  );
+  useEffect(() => {
+    if (searchParams.get("mode") === "register") {
+      setMode("register");
+    }
+  }, [searchParams]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -227,11 +240,15 @@ function LoginContent() {
                       value={district}
                       onChange={(e) => setDistrict(e.target.value)}
                     >
-                      {SRI_LANKA_DISTRICTS.map((d) => (
-                        <option key={d.id} value={d.name}>
-                          {d.name}
-                        </option>
-                      ))}
+                      {districtOptions.length > 0 ? (
+                        districtOptions.map((d) => (
+                          <option key={d.id} value={d.name}>
+                            {d.name}
+                          </option>
+                        ))
+                      ) : (
+                        <option value={district}>{district}</option>
+                      )}
                     </Select>
                   </Field>
                 </div>

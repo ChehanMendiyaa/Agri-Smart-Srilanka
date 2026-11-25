@@ -42,7 +42,7 @@ export default function RootLayout({
 
   return (
     <html lang={initialLang} className="scroll-smooth">
-      <body className="min-h-screen bg-background text-foreground font-sans antialiased">
+      <body className="min-h-screen overflow-x-clip bg-background text-foreground font-sans antialiased">
         <LanguageProvider initialLanguage={initialLang}>
           <ToastProvider>
             {children}
