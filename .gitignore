@@ -5,6 +5,13 @@
 
 # testing
 /coverage
+/playwright-report
+/test-results
+
+# python pipeline
+.venv/
+__pycache__/
+*.py[cod]
 
 # next.js
 /.next/

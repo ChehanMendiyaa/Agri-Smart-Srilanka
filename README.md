@@ -1,85 +1,83 @@
 # AgriSmart Sri Lanka
 
-**Intelligent agriculture for a sustainable future.**
+**National Agricultural Intelligence, Crop Planning, and Marketplace Platform.**
 
-AgriSmart is a Next.js App Router application for farmer, agricultural officer, buyer and administrator workflows. It includes a public landing page, role portals, crop planning, weather, market, disease screening, demand charts, sample Sri Lankan administrative data, and server route handlers.
+AgriSmart is a full-stack Next.js 14 App Router application backed by MongoDB Atlas (Mongoose) for Sri Lankan farmers, government agricultural officers, commercial buyers, and system administrators.
 
-## Current implementation status
+## Platform Architecture & Current Status
 
-This repository is a **demonstration build**, not a production agricultural service. Most dashboard and crop data are illustrative local fixtures. Do not use the demo's crop scores, yields, market prices, demand figures, weather examples or disease examples for farm, trading, treatment or government decisions.
+- **Persistence**: Core reference datasets (25 districts, crop rules, economic centres, disease knowledge) and all operational entities (`User`, `Farm`, `Cultivation`, `HarvestListing`, `BuyerRequirement`, `Offer`, `Order`, `DiseaseReport`, `Notification`, `Directive`, `MarketPrice`, `WeatherCache`, `AuditLog`) are stored in MongoDB via Mongoose.
+- **Authentication & Authorization**: Email + bcryptjs password login issues signed, `HttpOnly` JWT session cookies (`jose`). Protected routes are guarded in both `src/middleware.ts` and server route handlers/layouts (`requireApiRole`, `requirePageRole`). Self-registration creates `farmer` accounts only; privileged accounts are provisioned by administrators or `npm run create-admin`.
+- **Crop Suitability & Demand Forecasting**: Multi-factor crop suitability evaluates agro-ecological zone, soil, pH, elevation, rainfall/water source, season, and national supply balance from database baselines plus registered `Cultivation` acreage.
+- **Market Prices**: Prices stored in `MarketPrice` carry explicit provenance (`source`, `sourceUrl`, `retrievedAt`, `asOfDate`). The platform does **not** claim live automated HARTI scraping where access is unverified; datasets are loaded via sourced pipelines or administrator CSV/data imports.
+- **Weather Advisory**: District forecasts fetch from Open-Meteo with a 30-minute MongoDB `WeatherCache` and fall back honestly to offline/unavailable states when unreachable. Outputs are advisory and not an official Department of Meteorology warning channel.
+- **AI Crop Disease Screening**: Uses the `@google/genai` SDK on the server reading `GEMINI_MODEL` from environment variables (never exposed to client bundles). Diagnostic treatments are strictly matched against database `DiseaseKnowledge` entries. When `GEMINI_API_KEY` is missing or confidence is below threshold (`< 65`), the API flags uncertainty (`aiFailed` / `uncertain`) without fabricating advice.
+- **Trilingual UI**: Full `en` (English), `si` (Sinhala), and `ta` (Tamil) dictionaries verified for key parity in `tests/i18n.test.ts`, paired with `Intl` formatting (`en-LK`, `si-LK`, `ta-LK`).
 
-- The demo login now validates the selected role and `demo123` password and issues a signed, HttpOnly session cookie. Portal routes require that signed role session. Demo accounts are public and must never be used for a real deployment.
-- MongoDB connection helpers and initial User/Farm schemas exist, but dashboard CRUD and most reports still read bundled demo data. Data is not yet persisted in Atlas.
-- Crop suitability deliberately returns **Insufficient Information** until crop rules have reviewed sources, review dates and farm-level inputs. The current crop catalogue is illustrative.
-- Demand forecasts and price records are illustrative fixtures, not live HARTI or government figures. The APIs label them as demo data.
-- Weather uses Open-Meteo when available and is advisory. It is not an official warning channel.
-- Disease screening requires a user-uploaded JPG/PNG/WebP photo and a server-side Gemini key. It is preliminary only; the model does not provide treatment or pesticide directions. When analysis is unavailable, the system returns “Unable to identify reliably.”
-- The n8n endpoint requires a configured secret, but currently acknowledges a demo event; it does not dispatch or persist notifications.
-- Sinhala/Tamil translations and fixture names still need a complete encoding and editorial review before release.
+## Local Setup
 
-## Local setup
-
-Requirements: Node.js 20+ and npm.
+Requirements: Node.js 20+ and npm, plus a MongoDB Atlas URI or local MongoDB instance.
 
 ```bash
 npm install
 ```
 
-Copy `.env.example` to `.env.local`. Generate unique random values for `JWT_SECRET` (at least 32 characters) and `N8N_WEBHOOK_SECRET`. Do not use the example placeholders or the retired demo signing secret. Keep `.env.local` out of source control.
+Copy `.env.example` to `.env.local` and set:
+
+- `MONGODB_URI`: MongoDB connection string
+- `JWT_SECRET`: random string of at least 32 characters
+- `GEMINI_API_KEY` and `GEMINI_MODEL` (e.g. `gemini-3.8-flash`)
+- `N8N_WEBHOOK_SECRET` (random 32+ chars) and optional `N8N_WEBHOOK_URL`
+- `NEXT_PUBLIC_APP_URL` and `NEXT_PUBLIC_DEMO_MODE` (`false` in production)
+
+Seed reference datasets (without demo users):
+
+```bash
+npm run seed
+```
+
+Or seed reference data plus development demo accounts (`NEXT_PUBLIC_DEMO_MODE=true` environments only):
+
+```bash
+npm run seed:demo
+```
+
+Create an initial production administrator cleanly via CLI (never use default demo passwords):
+
+```bash
+npm run create-admin -- --email admin@yourdomain.lk --password "StrongUniquePassword123!" --name "System Admin"
+```
+
+Start development server:
 
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
-
-## Demo accounts
-
-All four public demo users use password `demo123`:
-
-| Role | Email | Portal |
-| --- | --- | --- |
-| Farmer | `farmer@agrismart.lk` | `/farmer` |
-| Government officer | `officer@agrismart.lk` | `/government` |
-| Buyer | `buyer@agrismart.lk` | `/buyer` |
-| Administrator | `admin@agrismart.lk` | `/admin` |
-
-The password is intentionally shared for presentation only. Replace demo login with password-hashed MongoDB accounts, account recovery, CSRF protections, rate limiting, account lockout, audit logs and a maintained authentication library before production.
-
-## Environment variables
-
-| Name | Required | Purpose |
-| --- | --- | --- |
-| `JWT_SECRET` | Yes | Signs portal session cookies. Use a unique random secret with 32+ characters. |
-| `MONGODB_URI` | No for demo | MongoDB Atlas connection string. Connection/model foundations exist; most screens still use demo fixtures. |
-| `GEMINI_API_KEY` | Optional | Enables server-side preliminary disease image screening. Never expose it as `NEXT_PUBLIC_*`. |
-| `WEATHER_API_KEY` | Optional | Reserved for a future provider integration; Open-Meteo requires no key. |
-| `NEXT_PUBLIC_APP_URL` | Optional | Public app URL. |
-| `N8N_WEBHOOK_URL` | Optional | Reserved for an external workflow endpoint. |
-| `N8N_WEBHOOK_SECRET` | Optional | Required by the demo webhook route when that integration is used. |
-
-Google Maps is not required; the app uses Leaflet/OpenStreetMap. Do not add any secret to a `NEXT_PUBLIC_` variable.
-
-## Build and deploy
+## Verification & Tests
 
 ```bash
+npm run typecheck
+npm run lint
+npm test
 npm run build
-npm start
+npm run test:e2e
 ```
 
-The App Router application is Vercel-compatible. Import the repository into Vercel, select Next.js, and configure a unique `JWT_SECRET` before enabling portal access. Add MongoDB and Gemini variables only after those integrations are configured and tested. Set `NEXT_PUBLIC_APP_URL` to the deployed URL. Never deploy the shared demo accounts for real users.
+## Deployment (Vercel / Node + MongoDB Atlas)
 
-## Useful project paths
+1. Provision MongoDB Atlas and configure all production environment variables (`MONGODB_URI`, `JWT_SECRET`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `N8N_WEBHOOK_SECRET`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_DEMO_MODE=false`).
+2. Run `npm run seed` once against the production database (do **not** set `SEED_DEMO=true` in production).
+3. Run `npm run create-admin` once to create the first administrator user.
+4. Build and deploy with `npm run build && npm start` or via Vercel. Security headers (`Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`) are configured in `next.config.mjs`.
 
-- `src/app` — public site, dashboards, and Route Handlers.
-- `src/lib/auth` and `middleware.ts` — signed role session and portal access checks.
-- `src/lib/intelligence` — crop screening, demand calculations, weather and Gemini service modules.
-- `src/lib/data` — Sri Lanka district/crop fixtures and demo records.
-- `src/lib/db` — MongoDB connection helper and initial Mongoose models.
-- `scripts/seed.mjs` — initial seed utility.
-- `.env.example` — safe variable names and placeholders.
+## Key Project Paths
 
-## Production work still required
-
-Before a national or operational launch, implement and review: persistent authentication and role permissions; MongoDB CRUD and migrations/indexes; verified, versioned Department of Agriculture suitability rules; source-backed historical production and demand data with uncertainty; a real market source and timestamp freshness; official weather warnings and alert delivery; carefully validated disease knowledge and image storage; officer case workflows; rate limiting and anti-abuse controls; privacy/retention rules; audit logging; security review; and automated unit, integration, accessibility and build tests.
-
+- `src/app/` — App Router pages, portal layouts, and API Route Handlers
+- `src/components/ui/` — Shared UI primitives (`SourceBadge`, `ChartCard`, `DataTable`, `Modal`, `Toast`, `ErrorState`, etc.)
+- `src/lib/server/` — Server-only database models, repositories, services, and auth helpers
+- `src/middleware.ts` — Edge JWT verification and portal RBAC guard
+- `scripts/` — `seed.ts` and `create-admin.ts` CLI utilities
+- `tests/` — Vitest unit and integration test suites
+- `e2e/` — Playwright acceptance tests
+- `n8n/` — Webhook integration templates and documentation
