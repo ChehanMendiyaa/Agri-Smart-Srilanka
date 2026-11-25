@@ -55,8 +55,11 @@ export function Navbar() {
             ))}
           </div>
 
-          <Link href="/login" className="btn-primary py-2 px-4 text-xs sm:text-sm">
-            <span>{t.nav.login}</span>
+          <Link href="/login" className="btn-secondary py-2 px-3.5 text-xs sm:text-sm">
+            <span>{t.auth.signInTab}</span>
+          </Link>
+          <Link href="/login?mode=register" className="btn-primary py-2 px-4 text-xs sm:text-sm">
+            <span>{t.auth.registerTab}</span>
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
           </Link>
         </div>
@@ -104,14 +107,23 @@ export function Navbar() {
                 ))}
               </div>
             </div>
-            <Link
-              href="/login"
-              onClick={() => setMobileMenuOpen(false)}
-              className="btn-primary w-full justify-center py-2.5 text-sm"
-            >
-              <span>{t.nav.login}</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </Link>
+            <div className="grid grid-cols-2 gap-2">
+              <Link
+                href="/login"
+                onClick={() => setMobileMenuOpen(false)}
+                className="btn-secondary w-full justify-center py-2.5 text-sm"
+              >
+                {t.auth.signInTab}
+              </Link>
+              <Link
+                href="/login?mode=register"
+                onClick={() => setMobileMenuOpen(false)}
+                className="btn-primary w-full justify-center py-2.5 text-sm"
+              >
+                <span>{t.auth.registerTab}</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
         </div>
       )}

@@ -25,12 +25,15 @@ export function Hero() {
               {t.hero.description}
             </p>
 
-            <div className="flex flex-col sm:flex-row gap-3 pt-1">
-              <Link href="/login" className="btn-primary px-6 py-3">
-                <span>{t.hero.ctaPrimary}</span>
+            <div className="flex flex-col sm:flex-row flex-wrap gap-3 pt-1">
+              <Link href="/login?mode=register" className="btn-primary px-6 py-3">
+                <span>{t.auth.registerTab}</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
-              <Link href="#crop-intelligence" className="btn-secondary px-6 py-3">
+              <Link href="/login" className="btn-secondary px-5 py-3">
+                {t.auth.signInTab}
+              </Link>
+              <Link href="#crop-intelligence" className="btn-secondary px-5 py-3">
                 {t.hero.ctaSecondary}
               </Link>
             </div>
