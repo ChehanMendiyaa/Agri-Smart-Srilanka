@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
@@ -15,6 +16,7 @@ import "./globals.css";
 import { LanguageProvider } from "@/components/shared/LanguageContext";
 import { QuickRoleSwitcher } from "@/components/shared/QuickRoleSwitcher";
 import { ToastProvider } from "@/components/ui/Toast";
+import type { Language } from "@/lib/i18n/translations";
 
 export const metadata: Metadata = {
   title: "AgriSmart Sri Lanka",
@@ -34,11 +36,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const showDemoSwitcher = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+  const cookieLang = cookies().get("agrismart_lang")?.value;
+  const initialLang: Language =
+    cookieLang === "si" || cookieLang === "ta" ? cookieLang : "en";
 
   return (
-    <html lang="en" className="scroll-smooth">
+    <html lang={initialLang} className="scroll-smooth">
       <body className="min-h-screen bg-background text-foreground font-sans antialiased">
-        <LanguageProvider>
+        <LanguageProvider initialLanguage={initialLang}>
           <ToastProvider>
             {children}
             {showDemoSwitcher && <QuickRoleSwitcher />}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
 import {
   Bug,
@@ -77,7 +77,7 @@ export default function DiseaseDetectionPage() {
     myReports: MyReportItem[];
   }>("/api/disease-detection", swrFetcher);
 
-  const knowledge = data?.knowledge || [];
+  const knowledge = useMemo(() => data?.knowledge ?? [], [data?.knowledge]);
   const myReports = data?.myReports || [];
 
   const [selectedKbId, setSelectedKbId] = useState("");
