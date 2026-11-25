@@ -3,14 +3,60 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LucideIcon, Menu, X, LogOut, Sprout, MoreHorizontal } from "lucide-react";
+import {
+  LucideIcon,
+  Menu,
+  X,
+  LogOut,
+  Sprout,
+  MoreHorizontal,
+  LayoutDashboard,
+  MapPin,
+  Calendar,
+  CloudSun,
+  Bug,
+  TrendingUp,
+  Package,
+  Users,
+  Bell,
+  Shield,
+  Trash2,
+  FileText,
+  ShoppingCart,
+  Search,
+  PlusCircle,
+  Layers,
+  Database,
+} from "lucide-react";
 import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import { NotificationBell } from "@/components/ui/NotificationBell";
+
+const ICON_MAP: Record<string, LucideIcon> = {
+  LayoutDashboard,
+  MapPin,
+  Sprout,
+  Calendar,
+  CloudSun,
+  Bug,
+  TrendingUp,
+  Package,
+  Users,
+  Bell,
+  Shield,
+  Trash2,
+  FileText,
+  ShoppingCart,
+  Search,
+  PlusCircle,
+  Layers,
+  Database,
+};
 
 export interface PortalNavItem {
   name: string;
   href: string;
-  icon: LucideIcon;
+  icon?: LucideIcon;
+  iconName?: keyof typeof ICON_MAP | string;
 }
 
 export type PortalAccent = "emerald" | "blue" | "amber" | "violet";
@@ -24,6 +70,7 @@ interface PortalShellProps {
   accent: PortalAccent;
   navItems: PortalNavItem[];
   brandIcon?: LucideIcon;
+  brandIconName?: keyof typeof ICON_MAP | string;
   showLanguageSwitcher?: boolean;
   unreadNotifications?: number;
   notificationsHref?: string;
@@ -73,12 +120,13 @@ const ACCENT_STYLES: Record<
 export function PortalShell({
   portalName,
   badgeText,
-  userName,
-  userMeta,
+  userName: initialUserName,
+  userMeta: initialUserMeta,
   homeHref,
   accent,
   navItems,
-  brandIcon: BrandIcon = Sprout,
+  brandIcon,
+  brandIconName,
   showLanguageSwitcher = true,
   unreadNotifications = 0,
   notificationsHref,
@@ -87,7 +135,12 @@ export function PortalShell({
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [liveUserName, setLiveUserName] = useState(initialUserName);
+  const [liveUserMeta, setLiveUserMeta] = useState(initialUserMeta);
+  const [signingOut, setSigningOut] = useState(false);
+
   const styles = ACCENT_STYLES[accent];
+  const BrandIcon = brandIcon || (brandIconName ? ICON_MAP[brandIconName] : undefined) || Sprout;
   const mobileBottomItems = navItems.slice(0, 4);
   const hasMoreItems = navItems.length > 4;
 
@@ -97,6 +150,36 @@ export function PortalShell({
     }
     return pathname === href || pathname.startsWith(`${href}/`);
   };
+
+  useEffect(() => {
+    setLiveUserName(initialUserName);
+    setLiveUserMeta(initialUserMeta);
+  }, [initialUserName, initialUserMeta]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me", { credentials: "same-origin" })
+      .then(async (res) => {
+        if (!active) return;
+        if (res.status === 401) {
+          router.replace(`/login?next=${encodeURIComponent(pathname || homeHref)}`);
+          return;
+        }
+        const json = await res.json();
+        const me = json?.data?.user;
+        if (me?.name) {
+          setLiveUserName(me.name);
+          const meta = me.district || me.organization || me.title || initialUserMeta;
+          if (meta) setLiveUserMeta(meta);
+        }
+      })
+      .catch(() => {
+        // Keep server-rendered user fallback when offline
+      });
+    return () => {
+      active = false;
+    };
+  }, [homeHref, initialUserMeta, pathname, router]);
 
   useEffect(() => {
     if (!sidebarOpen) return;
@@ -110,9 +193,13 @@ export function PortalShell({
   }, [sidebarOpen]);
 
   const handleSignOut = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.replace("/");
-    router.refresh();
+    setSigningOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      router.replace("/login");
+      router.refresh();
+    }
   };
 
   return (
@@ -204,9 +291,9 @@ export function PortalShell({
               <span className={`w-2 h-2 rounded-full ${styles.dot}`} aria-hidden="true" />
             </div>
             <div className="font-semibold text-sm text-slate-900 mt-0.5 truncate">
-              {userName}
+              {liveUserName}
             </div>
-            <div className="text-xs text-slate-600 truncate">{userMeta}</div>
+            <div className="text-xs text-slate-600 truncate">{liveUserMeta}</div>
           </div>
         </div>
 
@@ -214,6 +301,8 @@ export function PortalShell({
         <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-1">
           {navItems.map((item) => {
             const isActive = isNavActive(item.href);
+            const ItemIcon =
+              item.icon || (item.iconName ? ICON_MAP[item.iconName] : undefined) || Sprout;
             return (
               <Link
                 key={item.href}
@@ -226,7 +315,7 @@ export function PortalShell({
                     : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
                 }`}
               >
-                <item.icon
+                <ItemIcon
                   aria-hidden="true"
                   className={`w-4 h-4 shrink-0 ${
                     isActive ? styles.activeIcon : "text-slate-500"
@@ -249,11 +338,12 @@ export function PortalShell({
 
           <button
             type="button"
+            disabled={signingOut}
             onClick={handleSignOut}
-            className="flex items-center gap-2.5 w-full px-3 py-2 rounded-lg text-sm text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
+            className="flex items-center gap-2.5 w-full px-3 py-2 rounded-lg text-sm text-slate-700 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
           >
             <LogOut className="w-4 h-4 text-slate-500" aria-hidden="true" />
-            <span>Sign out</span>
+            <span>{signingOut ? "Signing out..." : "Sign out"}</span>
           </button>
         </div>
       </aside>
@@ -272,6 +362,8 @@ export function PortalShell({
       >
         {mobileBottomItems.map((item) => {
           const isActive = isNavActive(item.href);
+          const ItemIcon =
+            item.icon || (item.iconName ? ICON_MAP[item.iconName] : undefined) || Sprout;
           return (
             <Link
               key={item.href}
@@ -281,7 +373,7 @@ export function PortalShell({
                 isActive ? styles.activeBottom : "text-slate-600"
               }`}
             >
-              <item.icon className="w-4 h-4 mb-0.5" aria-hidden="true" />
+              <ItemIcon className="w-4 h-4 mb-0.5" aria-hidden="true" />
               <span className="truncate max-w-full">{item.name.split(" ")[0]}</span>
             </Link>
           );

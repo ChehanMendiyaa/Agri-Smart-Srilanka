@@ -90,6 +90,33 @@ export interface Translations {
     legalNotice: string;
     allRightsReserved: string;
   };
+  auth: {
+    signInTitle: string;
+    signInSubtitle: string;
+    registerTitle: string;
+    registerSubtitle: string;
+    signInTab: string;
+    registerTab: string;
+    emailLabel: string;
+    passwordLabel: string;
+    showPassword: string;
+    hidePassword: string;
+    nameLabel: string;
+    phoneLabel: string;
+    districtLabel: string;
+    signInBtn: string;
+    signingIn: string;
+    registerBtn: string;
+    registering: string;
+    backToHome: string;
+    demoQuickFill: string;
+    demoNotice: string;
+    invalidEmail: string;
+    passwordRequired: string;
+    passwordMin: string;
+    nameRequired: string;
+    phoneRequired: string;
+  };
 }
 
 export const TRANSLATIONS: Record<Language, Translations> = {
@@ -184,6 +211,33 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       legalNotice: "Agricultural recommendations are compiled in accordance with DOA Sri Lanka crop guidelines.",
       allRightsReserved: "AgriSmart Sri Lanka. All Rights Reserved.",
     },
+    auth: {
+      signInTitle: "Sign in to your portal",
+      signInSubtitle: "Enter your email and password to access your AgriSmart workspace.",
+      registerTitle: "Farmer registration",
+      registerSubtitle: "Create your verified grower account to plan crops and connect with buyers.",
+      signInTab: "Sign in",
+      registerTab: "Register as Farmer",
+      emailLabel: "Email address",
+      passwordLabel: "Password",
+      showPassword: "Show password",
+      hidePassword: "Hide password",
+      nameLabel: "Full name",
+      phoneLabel: "Phone number",
+      districtLabel: "District",
+      signInBtn: "Sign in",
+      signingIn: "Signing in...",
+      registerBtn: "Create Farmer Account",
+      registering: "Creating account...",
+      backToHome: "Back to Home",
+      demoQuickFill: "Demo quick fill",
+      demoNotice: "Demo mode is enabled. Click a role to prefill its seeded demo account.",
+      invalidEmail: "Enter a valid email address.",
+      passwordRequired: "Password is required.",
+      passwordMin: "Password must be at least 8 characters.",
+      nameRequired: "Full name is required.",
+      phoneRequired: "Enter a valid phone number.",
+    },
   },
   si: {
     appName: "ඇග්‍රිස්මාර්ට් ශ්‍රී ලංකා",
@@ -276,6 +330,33 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       legalNotice: "සියලු කෘෂිකාර්මික නිර්දේශ ශ්‍රී ලංකා කෘෂිකර්ම දෙපාර්තමේන්තුවේ ප්‍රමිතීන්ට අනුකූල වේ.",
       allRightsReserved: "ඇග්‍රිස්මාර්ට් ශ්‍රී ලංකා. සියලු හිමිකම් ඇවිරිණි.",
     },
+    auth: {
+      signInTitle: "ඔබගේ ගිණුමට පිවිසෙන්න",
+      signInSubtitle: "AgriSmart වැඩබිම වෙත පිවිසීමට ඔබගේ විද්‍යුත් තැපෑල සහ මුරපදය ඇතුළත් කරන්න.",
+      registerTitle: "ගොවි ලියාපදිංචිය",
+      registerSubtitle: "බෝග සැලසුම් කිරීමට සහ ගැනුම්කරුවන් හා සම්බන්ධ වීමට ගිණුමක් සාදන්න.",
+      signInTab: "පිවිසෙන්න",
+      registerTab: "ගොවි ලියාපදිංචිය",
+      emailLabel: "විද්‍යුත් තැපැල් ලිපිනය",
+      passwordLabel: "මුරපදය",
+      showPassword: "මුරපදය පෙන්වන්න",
+      hidePassword: "මුරපදය සඟවන්න",
+      nameLabel: "සම්පූර්ණ නම",
+      phoneLabel: "දුරකථන අංකය",
+      districtLabel: "දිස්ත්‍රික්කය",
+      signInBtn: "පිවිසෙන්න",
+      signingIn: "පිවිසෙමින් පවතී...",
+      registerBtn: "ගොවි ගිණුම සාදන්න",
+      registering: "ගිණුම සාදමින් පවතී...",
+      backToHome: "මුල් පිටුවට",
+      demoQuickFill: "නිදර්ශන පිවිසුම",
+      demoNotice: "නිදර්ශන ප්‍රකාරය සක්‍රීයයි. පරීක්ෂණ ගිණුම පිරවීමට භූමිකාවක් තෝරන්න.",
+      invalidEmail: "වලංගු විද්‍යුත් තැපැල් ලිපිනයක් ඇතුළත් කරන්න.",
+      passwordRequired: "මුරපදය අවශ්‍ය වේ.",
+      passwordMin: "මුරපදය අවම වශයෙන් අක්ෂර 8 ක් විය යුතුය.",
+      nameRequired: "සම්පූර්ණ නම අවශ්‍ය වේ.",
+      phoneRequired: "වලංගු දුරකථන අංකයක් ඇතුළත් කරන්න.",
+    },
   },
   ta: {
     appName: "அக்ரிஸ்மார்ட் இலங்கை",
@@ -367,6 +448,33 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       quickLinks: "இணைப்புகள்",
       legalNotice: "விவசாயப் பரிந்துரைகள் இலங்கை விவசாயத் திணைக்களத்தின் வழிகாட்டலின்படி வழங்கப்படுகின்றன.",
       allRightsReserved: "அக்ரிஸ்மார்ட் இலங்கை. அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை.",
+    },
+    auth: {
+      signInTitle: "உங்கள் கணக்கில் உள்நுழைக",
+      signInSubtitle: "உங்கள் AgriSmart பணியிடத்தை அணுக மின்னஞ்சல் மற்றும் கடவுச்சொல்லை உள்ளிடவும்.",
+      registerTitle: "விவசாயி பதிவு",
+      registerSubtitle: "பயிர் திட்டமிடல் மற்றும் வாங்குபவர்களுடன் இணைய கணக்கை உருவாக்கவும்.",
+      signInTab: "உள்நுழைக",
+      registerTab: "விவசாயி பதிவு",
+      emailLabel: "மின்னஞ்சல் முகவரி",
+      passwordLabel: "கடவுச்சொல்",
+      showPassword: "கடவுச்சொல்லைக் காட்டு",
+      hidePassword: "கடவுச்சொல்லை மறை",
+      nameLabel: "முழுப் பெயர்",
+      phoneLabel: "தொலைபேசி எண்",
+      districtLabel: "மாவட்டம்",
+      signInBtn: "உள்நுழைக",
+      signingIn: "உள்நுழைகிறது...",
+      registerBtn: "விவசாயி கணக்கை உருவாக்கு",
+      registering: "கணக்கு உருவாக்கப்படுகிறது...",
+      backToHome: "முகப்புக்குத் திரும்பு",
+      demoQuickFill: "மாதிரி விரைவு நிரப்புதல்",
+      demoNotice: "மாதிரி பயன்முறை இயக்கத்தில் உள்ளது. சோதனை கணக்கை நிரப்ப ஒரு பங்கைத் தேர்ந்தெடுக்கவும்.",
+      invalidEmail: "சரியான மின்னஞ்சல் முகவரியை உள்ளிடவும்.",
+      passwordRequired: "கடவுச்சொல் தேவை.",
+      passwordMin: "கடவுச்சொல் குறைந்தது 8 எழுத்துகள் இருக்க வேண்டும்.",
+      nameRequired: "முழுப் பெயர் தேவை.",
+      phoneRequired: "சரியான தொலைபேசி எண்ணை உள்ளிடவும்.",
     },
   },
 };
