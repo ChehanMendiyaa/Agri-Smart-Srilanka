@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import { NotificationBell } from "@/components/ui/NotificationBell";
+import { useLanguage } from "@/components/shared/LanguageContext";
 
 const ICON_MAP: Record<string, LucideIcon> = {
   LayoutDashboard,
@@ -134,7 +135,11 @@ export function PortalShell({
 }: PortalShellProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const { t } = useLanguage();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const getNavLabel = (href: string, fallback: string) =>
+    (t.portalNav as Record<string, string>)[href] || fallback;
   const [liveUserName, setLiveUserName] = useState(initialUserName);
   const [liveUserMeta, setLiveUserMeta] = useState(initialUserMeta);
   const [liveUnread, setLiveUnread] = useState(unreadNotifications);
@@ -225,7 +230,7 @@ export function PortalShell({
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-slate-900 focus:text-white focus:text-xs focus:font-semibold focus:shadow-lg"
       >
-        Skip to main content
+        {t.common.skipToContent}
       </a>
 
       {/* Mobile Header */}
@@ -334,7 +339,7 @@ export function PortalShell({
                     isActive ? styles.activeIcon : "text-slate-500"
                   }`}
                 />
-                <span className="truncate">{item.name}</span>
+                <span className="truncate">{getNavLabel(item.href, item.name)}</span>
               </Link>
             );
           })}
@@ -344,7 +349,7 @@ export function PortalShell({
         <div className="p-3 border-t border-slate-100 space-y-2.5">
           {showLanguageSwitcher && (
             <div className="flex items-center justify-between px-1">
-              <span className="text-xs font-medium text-slate-600">Language</span>
+              <span className="text-xs font-medium text-slate-600">{t.common.language}</span>
               <LanguageSwitcher compact />
             </div>
           )}
@@ -356,7 +361,7 @@ export function PortalShell({
             className="flex items-center gap-2.5 w-full px-3 py-2 rounded-lg text-sm text-slate-700 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
           >
             <LogOut className="w-4 h-4 text-slate-500" aria-hidden="true" />
-            <span>{signingOut ? "Signing out..." : "Sign out"}</span>
+            <span>{signingOut ? t.common.signingOut : t.common.signOut}</span>
           </button>
         </div>
       </aside>
@@ -377,6 +382,7 @@ export function PortalShell({
           const isActive = isNavActive(item.href);
           const ItemIcon =
             item.icon || (item.iconName ? ICON_MAP[item.iconName] : undefined) || Sprout;
+          const label = getNavLabel(item.href, item.name);
           return (
             <Link
               key={item.href}
@@ -387,7 +393,7 @@ export function PortalShell({
               }`}
             >
               <ItemIcon className="w-4 h-4 mb-0.5" aria-hidden="true" />
-              <span className="truncate max-w-full">{item.name.split(" ")[0]}</span>
+              <span className="truncate max-w-full">{label.split(" ")[0]}</span>
             </Link>
           );
         })}
@@ -399,7 +405,7 @@ export function PortalShell({
             className="flex flex-col items-center justify-center py-1.5 px-1 rounded-lg text-2xs font-medium text-slate-600 hover:text-slate-900"
           >
             <MoreHorizontal className="w-4 h-4 mb-0.5" aria-hidden="true" />
-            <span>More</span>
+            <span>{t.common.more}</span>
           </button>
         )}
       </nav>

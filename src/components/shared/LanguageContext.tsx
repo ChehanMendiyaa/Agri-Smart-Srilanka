@@ -15,14 +15,21 @@ const LanguageContext = createContext<LanguageContextType>({
   t: TRANSLATIONS.en,
 });
 
-export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguageState] = useState<Language>("en");
+export function LanguageProvider({
+  children,
+  initialLanguage = "en",
+}: {
+  children: React.ReactNode;
+  initialLanguage?: Language;
+}) {
+  const [language, setLanguageState] = useState<Language>(initialLanguage);
 
   useEffect(() => {
     const saved = localStorage.getItem("agrismart_lang");
-    if (saved === "en" || saved === "si" || saved === "ta") {
+    if ((saved === "en" || saved === "si" || saved === "ta") && saved !== language) {
       setLanguageState(saved);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -32,6 +39,19 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);
     localStorage.setItem("agrismart_lang", lang);
+    document.cookie = `agrismart_lang=${lang}; path=/; max-age=31536000; SameSite=Lax`;
+
+    fetch("/api/language", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ language: lang }),
+    }).catch(() => {});
+
+    fetch("/api/auth/me", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ language: lang }),
+    }).catch(() => {});
   };
 
   return (

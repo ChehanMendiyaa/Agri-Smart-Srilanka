@@ -117,6 +117,50 @@ export interface Translations {
     nameRequired: string;
     phoneRequired: string;
   };
+  common: {
+    skipToContent: string;
+    language: string;
+    signOut: string;
+    signingOut: string;
+    more: string;
+    retry: string;
+    cancel: string;
+    save: string;
+    exportCsv: string;
+    loading: string;
+    unverified: string;
+    demoData: string;
+    notEnoughData: string;
+    openDashboard: string;
+    portals: string;
+    modules: string;
+    dataSources: string;
+  };
+  portalNav: {
+    "/farmer": string;
+    "/farmer/my-farm": string;
+    "/farmer/crop-recommendations": string;
+    "/farmer/cultivations": string;
+    "/farmer/weather": string;
+    "/farmer/disease-detection": string;
+    "/farmer/market-prices": string;
+    "/farmer/harvest": string;
+    "/farmer/buyers": string;
+    "/farmer/notifications": string;
+    "/government": string;
+    "/government/demand-forecasting": string;
+    "/government/production": string;
+    "/government/climate": string;
+    "/government/disease-surveillance": string;
+    "/government/food-waste": string;
+    "/government/reports": string;
+    "/buyer": string;
+    "/buyer/requirements": string;
+    "/buyer/orders": string;
+    "/admin": string;
+    "/admin/datasets": string;
+    "/admin/users": string;
+  };
 }
 
 export const TRANSLATIONS: Record<Language, Translations> = {
@@ -238,6 +282,50 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       nameRequired: "Full name is required.",
       phoneRequired: "Enter a valid phone number.",
     },
+    common: {
+      skipToContent: "Skip to main content",
+      language: "Language",
+      signOut: "Sign out",
+      signingOut: "Signing out...",
+      more: "More",
+      retry: "Retry",
+      cancel: "Cancel",
+      save: "Save",
+      exportCsv: "Export CSV",
+      loading: "Loading...",
+      unverified: "Unverified",
+      demoData: "Demo data",
+      notEnoughData: "Not enough data",
+      openDashboard: "Open Dashboard",
+      portals: "Portals",
+      modules: "Modules",
+      dataSources: "Data Sources",
+    },
+    portalNav: {
+      "/farmer": "Overview",
+      "/farmer/my-farm": "My Farm",
+      "/farmer/crop-recommendations": "Crop Recommendations",
+      "/farmer/cultivations": "Cultivations",
+      "/farmer/weather": "Weather",
+      "/farmer/disease-detection": "Disease Detection",
+      "/farmer/market-prices": "Market Prices",
+      "/farmer/harvest": "Harvest",
+      "/farmer/buyers": "Buyers",
+      "/farmer/notifications": "Notifications",
+      "/government": "Command Overview",
+      "/government/demand-forecasting": "Demand Forecasting",
+      "/government/production": "Production",
+      "/government/climate": "Climate",
+      "/government/disease-surveillance": "Disease Surveillance",
+      "/government/food-waste": "Food Waste",
+      "/government/reports": "Reports",
+      "/buyer": "Marketplace",
+      "/buyer/requirements": "Requirements",
+      "/buyer/orders": "Orders",
+      "/admin": "Console",
+      "/admin/datasets": "Datasets",
+      "/admin/users": "Users",
+    },
   },
   si: {
     appName: "ඇග්‍රිස්මාර්ට් ශ්‍රී ලංකා",
@@ -357,6 +445,50 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       nameRequired: "සම්පූර්ණ නම අවශ්‍ය වේ.",
       phoneRequired: "වලංගු දුරකථන අංකයක් ඇතුළත් කරන්න.",
     },
+    common: {
+      skipToContent: "ප්‍රධාන අන්තර්ගතයට යන්න",
+      language: "භාෂාව",
+      signOut: "ඉවත් වන්න",
+      signingOut: "ඉවත් වෙමින්...",
+      more: "තවත්",
+      retry: "නැවත උත්සාහ කරන්න",
+      cancel: "අවලංගු කරන්න",
+      save: "සුරකින්න",
+      exportCsv: "CSV බාගන්න",
+      loading: "පූරණය වෙමින්...",
+      unverified: "තහවුරු නොකළ",
+      demoData: "නිදර්ශන දත්ත",
+      notEnoughData: "ප්‍රමාණවත් දත්ත නොමැත",
+      openDashboard: "පාලක පුවරුව විවෘත කරන්න",
+      portals: "ද්වාර",
+      modules: "මොඩියුල",
+      dataSources: "දත්ත මූලාශ්‍ර",
+    },
+    portalNav: {
+      "/farmer": "සාරාංශය",
+      "/farmer/my-farm": "මගේ ගොවිපළ",
+      "/farmer/crop-recommendations": "බෝග නිර්දේශ",
+      "/farmer/cultivations": "වගාවන්",
+      "/farmer/weather": "කාලගුණය",
+      "/farmer/disease-detection": "රෝග හඳුනාගැනීම",
+      "/farmer/market-prices": "වෙළඳපොළ මිල",
+      "/farmer/harvest": "අස්වැන්න",
+      "/farmer/buyers": "ගැනුම්කරුවන්",
+      "/farmer/notifications": "දැනුම්දීම්",
+      "/government": "ජාතික පුවරුව",
+      "/government/demand-forecasting": "ඉල්ලුම් පුරෝකථනය",
+      "/government/production": "නිෂ්පාදනය",
+      "/government/climate": "දේශගුණය",
+      "/government/disease-surveillance": "රෝග නිරීක්ෂණය",
+      "/government/food-waste": "ආහාර නාස්තිය",
+      "/government/reports": "වාර්තා සහ නියෝග",
+      "/buyer": "වෙළඳපොළ",
+      "/buyer/requirements": "අවශ්‍යතා",
+      "/buyer/orders": "ඇණවුම්",
+      "/admin": "පරිපාලන පුවරුව",
+      "/admin/datasets": "දත්ත කට්ටල",
+      "/admin/users": "පරිශීලකයන්",
+    },
   },
   ta: {
     appName: "அக்ரிஸ்மார்ட் இலங்கை",
@@ -475,6 +607,50 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       passwordMin: "கடவுச்சொல் குறைந்தது 8 எழுத்துகள் இருக்க வேண்டும்.",
       nameRequired: "முழுப் பெயர் தேவை.",
       phoneRequired: "சரியான தொலைபேசி எண்ணை உள்ளிடவும்.",
+    },
+    common: {
+      skipToContent: "முதன்மை உள்ளடக்கத்திற்குச் செல்லவும்",
+      language: "மொழி",
+      signOut: "வெளியேறு",
+      signingOut: "வெளியேறுகிறது...",
+      more: "மேலும்",
+      retry: "மீண்டும் முயல்க",
+      cancel: "ரத்து செய்",
+      save: "சேமி",
+      exportCsv: "CSV பதிவிறக்கு",
+      loading: "ஏற்றப்படுகிறது...",
+      unverified: "சரிபார்க்கப்படாதது",
+      demoData: "மாதிரி தரவு",
+      notEnoughData: "போதுமான தரவு இல்லை",
+      openDashboard: "டாஷ்போர்டைத் திற",
+      portals: "போர்ட்டல்கள்",
+      modules: "தொகுதிகள்",
+      dataSources: "தரவு மூலங்கள்",
+    },
+    portalNav: {
+      "/farmer": "மேலோட்டம்",
+      "/farmer/my-farm": "என் பண்ணை",
+      "/farmer/crop-recommendations": "பயிர் பரிந்துரைகள்",
+      "/farmer/cultivations": "பயிரிடல்கள்",
+      "/farmer/weather": "வானிலை",
+      "/farmer/disease-detection": "நோய் கண்டறிதல்",
+      "/farmer/market-prices": "சந்தை விலைகள்",
+      "/farmer/harvest": "அறுவடை",
+      "/farmer/buyers": "வாங்குபவர்கள்",
+      "/farmer/notifications": "அறிவிப்புகள்",
+      "/government": "தேசிய பார்வை",
+      "/government/demand-forecasting": "தேவை முன்னறிவிப்பு",
+      "/government/production": "உற்பத்தி",
+      "/government/climate": "காலநிலை",
+      "/government/disease-surveillance": "நோய் கண்காணிப்பு",
+      "/government/food-waste": "உணவு கழிவு",
+      "/government/reports": "அறிக்கைகள்",
+      "/buyer": "சந்தை",
+      "/buyer/requirements": "தேவைகள்",
+      "/buyer/orders": "ஆர்டர்கள்",
+      "/admin": "நிர்வாகம்",
+      "/admin/datasets": "தரவுத்தொகுப்புகள்",
+      "/admin/users": "பயனர்கள்",
     },
   },
 };
