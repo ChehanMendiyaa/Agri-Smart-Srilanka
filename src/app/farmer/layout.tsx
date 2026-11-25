@@ -40,6 +40,8 @@ export default function FarmerLayout({ children }: { children: React.ReactNode }
       accent="emerald"
       navItems={NAV_ITEMS}
       brandIcon={Sprout}
+      notificationsHref="/farmer/notifications"
+      unreadNotifications={2}
     >
       {children}
     </PortalShell>
