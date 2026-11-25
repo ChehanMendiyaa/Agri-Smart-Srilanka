@@ -1,0 +1,89 @@
+"use client";
+
+import React from "react";
+import { Inbox, AlertOctagon, RefreshCw } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Button } from "./Button";
+
+export interface EmptyStateProps {
+  icon?: React.ReactNode;
+  title: string;
+  description?: string;
+  action?: React.ReactNode;
+  className?: string;
+}
+
+export function EmptyState({ icon, title, description, action, className }: EmptyStateProps) {
+  return (
+    <div
+      className={cn(
+        "bg-white border border-slate-200 rounded-lg p-8 text-center flex flex-col items-center justify-center gap-2",
+        className
+      )}
+    >
+      <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mb-1">
+        {icon || <Inbox className="w-5 h-5" aria-hidden="true" />}
+      </div>
+      <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+      {description && <p className="text-xs text-slate-600 max-w-sm">{description}</p>}
+      {action && <div className="mt-3">{action}</div>}
+    </div>
+  );
+}
+
+export interface ErrorStateProps {
+  title?: string;
+  message: string;
+  onRetry?: () => void;
+  retryLabel?: string;
+  className?: string;
+}
+
+export function ErrorState({
+  title = "Unable to load data",
+  message,
+  onRetry,
+  retryLabel = "Retry",
+  className,
+}: ErrorStateProps) {
+  return (
+    <div
+      role="alert"
+      className={cn(
+        "bg-status-dangerBg border border-status-dangerBorder text-status-dangerFg rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4",
+        className
+      )}
+    >
+      <div className="flex items-start gap-3">
+        <AlertOctagon className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+        <div>
+          <h3 className="text-sm font-semibold">{title}</h3>
+          <p className="text-xs mt-0.5 opacity-90">{message}</p>
+        </div>
+      </div>
+      {onRetry && (
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={onRetry}
+          leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+        >
+          {retryLabel}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+export interface SkeletonProps {
+  className?: string;
+}
+
+export function Skeleton({ className }: SkeletonProps) {
+  return (
+    <div
+      aria-hidden="true"
+      className={cn("animate-pulse rounded-md bg-slate-200/80", className)}
+    />
+  );
+}

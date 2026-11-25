@@ -20,6 +20,10 @@ export function QuickRoleSwitcher() {
   const pathname = usePathname();
   const { language, setLanguage } = useLanguage();
 
+  if (process.env.NEXT_PUBLIC_DEMO_MODE !== "true") {
+    return null;
+  }
+
   const current =
     ROLES.find((r) => r.href !== "/" && pathname.startsWith(r.href)) || ROLES[0];
 
