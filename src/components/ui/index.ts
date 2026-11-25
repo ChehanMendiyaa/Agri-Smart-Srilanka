@@ -10,3 +10,4 @@ export * from "./DataTable";
 export * from "./ChartCard";
 export * from "./LanguageSwitcher";
 export * from "./NotificationBell";
+export * from "./SourceBadge";
