@@ -17,6 +17,7 @@ export default defineConfig({
         reuseExistingServer: false,
         timeout: 120_000,
         env: {
+          N8N_WEBHOOK_URL: "",
           N8N_WEBHOOK_SECRET:
             process.env.N8N_WEBHOOK_SECRET && process.env.N8N_WEBHOOK_SECRET.length >= 32
               ? process.env.N8N_WEBHOOK_SECRET

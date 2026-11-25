@@ -25,7 +25,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ workflow: 'OVERSUPPLY_NOTIFICATION', cropName: $json.cropName || 'Vegetable Crop', district: $json.district, severity: 'WARNING', targetUserRole: 'FARMER', message: $json.message || 'Oversupply risk detected; review alternative crop guidance.' }) }}"
+        "jsonBody": "={{ JSON.stringify({ eventId: $json.eventId || ('oversupply:' + $execution.id), workflow: 'OVERSUPPLY_NOTIFICATION', cropName: $json.cropName || 'Vegetable Crop', district: $json.district, severity: 'WARNING', targetUserRole: 'FARMER', message: $json.message || 'Oversupply risk detected; review alternative crop guidance.' }) }}"
       },
       "id": "notify-back",
       "name": "Dispatch Oversupply Notification",

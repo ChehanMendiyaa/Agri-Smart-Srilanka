@@ -54,7 +54,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\"workflow\":\"WEATHER_ALERT\",\"district\":\"Nuwara Eliya\",\"severity\":\"WARNING\",\"targetUserRole\":\"FARMER\",\"message\":\"Heavy rain forecast (>30mm) in Nuwara Eliya. Check field drainage and harvesting schedule.\"}"
+        "jsonBody": "={{ JSON.stringify({ eventId: 'weather:' + $execution.id, workflow: 'WEATHER_ALERT', district: 'Nuwara Eliya', severity: 'WARNING', targetUserRole: 'FARMER', message: 'Heavy rain forecast in Nuwara Eliya. Check field drainage and harvesting schedule.' }) }}"
       },
       "id": "post-agrismart",
       "name": "Notify Farmers via AgriSmart",

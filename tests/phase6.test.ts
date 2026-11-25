@@ -28,6 +28,11 @@ vi.mock("@/lib/server/auth", () => ({
 vi.mock("@/lib/server/repositories", () => ({
   intelligenceRepo: {
     createNotification: vi.fn(async (doc: Record<string, unknown>) => {
+      const seedKey = doc.seedKey;
+      if (seedKey) {
+        const previous = notifications.find((notification) => notification.seedKey === seedKey);
+        if (previous) return previous;
+      }
       const created = { _id: new Types.ObjectId(), createdAt: new Date(), ...doc };
       notifications.push(created);
       return created;
@@ -82,6 +87,7 @@ describe("Phase 6 n8n webhook security and notification persistence", () => {
           "x-n8n-secret": process.env.N8N_WEBHOOK_SECRET!,
         },
         body: JSON.stringify({
+          eventId: "weather-event-run-001",
           workflow: "WEATHER_ALERT",
           district: "Nuwara Eliya",
           message: "Heavy afternoon rainfall warning.",
@@ -96,6 +102,25 @@ describe("Phase 6 n8n webhook security and notification persistence", () => {
     expect(json.data.recipientCount).toBe(1);
     expect(notifications.length).toBe(1);
 
+    const repeated = await webhookPost(
+      new NextRequest("http://localhost:3000/api/webhooks/n8n", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-n8n-secret": process.env.N8N_WEBHOOK_SECRET!,
+          "idempotency-key": "weather-event-run-001",
+        },
+        body: JSON.stringify({
+          eventId: "weather-event-run-001",
+          workflow: "WEATHER_ALERT",
+          district: "Nuwara Eliya",
+          message: "Heavy afternoon rainfall warning.",
+        }),
+      })
+    );
+    expect(repeated.status).toBe(200);
+    expect(notifications.length).toBe(1);
+
     const readRes = await readPatch(
       new NextRequest("http://localhost:3000/api/notifications/read", {
         method: "PATCH",
@@ -104,5 +129,20 @@ describe("Phase 6 n8n webhook security and notification persistence", () => {
       })
     );
     expect(readRes.status).toBe(200);
+  });
+
+  it("requires an idempotency key for accepted inbound webhook events", async () => {
+    const res = await webhookPost(
+      new NextRequest("http://localhost:3000/api/webhooks/n8n", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-n8n-secret": process.env.N8N_WEBHOOK_SECRET!,
+        },
+        body: JSON.stringify({ workflow: "WEATHER_ALERT", message: "Rain expected." }),
+      })
+    );
+    expect(res.status).toBe(400);
+    expect(notifications.length).toBe(0);
   });
 });

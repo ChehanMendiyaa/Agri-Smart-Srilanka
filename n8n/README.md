@@ -5,7 +5,11 @@ Import these JSON workflow files into your self-hosted or cloud n8n instance (`W
 ## Environment Variables Required in n8n
 
 - `AGRISMART_BASE_URL` (e.g. `https://your-domain.vercel.app` or `http://host.docker.internal:3000`)
-- `N8N_WEBHOOK_SECRET` (must match the 32+ character `N8N_WEBHOOK_SECRET` configured in `.env.local` / Vercel)
+- `N8N_WEBHOOK_SECRET` (must match the 32+ character `N8N_WEBHOOK_SECRET` configured in the AgriSmart deployment)
+
+AgriSmart's n8n integration is optional. Leave `N8N_WEBHOOK_URL` and `N8N_WEBHOOK_SECRET` empty until a real endpoint is ready. Internal notifications continue to work. Never use a placeholder URL/secret or pass the secret in a query string.
+
+For app-to-n8n delivery, configure the n8n production webhook as `N8N_WEBHOOK_URL`. The app sends `x-n8n-secret`, an `Idempotency-Key` header, and a stable `eventId` in the JSON body. Configure the workflow to deduplicate by event ID. Delivery status is persisted in MongoDB and retried by `POST /api/cron/n8n-outbox` using a separate `CRON_SECRET`; schedule that endpoint externally. See [`../docs/N8N_SETUP.md`](../docs/N8N_SETUP.md).
 
 ## Workflows
 
@@ -19,5 +23,6 @@ Import these JSON workflow files into your self-hosted or cloud n8n instance (`W
 curl -X POST http://localhost:3000/api/webhooks/n8n \
   -H "Content-Type: application/json" \
   -H "x-n8n-secret: $N8N_WEBHOOK_SECRET" \
-  -d '{"workflow":"WEATHER_ALERT","district":"Nuwara Eliya","message":"Heavy afternoon showers expected (>45mm).","severity":"WARNING","targetUserRole":"FARMER"}'
+  -H "Idempotency-Key: weather-test-run-0001" \
+  -d '{"eventId":"weather-test-run-0001","workflow":"WEATHER_ALERT","district":"Nuwara Eliya","message":"Heavy afternoon showers expected.","severity":"WARNING","targetUserRole":"FARMER"}'
 ```

@@ -28,7 +28,8 @@ Copy `.env.example` to `.env.local` and set:
 - `JWT_SECRET`: random string of at least 32 characters
 - `ADMIN_BOOTSTRAP_SECRET`: random 32+ character secret, required only when using the one-time initial-admin setup screen/API (remove after setup)
 - `GEMINI_API_KEY` and `GEMINI_MODEL` (e.g. `gemini-3.8-flash`)
-- `N8N_WEBHOOK_SECRET` (random 32+ chars) and optional `N8N_WEBHOOK_URL`
+- `N8N_WEBHOOK_URL` and `N8N_WEBHOOK_SECRET` (both optional; leave empty until n8n is ready)
+- `CRON_SECRET` (optional; only for scheduled retry/refresh endpoints)
 - `NEXT_PUBLIC_APP_URL` and `NEXT_PUBLIC_DEMO_MODE` (`false` in production)
 
 Seed reference datasets (without demo users):
@@ -69,7 +70,7 @@ npm run test:e2e
 
 ## Deployment (Vercel / Node + MongoDB Atlas)
 
-1. Provision MongoDB Atlas and configure all production environment variables (`MONGODB_URI`, `JWT_SECRET`, optional one-time `ADMIN_BOOTSTRAP_SECRET`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `N8N_WEBHOOK_SECRET`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_DEMO_MODE=false`).
+1. Provision MongoDB Atlas and configure required production variables (`MONGODB_URI`, `JWT_SECRET`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_DEMO_MODE=false`). Configure `GEMINI_API_KEY`/`GEMINI_MODEL` when enabling diagnosis. n8n URL/secret and `CRON_SECRET` are optional; leaving n8n unset does not prevent startup or internal notifications. See [`docs/N8N_SETUP.md`](docs/N8N_SETUP.md).
 2. Run `npm run seed` once against the production database (do **not** set `SEED_DEMO=true` in production).
 3. Run `npm run create-admin` once to create the first administrator user.
 4. Build and deploy with `npm run build && npm start` or via Vercel. Security headers (`Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`) are configured in `next.config.mjs`.

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { notify } from "@/lib/server/services/notifyService";
 
 const webhookSchema = z.object({
+  eventId: z.string().trim().min(8).max(200).regex(/^[A-Za-z0-9._:-]+$/).optional(),
   workflow: z.enum([
     "WEATHER_ALERT",
     "OVERSUPPLY_NOTIFICATION",
@@ -74,6 +75,20 @@ export async function POST(req: NextRequest) {
     }
 
     const event = validation.data;
+    const headerEventId = req.headers.get("idempotency-key")?.trim();
+    if (headerEventId && event.eventId && headerEventId !== event.eventId) {
+      return NextResponse.json(
+        { success: false, error: "Webhook idempotency keys do not match." },
+        { status: 400 }
+      );
+    }
+    const eventId = headerEventId || event.eventId;
+    if (!eventId || !/^[A-Za-z0-9._:-]{8,200}$/.test(eventId)) {
+      return NextResponse.json(
+        { success: false, error: "A valid event ID or Idempotency-Key is required." },
+        { status: 400 }
+      );
+    }
     const defaultTitle =
       event.title ||
       (event.workflow === "WEATHER_ALERT"
@@ -87,6 +102,7 @@ export async function POST(req: NextRequest) {
               : "Seasonal Cultivation Reminder");
 
     const { recipientCount } = await notify({
+      idempotencyKey: eventId,
       audience: {
         role: ROLE_MAP[event.targetUserRole],
         districtIds: event.district ? [event.district] : [],
