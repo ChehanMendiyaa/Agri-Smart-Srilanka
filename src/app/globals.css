@@ -5,6 +5,7 @@
 :root {
   --radius: 0.75rem;
   --sidebar-width: 16rem;
+  --font-inter: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {

@@ -1,14 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/500.css";
+import "@fontsource/inter/600.css";
+import "@fontsource/inter/700.css";
 import "./globals.css";
 import { LanguageProvider } from "@/components/shared/LanguageContext";
 import { QuickRoleSwitcher } from "@/components/shared/QuickRoleSwitcher";
-
-const inter = Inter({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-inter",
-});
 
 export const metadata: Metadata = {
   title: "AgriSmart Sri Lanka",
@@ -29,7 +26,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} scroll-smooth`}>
+    <html lang="en" className="scroll-smooth">
       <body className="min-h-screen bg-white text-slate-900 font-sans antialiased">
         <LanguageProvider>
           {children}
