@@ -40,8 +40,8 @@ interface BuyerReqItem {
 export default function FindBuyersPage() {
   const { pushToast } = useToast();
   const [offerModal, setOfferModal] = useState<BuyerReqItem | null>(null);
-  const [qty, setQty] = useState("1000");
-  const [price, setPrice] = useState("200");
+  const [qty, setQty] = useState("");
+  const [price, setPrice] = useState("");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -54,7 +54,7 @@ export default function FindBuyersPage() {
 
   const openOffer = (reqItem: BuyerReqItem) => {
     setOfferModal(reqItem);
-    setQty(String(Math.min(2000, Math.max(100, reqItem.targetQuantityKg - reqItem.fulfilledKg))));
+    setQty("");
     setPrice(String(reqItem.maxPricePerKg));
     setMessage("");
   };

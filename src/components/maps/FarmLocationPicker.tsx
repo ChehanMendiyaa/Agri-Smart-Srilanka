@@ -24,16 +24,16 @@ interface FarmLocationPickerProps {
   selectedDistrictId: string;
   selectedDsDivision: string;
   agroZone: string;
-  elevationM: number;
-  latitude: number;
-  longitude: number;
+  elevationM: number | "";
+  latitude: number | "";
+  longitude: number | "";
   onLocationChange: (loc: {
     districtId: string;
     dsDivision: string;
     agroZone: string;
-    elevationM: number;
-    latitude: number;
-    longitude: number;
+    elevationM: number | "";
+    latitude: number | "";
+    longitude: number | "";
   }) => void;
 }
 
@@ -47,23 +47,18 @@ export function FarmLocationPicker({
   longitude,
   onLocationChange,
 }: FarmLocationPickerProps) {
-  const currentDistrict =
-    districts.find((d) => d.id === selectedDistrictId) || districts[0];
-
-  if (!currentDistrict) {
-    return null;
-  }
+  const currentDistrict = districts.find((d) => d.id === selectedDistrictId);
 
   const handleDistrictChange = (distId: string) => {
     const dist = districts.find((d) => d.id === distId);
     if (!dist) return;
     onLocationChange({
       districtId: dist.id,
-      dsDivision: dist.dsDivisions[0] || "General",
-      agroZone: dist.agroZones[0] || "WL1",
-      elevationM: dist.elevationMeters,
-      latitude: dist.coordinates.lat,
-      longitude: dist.coordinates.lng,
+      dsDivision: "",
+      agroZone: "",
+      elevationM: "",
+      latitude: "",
+      longitude: "",
     });
   };
 
@@ -78,9 +73,10 @@ export function FarmLocationPicker({
         <Field label="District" htmlFor="farm-district" required>
           <Select
             id="farm-district"
-            value={currentDistrict.id}
+            value={selectedDistrictId}
             onChange={(e) => handleDistrictChange(e.target.value)}
           >
+            <option value="">Select district...</option>
             {districts.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.name} ({d.sinhalaName}) - {d.climateZone}
@@ -89,10 +85,10 @@ export function FarmLocationPicker({
           </Select>
         </Field>
 
-        <Field label="DS Division" htmlFor="farm-ds-division" required>
+        {currentDistrict && <Field label="DS Division" htmlFor="farm-ds-division" required>
           <Select
             id="farm-ds-division"
-            value={selectedDsDivision || currentDistrict.dsDivisions[0] || "General"}
+            value={selectedDsDivision}
             onChange={(e) =>
               onLocationChange({
                 districtId: currentDistrict.id,
@@ -104,19 +100,17 @@ export function FarmLocationPicker({
               })
             }
           >
-            {(currentDistrict.dsDivisions.length > 0
-              ? currentDistrict.dsDivisions
-              : ["General"]
-            ).map((ds) => (
+            <option value="">Select division...</option>
+            {currentDistrict.dsDivisions.map((ds) => (
               <option key={ds} value={ds}>
                 {ds}
               </option>
             ))}
           </Select>
-        </Field>
+        </Field>}
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-200/70">
+      {currentDistrict && <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-200/70">
         <Field label="Agro-Zone (editable)" htmlFor="farm-agro-zone">
           <Input
             id="farm-agro-zone"
@@ -144,7 +138,7 @@ export function FarmLocationPicker({
                 districtId: currentDistrict.id,
                 dsDivision: selectedDsDivision,
                 agroZone,
-                elevationM: Number(e.target.value) || 0,
+                elevationM: e.target.value === "" ? "" : Number(e.target.value),
                 latitude,
                 longitude,
               })
@@ -164,7 +158,7 @@ export function FarmLocationPicker({
                 dsDivision: selectedDsDivision,
                 agroZone,
                 elevationM,
-                latitude: Number(e.target.value) || currentDistrict.coordinates.lat,
+                latitude: e.target.value === "" ? "" : Number(e.target.value),
                 longitude,
               })
             }
@@ -184,12 +178,12 @@ export function FarmLocationPicker({
                 agroZone,
                 elevationM,
                 latitude,
-                longitude: Number(e.target.value) || currentDistrict.coordinates.lng,
+                longitude: e.target.value === "" ? "" : Number(e.target.value),
               })
             }
           />
         </Field>
-      </div>
+      </div>}
     </div>
   );
 }
