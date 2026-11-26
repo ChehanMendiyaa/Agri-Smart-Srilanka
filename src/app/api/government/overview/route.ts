@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
       referenceRepo.listCrops(false),
       marketplaceRepo.listHarvestListings(),
       referenceRepo.listWeatherCaches(),
-      intelligenceRepo.listDiseaseReports(),
+      intelligenceRepo.listDiseaseReports({ confirmedOnly: true }),
       intelligenceRepo.listDirectives(),
       generateNationalForecastFromDB(),
     ]);

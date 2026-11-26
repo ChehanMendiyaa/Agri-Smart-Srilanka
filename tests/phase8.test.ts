@@ -7,6 +7,7 @@ const genaiMock = vi.hoisted(() => ({ generateContent: vi.fn() }));
 
 vi.mock("@google/genai", () => ({
   GoogleGenAI: vi.fn(() => ({ models: { generateContent: genaiMock.generateContent } })),
+  ThinkingLevel: { LOW: "LOW" },
   Type: { OBJECT: "OBJECT", STRING: "STRING", NUMBER: "NUMBER", ARRAY: "ARRAY" },
 }));
 
@@ -52,6 +53,8 @@ vi.mock("@/lib/server/repositories", () => ({
       savedReports.push(created);
       return created;
     }),
+    confirmDiseaseReport: vi.fn(async () => ({ farmerConfirmed: true })),
+    findConfirmedDiseaseReportForUser: vi.fn(async () => null),
   },
   farmRepo: {
     listByOwner: vi.fn(async () => []),
@@ -63,6 +66,8 @@ vi.mock("@/lib/server/repositories", () => ({
 }));
 
 import { POST as detectPost } from "@/app/api/disease-detection/route";
+import { POST as confirmPost } from "@/app/api/disease-detection/confirm/route";
+import { POST as chatPost } from "@/app/api/disease-detection/chat/route";
 import {
   resolveGeminiFallbackModelName,
   resolveGeminiModelName,
@@ -96,11 +101,12 @@ describe("Phase 8 Gemini @google/genai service and DiseaseReport persistence", (
       .mockRejectedValueOnce(Object.assign(new Error("temporary capacity error"), { status: 503 }))
       .mockResolvedValueOnce({
         text: JSON.stringify({
+          cropName: "Paddy",
           diseaseName: "Rice Blast (Pyricularia oryzae)",
           pathogenType: "Fungal",
           confidenceScore: 88,
           symptoms: ["Spindle-shaped lesions"],
-          aiNotes: "The image shows symptoms consistent with the selected condition.",
+          aiNotes: "The image shows symptoms consistent with rice blast.",
         }),
       });
 
@@ -163,6 +169,7 @@ describe("Phase 8 Gemini @google/genai service and DiseaseReport persistence", (
           cropId: "paddy-bg352",
           cropName: "Paddy (Bg 352 / Rice)",
           presetDiseaseId: "paddy-blast",
+          imageBase64OrUrl: "data:image/jpeg;base64,aGVsbG8=",
         }),
       })
     );
@@ -173,5 +180,20 @@ describe("Phase 8 Gemini @google/genai service and DiseaseReport persistence", (
     expect(json.data.diagnosis.verifiedTreatments.length).toBeGreaterThan(0);
     expect(savedReports.length).toBe(1);
     expect(savedReports[0].source).toBe("kb");
+  });
+
+  it("allows owner confirmation and blocks disease chat before confirmation", async () => {
+    const confirmation = await confirmPost(new NextRequest("http://localhost/api/disease-detection/confirm", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ reportId: "65f000000000000000000002" }),
+    }));
+    expect(confirmation.status).toBe(200);
+    expect((await confirmation.json()).data.farmerConfirmed).toBe(true);
+
+    const chat = await chatPost(new NextRequest("http://localhost/api/disease-detection/chat", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ reportId: "65f000000000000000000002", knowledgeEntryId: "paddy-blast", question: "What should I do?", language: "en" }),
+    }));
+    expect(chat.status).toBe(403);
   });
 });

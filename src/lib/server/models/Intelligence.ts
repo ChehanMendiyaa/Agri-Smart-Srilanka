@@ -11,6 +11,7 @@ export interface IDiseaseReportDoc extends Document {
   pathogenType: string;
   confidence: number;
   source: "ai" | "kb";
+  farmerConfirmed: boolean;
   imageRef?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -27,6 +28,7 @@ const DiseaseReportSchema = new Schema<IDiseaseReportDoc>(
     pathogenType: { type: String, required: true },
     confidence: { type: Number, required: true },
     source: { type: String, enum: ["ai", "kb"], required: true },
+    farmerConfirmed: { type: Boolean, default: false, index: true },
     imageRef: { type: String },
   },
   { timestamps: true }

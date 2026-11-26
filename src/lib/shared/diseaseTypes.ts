@@ -3,6 +3,8 @@ export interface DiseaseKnowledgeDTO {
   cropId: string;
   cropName: string;
   diseaseName: string;
+  symptomsSinhala?: string[];
+  symptomsTamil?: string[];
   sinhalaName: string;
   tamilName: string;
   pathogenType: string;
@@ -16,8 +18,10 @@ export interface DiseaseKnowledgeDTO {
 
 export interface DiseaseDiagnosisResponse {
   reportId?: string;
+  farmerConfirmed?: boolean;
   cropId: string;
   cropName: string;
+  knowledgeEntryId?: string;
   districtId: string;
   diseaseName: string;
   sinhalaName: string;
@@ -30,6 +34,8 @@ export interface DiseaseDiagnosisResponse {
   aiFailed?: boolean;
   aiErrorMessage?: string;
   symptoms: string[];
+  symptomsSinhala?: string[];
+  symptomsTamil?: string[];
   aiNotes: string;
   preventionMethods: string[];
   verifiedTreatments: string[];
