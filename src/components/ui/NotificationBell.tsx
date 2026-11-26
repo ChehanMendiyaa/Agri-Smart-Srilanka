@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/components/shared/LanguageContext";
 
 export interface NotificationBellProps {
   unreadCount: number;
@@ -18,8 +19,11 @@ export function NotificationBell({
   onClick,
   className,
 }: NotificationBellProps) {
+  const { language, t } = useLanguage();
   const label =
-    unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications";
+    unreadCount > 0
+      ? t.common.notificationsUnread.replace("{count}", unreadCount.toLocaleString(language))
+      : t.common.notifications;
 
   const content = (
     <>

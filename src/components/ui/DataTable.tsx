@@ -4,6 +4,8 @@ import React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "./Button";
+import { useLanguage } from "@/components/shared/LanguageContext";
+import { translateCommonLabel } from "@/lib/i18n/translations";
 
 export interface ColumnDef<T> {
   key: string;
@@ -32,13 +34,14 @@ export function DataTable<T>({
   caption,
   className,
 }: DataTableProps<T>) {
+  const { language } = useLanguage();
   return (
     <div className={cn("w-full", className)}>
       {/* Desktop table */}
       <div className="hidden md:block bg-white border border-slate-200 rounded-lg overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            {caption && <caption className="sr-only">{caption}</caption>}
+            {caption && <caption className="sr-only">{translateCommonLabel(language, caption)}</caption>}
             <thead className="bg-slate-50 text-slate-600 uppercase text-2xs tracking-wider border-b border-slate-200">
               <tr>
                 {columns.map((col) => (
@@ -50,7 +53,7 @@ export function DataTable<T>({
                       col.align === "right" && "text-right"
                     )}
                   >
-                    {col.header}
+                    {translateCommonLabel(language, col.header)}
                   </th>
                 ))}
               </tr>
@@ -82,10 +85,10 @@ export function DataTable<T>({
           >
             {columns.map((col) => (
               <div key={col.key} className="flex items-start justify-between gap-3">
-                <span className="text-slate-600 font-medium shrink-0">
-                  {col.mobileLabel || col.header}
+                <span className="text-slate-600 font-medium min-w-0 flex-1">
+                  {translateCommonLabel(language, col.mobileLabel || col.header)}
                 </span>
-                <div className="text-right text-slate-900 min-w-0">{col.render(row)}</div>
+                <div className="text-right text-slate-900 min-w-0 flex-1 break-words">{col.render(row)}</div>
               </div>
             ))}
           </div>

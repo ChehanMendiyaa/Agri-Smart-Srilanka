@@ -4,6 +4,8 @@ import { z } from "zod";
 import { intelligenceRepo } from "@/lib/server/repositories";
 import type { IDiseaseKnowledgeDoc } from "@/lib/server/models";
 import type { DiseaseDiagnosisResponse } from "@/lib/shared/diseaseTypes";
+import type { Language } from "@/lib/i18n/translations";
+import { TRANSLATIONS } from "@/lib/i18n/translations";
 
 const CONFIDENCE_THRESHOLD = 65;
 
@@ -63,8 +65,10 @@ function buildOfflineResponse(params: {
   kbEntry?: IDiseaseKnowledgeDoc;
   aiFailed?: boolean;
   aiErrorMessage?: string;
+  language?: Language;
 }): DiseaseDiagnosisResponse {
   const { cropId, cropName, districtId, kbEntry, aiFailed, aiErrorMessage } = params;
+  const copy = TRANSLATIONS[params.language || "en"].disease;
 
   if (!kbEntry) {
     return {
@@ -82,17 +86,13 @@ function buildOfflineResponse(params: {
       aiFailed,
       aiErrorMessage,
       symptoms: [],
-      aiNotes: aiFailed
-        ? "AI vision analysis failed. No verified offline knowledge base entry matched this crop."
-        : "Gemini API key is not active. No verified offline knowledge base entry matched this crop.",
+      aiNotes: `${aiFailed ? copy.aiUnavailableNote : copy.offlineReferenceNote} ${copy.noKnowledgeEntry}`,
       preventionMethods: [
         "Isolate visibly symptomatic plants and avoid overhead irrigation.",
       ],
       verifiedTreatments: [],
-      uncertaintyWarning:
-        "Uncertain result — visit your local Agrarian Service Centre before applying any chemicals.",
-      officerContactAdvice:
-        "Take clear close-up photos and an affected leaf sample to your Agrarian Service Centre Agricultural Instructor (AI).",
+      uncertaintyWarning: copy.uncertainWarning,
+      officerContactAdvice: copy.officerContactLine,
       kbSource: "No matching KB rule",
       analysisDate: new Date().toISOString(),
     };
@@ -113,14 +113,11 @@ function buildOfflineResponse(params: {
     aiFailed,
     aiErrorMessage,
     symptoms: kbEntry.symptoms,
-    aiNotes: aiFailed
-      ? "AI vision analysis failed; showing reference guidance from the offline verified knowledge base for this crop."
-      : "Offline knowledge base mode (AI vision unavailable). Confirm symptoms against your field leaf.",
+    aiNotes: aiFailed ? copy.aiUnavailableNote : copy.offlineReferenceNote,
     preventionMethods: kbEntry.preventionMethods,
     verifiedTreatments: kbEntry.verifiedTreatments,
-    uncertaintyWarning:
-      "Offline knowledge-base reference only — confirm diagnosis with an Agricultural Instructor before treatment.",
-    officerContactAdvice: kbEntry.officerContactAdvice,
+    uncertaintyWarning: copy.offlineReferenceNote,
+    officerContactAdvice: kbEntry.officerContactAdvice || copy.officerContactLine,
     kbSource: kbEntry.source || "DOA Verified Knowledge Base",
     analysisDate: new Date().toISOString(),
   };
@@ -133,6 +130,7 @@ export async function analyzeCropDisease(params: {
   imageDataUrl?: string;
   presetDiseaseId?: string;
   notes?: string;
+  language?: Language;
 }): Promise<DiseaseDiagnosisResponse> {
   const kbEntries = await intelligenceRepo.listDiseaseKnowledge();
   const presetEntry = params.presetDiseaseId
@@ -148,6 +146,7 @@ export async function analyzeCropDisease(params: {
       districtId: params.districtId,
       kbEntry: fallbackEntry,
       aiFailed: false,
+      language: params.language,
     });
   }
 
@@ -170,9 +169,10 @@ export async function analyzeCropDisease(params: {
           parts: [
             {
               text: `You are a preliminary crop pathology screening assistant for Sri Lankan agriculture.
-Selected crop: ${params.cropName}. Farmer notes: ${(params.notes || "None").slice(0, 400)}.
+Selected crop: ${params.cropName}. Farmer notes (preserve as user input; do not translate or alter): ${(params.notes || "None").slice(0, 400)}.
+Write symptoms and aiNotes in ${params.language === "si" ? "Sinhala" : params.language === "ta" ? "Tamil suitable for Sri Lankan users" : "English"}. Keep diseaseName in standard English so it can be matched to the verified knowledge base. Keep pathogenType as one of the required English enum values. Preserve scientific names and standardized technical terms where appropriate.
 Inspect the uploaded leaf/plant photo carefully.
-Do NOT recommend pesticides, fungicides, or chemical doses.
+Do NOT recommend pesticides, fungicides, chemical doses, or treatments.
 If the photo is blurry, not a plant, or symptoms are unclear, return diseaseName="Uncertain" and confidenceScore=0.`,
             },
             {
@@ -238,13 +238,13 @@ If the photo is blurry, not a plant, or symptoms are unclear, return diseaseName
       preventionMethods: matchedKb ? matchedKb.preventionMethods : [],
       verifiedTreatments: matchedKb ? matchedKb.verifiedTreatments : [],
       uncertaintyWarning: isLowConfidence
-        ? "Confidence is below threshold — uncertain screening. Visit your local Agrarian Service Centre before applying any treatment."
+        ? TRANSLATIONS[params.language || "en"].disease.uncertainWarning
         : matchedKb
-          ? "AI visual screening matched to verified knowledge base. Advisory only — verify with your Agricultural Instructor."
-          : "AI visual screening did not match a verified DOA treatment protocol. Visit your Agrarian Service Centre for approved treatments.",
+          ? TRANSLATIONS[params.language || "en"].disease.matchedKbWarning
+          : TRANSLATIONS[params.language || "en"].disease.noTreatmentWarning,
       officerContactAdvice:
         matchedKb?.officerContactAdvice ||
-        "Consult your local Agrarian Service Centre Agricultural Instructor (AI) before applying agrochemicals.",
+        TRANSLATIONS[params.language || "en"].disease.officerContactLine,
       kbSource: matchedKb ? matchedKb.source : "No verified DOA treatment match",
       analysisDate: new Date().toISOString(),
     };
@@ -257,6 +257,7 @@ If the photo is blurry, not a plant, or symptoms are unclear, return diseaseName
       kbEntry: fallbackEntry,
       aiFailed: true,
       aiErrorMessage: err instanceof Error ? err.message : "Gemini request failed",
+      language: params.language,
     });
   }
 }

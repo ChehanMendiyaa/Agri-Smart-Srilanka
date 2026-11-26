@@ -17,12 +17,12 @@ const LANG_OPTIONS: { id: Language; shortLabel: string; fullLabel: string }[] = 
 ];
 
 export function LanguageSwitcher({ className, compact = false }: LanguageSwitcherProps) {
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, t } = useLanguage();
 
   return (
     <div
       role="group"
-      aria-label="Language selector"
+      aria-label={t.common.language}
       className={cn(
         "inline-flex items-center gap-1 p-1 rounded-lg bg-slate-100 border border-slate-200",
         className

@@ -4,6 +4,9 @@ import React from "react";
 import { Inbox, AlertOctagon, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "./Button";
+import { useLanguage } from "@/components/shared/LanguageContext";
+import { isPageCopy, translatePageCopy } from "@/lib/i18n/pageCopy";
+import { translateCommonLabel } from "@/lib/i18n/translations";
 
 export interface EmptyStateProps {
   icon?: React.ReactNode;
@@ -14,6 +17,11 @@ export interface EmptyStateProps {
 }
 
 export function EmptyState({ icon, title, description, action, className }: EmptyStateProps) {
+  const { language } = useLanguage();
+  const localizedTitle = isPageCopy(title) ? translatePageCopy(language, title) : title;
+  const localizedDescription = description && isPageCopy(description)
+    ? translatePageCopy(language, description)
+    : description;
   return (
     <div
       className={cn(
@@ -24,8 +32,8 @@ export function EmptyState({ icon, title, description, action, className }: Empt
       <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mb-1">
         {icon || <Inbox className="w-5 h-5" aria-hidden="true" />}
       </div>
-      <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
-      {description && <p className="text-xs text-slate-600 max-w-sm">{description}</p>}
+      <h3 className="text-sm font-semibold text-slate-900">{localizedTitle}</h3>
+      {localizedDescription && <p className="text-xs text-slate-600 max-w-sm">{localizedDescription}</p>}
       {action && <div className="mt-3">{action}</div>}
     </div>
   );
@@ -46,6 +54,10 @@ export function ErrorState({
   retryLabel = "Retry",
   className,
 }: ErrorStateProps) {
+  const { language } = useLanguage();
+  const localizedTitle = title && isPageCopy(title) ? translatePageCopy(language, title) : title;
+  const localizedMessage = isPageCopy(message) ? translatePageCopy(language, message) : message;
+  const localizedRetry = translateCommonLabel(language, retryLabel);
   return (
     <div
       role="alert"
@@ -57,8 +69,8 @@ export function ErrorState({
       <div className="flex items-start gap-3">
         <AlertOctagon className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
         <div>
-          <h3 className="text-sm font-semibold">{title}</h3>
-          <p className="text-xs mt-0.5 opacity-90">{message}</p>
+          <h3 className="text-sm font-semibold">{localizedTitle}</h3>
+          <p className="text-xs mt-0.5 opacity-90">{localizedMessage}</p>
         </div>
       </div>
       {onRetry && (
@@ -68,7 +80,7 @@ export function ErrorState({
           onClick={onRetry}
           leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
         >
-          {retryLabel}
+          {localizedRetry}
         </Button>
       )}
     </div>

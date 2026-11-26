@@ -12,6 +12,8 @@ const cspDirectives = [
 ].join("; ");
 
 const nextConfig = {
+  // Keep automated production builds isolated from an existing `next dev` process.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   experimental: {
     instrumentationHook: true,
   },
