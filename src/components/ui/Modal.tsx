@@ -84,7 +84,7 @@ export function Modal({
   children,
   footer,
 }: ModalProps) {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const panelRef = useRef<HTMLDivElement>(null);
   useDialogFocusTrap(open, onClose, panelRef);
 
@@ -115,7 +115,7 @@ export function Modal({
           <button
             type="button"
             onClick={onClose}
-            aria-label={language === "si" ? "සංවාදය වසන්න" : language === "ta" ? "உரையாடலை மூடவும்" : "Close dialog"}
+            aria-label={t.common.closeDialog}
             className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X className="w-4 h-4" />
@@ -143,7 +143,7 @@ export interface DrawerProps {
 }
 
 export function Drawer({ open, onClose, title, side = "right", children }: DrawerProps) {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const panelRef = useRef<HTMLDivElement>(null);
   useDialogFocusTrap(open, onClose, panelRef);
 
@@ -168,7 +168,7 @@ export function Drawer({ open, onClose, title, side = "right", children }: Drawe
           <button
             type="button"
             onClick={onClose}
-            aria-label={language === "si" ? "පැති පුවරුව වසන්න" : language === "ta" ? "பக்கப் பலகையை மூடவும்" : "Close drawer"}
+            aria-label={t.common.closeDrawer}
             className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X className="w-4 h-4" />

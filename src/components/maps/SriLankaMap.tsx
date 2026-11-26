@@ -5,14 +5,20 @@ import dynamic from "next/dynamic";
 import { Map, List } from "lucide-react";
 import type { DistrictOption } from "./FarmLocationPicker";
 import type { MapFarmPin } from "./SriLankaMapClient";
+import { useLanguage } from "@/components/shared/LanguageContext";
+
+function MapLoadingFallback() {
+  const { t } = useLanguage();
+  return (
+    <div className="flex h-full min-h-[340px] w-full items-center justify-center bg-surface-muted text-sm text-muted-foreground">
+      {t.map.loading}
+    </div>
+  );
+}
 
 const SriLankaMapClient = dynamic(() => import("./SriLankaMapClient"), {
   ssr: false,
-  loading: () => (
-    <div className="w-full h-full min-h-[340px] flex items-center justify-center bg-slate-50 text-slate-500 text-xs">
-      Loading OpenStreetMap...
-    </div>
-  ),
+  loading: () => <MapLoadingFallback />,
 });
 
 interface SriLankaMapProps {
@@ -36,6 +42,7 @@ export function SriLankaMap({
   highlightedFarmId,
   className = "h-[420px] w-full",
 }: SriLankaMapProps) {
+  const { t } = useLanguage();
   const [viewMode, setViewMode] = useState<"map" | "list">("map");
   const [fetchedDistricts, setFetchedDistricts] = useState<DistrictOption[]>([]);
 
@@ -60,19 +67,19 @@ export function SriLankaMap({
   const districts = providedDistricts && providedDistricts.length > 0 ? providedDistricts : fetchedDistricts;
 
   return (
-    <div className={`relative overflow-hidden border border-slate-200 bg-white rounded-xl flex flex-col ${className}`}>
+    <div aria-label={t.map.name} className={`relative overflow-hidden border border-border bg-white rounded-xl flex flex-col ${className}`}>
       {/* Minimal Top Bar */}
       <div className="flex items-center justify-between px-3 py-2 border-b border-slate-200 bg-white shrink-0">
         <div className="flex items-center gap-3 text-xs text-slate-600">
-          <span className="font-medium text-slate-900">Sri Lanka GIS</span>
+          <span className="font-medium text-slate-900">{t.map.name}</span>
           <span className="hidden sm:inline-flex items-center gap-1.5 text-slate-500">
             <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            Districts
+            {t.map.districts}
           </span>
           {showFarms && (
             <span className="hidden sm:inline-flex items-center gap-1.5 text-slate-500">
               <span className="w-2 h-2 rounded-full bg-amber-500" />
-              Farms
+              {t.map.farms}
             </span>
           )}
         </div>
@@ -86,7 +93,7 @@ export function SriLankaMap({
             }`}
           >
             <Map className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Map</span>
+            <span>{t.map.mapView}</span>
           </button>
           <button
             type="button"
@@ -96,13 +103,14 @@ export function SriLankaMap({
             }`}
           >
             <List className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Districts ({districts.length})</span>
+            <span>{t.map.listView} ({districts.length})</span>
           </button>
         </div>
       </div>
 
       {/* Body */}
       <div className="flex-1 min-h-0 relative">
+        <p className="sr-only">{t.map.alternative}</p>
         {viewMode === "map" ? (
           <SriLankaMapClient
             districts={districts}

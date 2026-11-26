@@ -99,3 +99,37 @@ export function Skeleton({ className }: SkeletonProps) {
     />
   );
 }
+
+export function SkeletonText({ className }: SkeletonProps) {
+  return (
+    <div aria-hidden="true" className={cn("space-y-2", className)}>
+      <Skeleton className="h-4 w-2/5" />
+      <Skeleton className="h-3 w-full" />
+      <Skeleton className="h-3 w-4/5" />
+    </div>
+  );
+}
+
+export function SkeletonCard({ className }: SkeletonProps) {
+  return (
+    <div aria-hidden="true" className={cn("rounded-xl border border-border bg-white p-5 shadow-card", className)}>
+      <Skeleton className="h-4 w-1/3" />
+      <Skeleton className="mt-4 h-8 w-2/5" />
+      <Skeleton className="mt-4 h-3 w-3/4" />
+    </div>
+  );
+}
+
+export function SkeletonTable({ rows = 4, className }: SkeletonProps & { rows?: number }) {
+  return (
+    <div aria-hidden="true" className={cn("space-y-3", className)}>
+      {Array.from({ length: rows }, (_, index) => (
+        <div key={index} className="flex gap-3">
+          <Skeleton className="h-8 flex-1" />
+          <Skeleton className="h-8 flex-1" />
+          <Skeleton className="h-8 flex-1" />
+        </div>
+      ))}
+    </div>
+  );
+}

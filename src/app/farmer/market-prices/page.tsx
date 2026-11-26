@@ -376,9 +376,9 @@ export default function MarketPricesPage() {
             <div className="h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={forecastChartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                  <XAxis dataKey="month" stroke="#64748b" fontSize={11} />
-                  <YAxis stroke="#64748b" fontSize={11} unit=" Rs" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" />
+                  <XAxis dataKey="month" stroke="var(--chart-neutral)" fontSize={11} />
+                  <YAxis stroke="var(--chart-neutral)" fontSize={11} unit=" Rs" />
                   <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
                   <Legend wrapperStyle={{ fontSize: "12px" }} />
                   <Area
@@ -386,7 +386,7 @@ export default function MarketPricesPage() {
                     dataKey="upper95"
                     name="95% Upper Bound"
                     stroke="none"
-                    fill="#d1fae5"
+                    fill="var(--chart-area)"
                     fillOpacity={0.5}
                     connectNulls={false}
                   />
@@ -394,7 +394,7 @@ export default function MarketPricesPage() {
                     type="monotone"
                     dataKey="observed"
                     name="Observed Price (Rs/kg)"
-                    stroke="#047857"
+                    stroke="var(--chart-primary)"
                     strokeWidth={2.5}
                     dot={false}
                   />
@@ -402,7 +402,7 @@ export default function MarketPricesPage() {
                     type="monotone"
                     dataKey="forecast"
                     name="3-Month Forecast (Rs/kg)"
-                    stroke="#2563eb"
+                    stroke="var(--chart-secondary)"
                     strokeWidth={2.5}
                     strokeDasharray="5 4"
                   />
@@ -411,7 +411,7 @@ export default function MarketPricesPage() {
                       type="monotone"
                       dataKey="estimate"
                       name="Model Estimate (World Bank RTFP)"
-                      stroke="#d97706"
+                      stroke="var(--chart-tertiary)"
                       strokeWidth={1.75}
                       dot={false}
                     />

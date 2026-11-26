@@ -5,6 +5,7 @@ import { MapContainer, TileLayer, CircleMarker, Marker, Popup, useMap, useMapEve
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { DistrictOption } from "./FarmLocationPicker";
+import { useLanguage } from "@/components/shared/LanguageContext";
 
 export interface MapFarmPin {
   id: string;
@@ -84,8 +85,8 @@ const createFarmIcon = (isHighlighted: boolean) =>
     html: `<div style="width:${isHighlighted ? 16 : 12}px;height:${
       isHighlighted ? 16 : 12
     }px;border-radius:9999px;background:${
-      isHighlighted ? "#d97706" : "#f59e0b"
-    };border:2px solid #ffffff;box-shadow:0 1px 4px rgba(0,0,0,0.3);"></div>`,
+      isHighlighted ? "var(--accent-harvest)" : "var(--brand-primary)"
+    };border:2px solid var(--surface);box-shadow:0 1px 4px rgba(28,25,23,0.18);"></div>`,
     iconSize: [isHighlighted ? 16 : 12, isHighlighted ? 16 : 12],
     iconAnchor: [isHighlighted ? 8 : 6, isHighlighted ? 8 : 6],
   });
@@ -99,6 +100,7 @@ export default function SriLankaMapClient({
   showFarms = true,
   highlightedFarmId,
 }: SriLankaMapClientProps) {
+  const { t } = useLanguage();
   return (
     <MapContainer
       center={[7.8731, 80.7718]}
@@ -127,9 +129,9 @@ export default function SriLankaMapClient({
             center={[d.coordinates.lat, d.coordinates.lng]}
             radius={isSelected ? 9 : 6}
             pathOptions={{
-              color: isSelected ? "#065f46" : "#059669",
+              color: isSelected ? "var(--brand-forest)" : "var(--brand-green)",
               weight: isSelected ? 2.5 : 1.5,
-              fillColor: isSelected ? "#10b981" : "#34d399",
+              fillColor: isSelected ? "var(--brand-green)" : "var(--surface-green)",
               fillOpacity: 0.85,
             }}
             eventHandlers={{
@@ -147,7 +149,7 @@ export default function SriLankaMapClient({
                   {d.climateZone} · {d.agroZones.join(", ")}
                 </div>
                 <div className="text-slate-500">
-                  Elevation: {d.elevationMeters}m
+                  {t.map.elevation}: {d.elevationMeters}m
                   {typeof d.avgTempCelsius === "number" ? ` · ${d.avgTempCelsius}°C` : ""}
                 </div>
                 {d.majorCrops && d.majorCrops.length > 0 && (

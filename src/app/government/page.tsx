@@ -203,13 +203,13 @@ export default function GovernmentOverviewPage() {
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                  <XAxis dataKey="crop" stroke="#64748b" fontSize={11} />
-                  <YAxis stroke="#64748b" fontSize={11} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" />
+                  <XAxis dataKey="crop" stroke="var(--chart-neutral)" fontSize={11} />
+                  <YAxis stroke="var(--chart-neutral)" fontSize={11} />
                   <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
-                  <Bar dataKey="Demand" fill="#2563eb" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="Baseline" fill="#10b981" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="Registered" fill="#f59e0b" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="Demand" fill="var(--chart-secondary)" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="Baseline" fill="var(--chart-primary)" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="Registered" fill="var(--chart-tertiary)" radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
