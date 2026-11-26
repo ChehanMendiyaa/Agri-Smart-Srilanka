@@ -38,6 +38,7 @@ export function LanguageProvider({
 
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);
+    document.documentElement.lang = lang;
     localStorage.setItem("agrismart_lang", lang);
     document.cookie = `agrismart_lang=${lang}; path=/; max-age=31536000; SameSite=Lax`;
 
@@ -59,7 +60,7 @@ export function LanguageProvider({
       value={{
         language,
         setLanguage,
-        t: TRANSLATIONS[language] || TRANSLATIONS.en,
+        t: TRANSLATIONS[language],
       }}
     >
       {children}

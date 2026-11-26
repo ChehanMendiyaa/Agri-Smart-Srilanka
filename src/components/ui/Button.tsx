@@ -3,6 +3,8 @@
 import React from "react";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/components/shared/LanguageContext";
+import { translateCommonLabel } from "@/lib/i18n/translations";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "accent";
 export type ButtonSize = "sm" | "md" | "lg";
@@ -45,7 +47,10 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     },
     ref
   ) => {
+    const { language } = useLanguage();
     const isDisabled = disabled || loading;
+    const localizedChildren =
+      typeof children === "string" ? translateCommonLabel(language, children) : children;
 
     return (
       <button
@@ -54,7 +59,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={isDisabled}
         aria-busy={loading || undefined}
         className={cn(
-          "inline-flex items-center justify-center gap-2 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 whitespace-nowrap",
+          "inline-flex min-w-0 items-center justify-center gap-2 text-center leading-snug font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 whitespace-normal",
           VARIANT_CLASSES[variant],
           SIZE_CLASSES[size],
           className
@@ -66,7 +71,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ) : (
           leftIcon && <span className="shrink-0">{leftIcon}</span>
         )}
-        <span>{children}</span>
+        <span>{localizedChildren}</span>
         {!loading && rightIcon && <span className="shrink-0">{rightIcon}</span>}
       </button>
     );

@@ -11,8 +11,11 @@ import {
   UploadCloud,
   History,
   RefreshCw,
+  X,
 } from "lucide-react";
 import { apiFetch, swrFetcher } from "@/lib/client/fetcher";
+import { useLanguage } from "@/components/shared/LanguageContext";
+import { translatePageCopy } from "@/lib/i18n/pageCopy";
 import type { DiseaseDiagnosisResponse, DiseaseKnowledgeDTO } from "@/lib/shared/diseaseTypes";
 import {
   Button,
@@ -88,6 +91,7 @@ async function resizeImageToJpegDataUrl(file: File): Promise<string> {
 }
 
 export default function DiseaseDetectionPage() {
+  const { language, t } = useLanguage();
   const { pushToast } = useToast();
   const { data, isLoading, error, mutate } = useSWR<{
     knowledge: DiseaseKnowledgeDTO[];
@@ -102,6 +106,7 @@ export default function DiseaseDetectionPage() {
 
   const [selectedKbId, setSelectedKbId] = useState("");
   const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
+  const [imageName, setImageName] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
   const [diagnosis, setDiagnosis] = useState<DiseaseDiagnosisResponse | null>(null);
@@ -130,6 +135,7 @@ export default function DiseaseDetectionPage() {
         return;
       }
       setImageDataUrl(resized);
+      setImageName(file.name);
       setDiagnosis(null);
       setRequestFailed(null);
     } catch {
@@ -150,6 +156,7 @@ export default function DiseaseDetectionPage() {
           presetDiseaseId: activeEntry.id,
           imageBase64OrUrl: imageDataUrl || undefined,
           notes: notes.trim() || undefined,
+          language,
         }),
       });
       setDiagnosis(res.diagnosis);
@@ -190,15 +197,12 @@ export default function DiseaseDetectionPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Crop Disease Screening & Knowledge Base"
-        description="Preliminary AI visual screening cross-checked against the Department of Agriculture knowledge base. Treatment advice is advisory only."
-      />
+      <PageHeader title={t.disease.title} description={t.disease.subtitle} />
 
       <Card className="space-y-6">
         <div className="space-y-2">
           <span className="text-xs font-semibold text-slate-700 block">
-            Select Crop / Suspected Condition
+            {translatePageCopy(language, "Select Crop / Suspected Condition")}
           </span>
           <div className="flex flex-wrap gap-2">
             {knowledge.map((item) => (
@@ -225,46 +229,79 @@ export default function DiseaseDetectionPage() {
           <div className="lg:col-span-5 space-y-3">
             <div className="rounded-lg overflow-hidden aspect-[4/3] bg-slate-50 border border-dashed border-slate-300 flex items-center justify-center p-4 text-center">
               {imageDataUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={imageDataUrl}
-                  alt="Uploaded leaf preview"
-                  className="w-full h-full object-cover rounded"
-                />
+                <div className="relative w-full h-full min-h-0">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={imageDataUrl}
+                    alt={`${t.disease.uploadPhoto}: ${imageName || activeEntry?.cropName || ""}`}
+                    className="w-full h-full object-cover rounded"
+                  />
+                  <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-2 rounded-lg bg-slate-950/75 px-3 py-2 text-left text-white">
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold truncate">{imageName}</p>
+                      <p className="text-2xs text-white/75 truncate">
+                        {translatePageCopy(language, "Crop selected for screening")}: {activeEntry?.cropName || "—"}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setImageDataUrl(null);
+                        setImageName(null);
+                        setDiagnosis(null);
+                        setRequestFailed(null);
+                      }}
+                      className="shrink-0 inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                      aria-label={translatePageCopy(language, "Remove selected leaf photo")}
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{translatePageCopy(language, "Remove photo")}</span>
+                    </button>
+                  </div>
+                </div>
               ) : (
                 <div className="space-y-1.5 text-slate-500">
                   <UploadCloud className="w-8 h-8 mx-auto text-slate-400" aria-hidden="true" />
                   <p className="text-xs font-medium text-slate-700">
-                    Upload a clear leaf photo (auto-resized to max 1280px JPEG)
+                    {translatePageCopy(language, "Upload a clear leaf photo (auto-resized to max 1280px JPEG)")}
                   </p>
                   <p className="text-2xs">
-                    Or run without photo to consult the Offline Knowledge Base
+                    {translatePageCopy(language, "Or run without photo to consult the Offline Knowledge Base")}
                   </p>
                 </div>
               )}
             </div>
 
-            <label className="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-lg border border-slate-300 hover:border-emerald-500 bg-white cursor-pointer text-xs font-medium text-slate-700 transition-colors">
+            <label htmlFor="disease-leaf-photo" className="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-lg border border-slate-300 hover:border-emerald-500 bg-white cursor-pointer text-xs font-medium text-slate-700 transition-colors focus-within:ring-2 focus-within:ring-ring">
               <UploadCloud className="w-4 h-4 text-slate-500" aria-hidden="true" />
-              <span>{imageDataUrl ? "Replace Leaf Photo" : "Choose Leaf Photo (JPG/PNG/WebP)"}</span>
+              <span>
+                {translatePageCopy(language, imageDataUrl ? "Replace Leaf Photo" : "Choose Leaf Photo (JPG/PNG/WebP)")}
+              </span>
               <input
+                id="disease-leaf-photo"
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 onChange={handleFileChange}
+                onClick={(event) => { event.currentTarget.value = ""; }}
                 className="hidden"
               />
             </label>
 
             <Textarea
               rows={2}
-              placeholder="Optional field notes (leaf spot age, weather, fertilizer history)..."
+              placeholder={translatePageCopy(language, "Optional field notes (leaf spot age, weather, fertilizer history)...")}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />
 
             <Button className="w-full" loading={analyzing} onClick={runDiagnosis}>
-              {imageDataUrl ? "Run AI Disease Screening" : "Lookup Offline Knowledge Base"}
+              {analyzing
+                ? t.disease.analyzing
+                : translatePageCopy(language, imageDataUrl ? "Run AI Disease Screening" : "Lookup Offline Knowledge Base")}
             </Button>
+            <p className="text-2xs text-slate-500" aria-live="polite">
+              {activeEntry?.cropName ? `${translatePageCopy(language, "Crop selected for screening")}: ${activeEntry.cropName}` : ""}
+            </p>
           </div>
 
           <div className="lg:col-span-7">
@@ -293,18 +330,26 @@ export default function DiseaseDetectionPage() {
                 <div className="p-4 rounded-lg bg-emerald-50/70 border border-emerald-200 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <StatusPill
-                      status={diagnosis.isAIPowered ? "AI Mode (Gemini)" : "Offline KB Mode"}
+                      status={diagnosis.isAIPowered ? t.disease.aiMode : t.disease.offlineMode}
                       tone={diagnosis.isAIPowered ? "info" : "warning"}
                     />
                     <StatusPill
                       status={
                         diagnosis.uncertain
-                          ? `Uncertain (${diagnosis.confidenceScore}%)`
-                          : `${diagnosis.confidenceScore}% screening match`
+                          ? `${translatePageCopy(language, "Uncertain screening")} (${diagnosis.confidenceScore}%)`
+                          : `${diagnosis.confidenceScore}% · ${translatePageCopy(language, "Likely screening match")}`
                       }
                       tone={diagnosis.uncertain ? "warning" : "success"}
                     />
                   </div>
+                  {diagnosis.uncertain && (
+                    <p className="rounded-lg border border-amber-300 bg-amber-100/70 px-3 py-2 text-xs font-semibold text-amber-950" role="status">
+                      {translatePageCopy(language, "Possible result — not a confirmed diagnosis")}
+                    </p>
+                  )}
+                  <p className="text-xs text-slate-600">
+                    {translatePageCopy(language, "Crop selected for screening")}: <strong className="text-slate-800">{diagnosis.cropName}</strong>
+                  </p>
                   <h2 className="text-lg font-semibold text-slate-900">{diagnosis.diseaseName}</h2>
                   <p className="text-xs text-slate-600">
                     {diagnosis.sinhalaName} · {diagnosis.tamilName} · Pathogen: {diagnosis.pathogenType}
@@ -316,9 +361,15 @@ export default function DiseaseDetectionPage() {
                   />
                 </div>
 
+                {language !== "en" && !diagnosis.isAIPowered && (
+                  <p className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900" role="note">
+                    {t.disease.knowledgeBaseLanguageNote}
+                  </p>
+                )}
+
                 {diagnosis.symptoms.length > 0 && (
                   <div>
-                    <h3 className="text-xs font-semibold text-slate-900 mb-2">Observed Symptoms</h3>
+                    <h3 className="text-xs font-semibold text-slate-900 mb-2">{t.disease.symptoms[0]}</h3>
                     <ul className="space-y-1.5 text-xs text-slate-700">
                       {diagnosis.symptoms.map((s, i) => (
                         <li key={i} className="flex items-start gap-2">
@@ -332,7 +383,7 @@ export default function DiseaseDetectionPage() {
 
                 {diagnosis.aiNotes && (
                   <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600">
-                    <strong className="text-slate-800 block mb-0.5">AI Screening Notes</strong>
+                    <strong className="text-slate-800 block mb-0.5">{translatePageCopy(language, "AI Screening Notes")}</strong>
                     {diagnosis.aiNotes}
                   </div>
                 )}
@@ -340,7 +391,7 @@ export default function DiseaseDetectionPage() {
                 <div className="p-4 rounded-lg bg-slate-50 border border-slate-200/80 space-y-2">
                   <h3 className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
                     <ShieldCheck className="w-4 h-4 text-emerald-600" aria-hidden="true" />
-                    <span>Verified Knowledge Base Management</span>
+                      <span>{t.disease.treatments}</span>
                   </h3>
                   {diagnosis.verifiedTreatments.length > 0 ? (
                     <ul className="space-y-1.5 text-xs text-slate-700">
@@ -352,7 +403,7 @@ export default function DiseaseDetectionPage() {
                     </ul>
                   ) : (
                     <p className="text-xs text-slate-600">
-                      No verified treatment shown. Visit your Agrarian Service Centre before applying chemicals.
+                      {translatePageCopy(language, "No verified treatment shown. Visit your Agrarian Service Centre before applying chemicals.")}
                     </p>
                   )}
                 </div>
@@ -372,9 +423,9 @@ export default function DiseaseDetectionPage() {
             ) : (
               <div className="h-full min-h-[260px] flex flex-col items-center justify-center p-6 text-center rounded-lg border border-dashed border-slate-200 bg-slate-50/50">
                 <Bug className="w-8 h-8 text-slate-300 mb-2" aria-hidden="true" />
-                <p className="text-sm font-medium text-slate-700">Ready for Screening</p>
+                <p className="text-sm font-medium text-slate-700">{translatePageCopy(language, "Ready for Screening")}</p>
                 <p className="text-xs text-slate-500 mt-1 max-w-xs">
-                  Upload a leaf photograph for AI visual screening or query the verified offline knowledge base.
+                  {translatePageCopy(language, "Upload a leaf photograph for AI visual screening or query the verified offline knowledge base.")}
                 </p>
               </div>
             )}

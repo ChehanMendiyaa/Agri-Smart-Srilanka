@@ -28,6 +28,7 @@ import {
 } from "@/components/ui";
 import type { DistrictWeatherReport } from "@/lib/shared/weatherTypes";
 import type { RecommendationResult } from "@/lib/shared/cropTypes";
+import { useLanguage } from "@/components/shared/LanguageContext";
 
 interface FarmerDashboardData {
   user: { name: string; district?: string };
@@ -73,6 +74,7 @@ interface FarmerDashboardData {
 }
 
 export default function FarmerDashboardPage() {
+  const { t } = useLanguage();
   const { data, error, isLoading, mutate } = useSWR<FarmerDashboardData>(
     "/api/farmer/dashboard",
     swrFetcher
@@ -128,7 +130,7 @@ export default function FarmerDashboardPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={`Ayubowan, ${data.user.name}`}
+        title={t.common.greeting.replace("{name}", data.user.name)}
         description={
           primaryFarm
             ? `${primaryFarm.name} · ${primaryFarm.districtName} (${primaryFarm.agroZone}) · ${primaryFarm.elevationM}m`
