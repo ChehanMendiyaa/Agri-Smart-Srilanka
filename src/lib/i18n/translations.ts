@@ -31,6 +31,12 @@ export interface Translations {
   landing: {
     challengesTitle: string;
     challengesDescription: string;
+    featuresTitle: string;
+    featuresDescription: string;
+    features: Array<{ title: string; description: string }>;
+    visualCaption: string;
+    trustTitle: string;
+    trustDescription: string;
     stakeholdersTitle: string;
     stakeholdersDescription: string;
     challenges: Array<{ title: string; description: string; impact: string }>;
@@ -106,6 +112,7 @@ export interface Translations {
     quickLinks: string;
     legalNotice: string;
     allRightsReserved: string;
+    dataSources: string[];
   };
   auth: {
     signInTitle: string;
@@ -258,6 +265,19 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     landing: {
       challengesTitle: "Challenges Across the Supply Chain",
       challengesDescription: "Structural inefficiencies cost Sri Lankan farmers billions annually. AgriSmart replaces guesswork with localized agricultural data.",
+      featuresTitle: "Agricultural tools, connected in one place",
+      featuresDescription: "Clear workflows for farm planning, crop screening, weather, markets and public-sector monitoring.",
+      features: [
+        { title: "Crop recommendations", description: "Review crop suitability using your farm details and available reference data." },
+        { title: "Disease screening", description: "Submit a crop image for an advisory AI screening, with uncertainty made clear." },
+        { title: "Weather intelligence", description: "View district forecasts and weather context for agricultural planning." },
+        { title: "Market prices", description: "Explore sourced market observations and clearly separated forecasts." },
+        { title: "Harvest and buyers", description: "Publish upcoming harvests and manage buyer offers in one workflow." },
+        { title: "National analytics", description: "Give authorized officers a shared view of reported supply, demand and risks." },
+      ],
+      visualCaption: "Agricultural planning and market workflows",
+      trustTitle: "Sources and status stay visible",
+      trustDescription: "Reference data, observations, forecasts and AI screening are labelled so users can understand how to interpret them.",
       stakeholdersTitle: "Built for Every Stakeholder",
       stakeholdersDescription: "Dedicated portals tailored for farmers, agrarian officers, commercial buyers, and administrators.",
       challenges: [
@@ -340,6 +360,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       quickLinks: "Platform Portals",
       legalNotice: "Agricultural recommendations are compiled in accordance with DOA Sri Lanka crop guidelines.",
       allRightsReserved: "AgriSmart Sri Lanka. All Rights Reserved.",
+      dataSources: ["Department of Agriculture (DOA)", "Natural Resources Management Centre", "CBSL & HARTI Price Bulletins", "OpenStreetMap & Open-Meteo"],
     },
     auth: {
       signInTitle: "Sign in to your portal",
@@ -490,6 +511,19 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     landing: {
       challengesTitle: "සැපයුම් දාමයේ අභියෝග",
       challengesDescription: "සැලසුම් නොකළ කෘෂිකාර්මික කටයුතු ගොවීන්ට අලාභ ඇති කළ හැකිය. AgriSmart දේශීය කෘෂිකාර්මික තොරතුරු ලබාදෙයි.",
+      featuresTitle: "කෘෂිකාර්මික මෙවලම් එකම තැනකින්",
+      featuresDescription: "ගොවිපළ සැලසුම්, බෝග පරීක්ෂණ, කාලගුණය, වෙළඳපොළ සහ රාජ්‍ය අධීක්ෂණය සඳහා පැහැදිලි ක්‍රියාමාර්ග.",
+      features: [
+        { title: "බෝග නිර්දේශ", description: "ඔබේ ගොවිපළ තොරතුරු සහ ලබාගත හැකි යොමු දත්ත මත බෝග සුදුසුකම සමාලෝචනය කරන්න." },
+        { title: "රෝග පරීක්ෂාව", description: "අවිනිශ්චිත බව පැහැදිලිව දක්වන උපදේශන AI පරීක්ෂාවක් සඳහා බෝග ඡායාරූපයක් යවන්න." },
+        { title: "කාලගුණ තොරතුරු", description: "කෘෂිකාර්මික සැලසුම් සඳහා දිස්ත්‍රික් අනාවැකි සහ කාලගුණ තොරතුරු බලන්න." },
+        { title: "වෙළඳපොළ මිල", description: "මූලාශ්‍ර සහිත වෙළඳපොළ නිරීක්ෂණ සහ වෙන්කර දක්වන අනාවැකි පරීක්ෂා කරන්න." },
+        { title: "අස්වනු සහ ගැනුම්කරුවන්", description: "ඉදිරි අස්වනු පළ කර ගැනුම්කරු යෝජනා එකම ක්‍රියාවලියකින් කළමනාකරණය කරන්න." },
+        { title: "ජාතික විශ්ලේෂණ", description: "අවසරලත් නිලධාරීන්ට වාර්තා කළ සැපයුම, ඉල්ලුම සහ අවදානම් පිළිබඳ පොදු දැක්මක් ලබාදෙන්න." },
+      ],
+      visualCaption: "කෘෂිකාර්මික සැලසුම් සහ වෙළඳපොළ ක්‍රියාවලි",
+      trustTitle: "මූලාශ්‍ර සහ තත්ත්වය පැහැදිලියි",
+      trustDescription: "යොමු දත්ත, නිරීක්ෂණ, අනාවැකි සහ AI පරීක්ෂණ ඒවා නිවැරදිව තේරුම් ගැනීමට ලේබල් කර ඇත.",
       stakeholdersTitle: "සියලු පාර්ශ්වයන් සඳහා",
       stakeholdersDescription: "ගොවීන්, කෘෂිකර්ම නිලධාරීන්, වාණිජ ගැනුම්කරුවන් සහ පරිපාලකයන් සඳහා වෙනම පුවරු.",
       challenges: [
@@ -572,6 +606,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       quickLinks: "ක්ෂණික සබැඳි",
       legalNotice: "සියලු කෘෂිකාර්මික නිර්දේශ ශ්‍රී ලංකා කෘෂිකර්ම දෙපාර්තමේන්තුවේ ප්‍රමිතීන්ට අනුකූල වේ.",
       allRightsReserved: "ඇග්‍රිස්මාර්ට් ශ්‍රී ලංකා. සියලු හිමිකම් ඇවිරිණි.",
+      dataSources: ["කෘෂිකර්ම දෙපාර්තමේන්තුව (DOA)", "ස්වාභාවික සම්පත් කළමනාකරණ මධ්‍යස්ථානය", "CBSL සහ HARTI මිල නිවේදන", "OpenStreetMap සහ Open-Meteo"],
     },
     auth: {
       signInTitle: "ඔබගේ ගිණුමට පිවිසෙන්න",
@@ -722,6 +757,19 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     landing: {
       challengesTitle: "விநியோகச் சங்கிலியின் சவால்கள்",
       challengesDescription: "திட்டமிடப்படாத வேளாண்மை விவசாயிகளுக்கு இழப்புகளை ஏற்படுத்தலாம். AgriSmart உள்ளூர் வேளாண் தகவல்களை வழங்குகிறது.",
+      featuresTitle: "வேளாண் கருவிகள் ஒரே இடத்தில்",
+      featuresDescription: "பண்ணைத் திட்டமிடல், பயிர் பரிசோதனை, வானிலை, சந்தை மற்றும் அரசுத் துறை கண்காணிப்புக்கான தெளிவான செயல்முறைகள்.",
+      features: [
+        { title: "பயிர் பரிந்துரைகள்", description: "உங்கள் பண்ணை விவரங்கள் மற்றும் கிடைக்கும் ஆதாரத் தரவின் அடிப்படையில் பயிர் பொருத்தத்தைப் பாருங்கள்." },
+        { title: "நோய் பரிசோதனை", description: "நிச்சயமின்மையைத் தெளிவாகக் காட்டும் ஆலோசனை AI பரிசோதனைக்குப் பயிர் படத்தைச் சமர்ப்பிக்கவும்." },
+        { title: "வானிலைத் தகவல்", description: "வேளாண் திட்டமிடலுக்கான மாவட்ட முன்னறிவிப்புகளையும் வானிலைச் சூழலையும் பாருங்கள்." },
+        { title: "சந்தை விலைகள்", description: "ஆதாரமுள்ள சந்தை அவதானிப்புகளையும் தனியாகக் காட்டப்படும் முன்னறிவிப்புகளையும் பாருங்கள்." },
+        { title: "அறுவடையும் வாங்குநர்களும்", description: "வரவிருக்கும் அறுவடைகளைப் பட்டியலிட்டு வாங்குநர் முன்மொழிவுகளை ஒரே செயல்முறையில் நிர்வகிக்கவும்." },
+        { title: "தேசிய பகுப்பாய்வு", description: "அங்கீகரிக்கப்பட்ட அதிகாரிகளுக்கு பதிவான விநியோகம், தேவை மற்றும் அபாயங்களின் ஒருங்கிணைந்த பார்வையை வழங்குங்கள்." },
+      ],
+      visualCaption: "வேளாண் திட்டமிடல் மற்றும் சந்தைச் செயல்முறைகள்",
+      trustTitle: "ஆதாரங்களும் நிலையும் தெளிவாகக் காட்டப்படும்",
+      trustDescription: "குறிப்புத் தரவு, அவதானிப்புகள், முன்னறிவிப்புகள் மற்றும் AI பரிசோதனைகள் சரியாகப் புரிந்துகொள்ள லேபிளிடப்படுகின்றன.",
       stakeholdersTitle: "அனைத்து பங்குதாரர்களுக்காக",
       stakeholdersDescription: "விவசாயிகள், வேளாண் அதிகாரிகள், வணிக வாங்குநர்கள், நிர்வாகிகள் ஆகியோருக்கான தனித்தனி தளங்கள்.",
       challenges: [
@@ -804,6 +852,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       quickLinks: "இணைப்புகள்",
       legalNotice: "விவசாயப் பரிந்துரைகள் இலங்கை விவசாயத் திணைக்களத்தின் வழிகாட்டலின்படி வழங்கப்படுகின்றன.",
       allRightsReserved: "அக்ரிஸ்மார்ட் இலங்கை. அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை.",
+      dataSources: ["விவசாயத் திணைக்களம் (DOA)", "இயற்கை வள மேலாண்மை மையம்", "CBSL மற்றும் HARTI விலை அறிவிப்புகள்", "OpenStreetMap மற்றும் Open-Meteo"],
     },
     auth: {
       signInTitle: "உங்கள் கணக்கில் உள்நுழைக",

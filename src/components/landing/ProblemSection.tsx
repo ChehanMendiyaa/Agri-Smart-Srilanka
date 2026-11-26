@@ -1,49 +1,48 @@
 "use client";
 
-import React from "react";
-import { AlertTriangle, TrendingDown, CloudRain, Bug, Users, Compass } from "lucide-react";
+import { Bug, CloudSun, Handshake, LineChart, Sprout, Store } from "lucide-react";
 import { useLanguage } from "@/components/shared/LanguageContext";
 
-const CHALLENGE_STYLE = [
-  { icon: TrendingDown, tone: "bg-red-50 text-red-600" },
-  { icon: AlertTriangle, tone: "bg-amber-50 text-amber-600" },
-  { icon: Compass, tone: "bg-amber-50 text-amber-600" },
-  { icon: CloudRain, tone: "bg-red-50 text-red-600" },
-  { icon: Bug, tone: "bg-red-50 text-red-600" },
-  { icon: Users, tone: "bg-amber-50 text-amber-600" },
-];
+const FEATURE_ICONS = [Sprout, Bug, CloudSun, Store, Handshake, LineChart];
 
 export function ProblemSection() {
   const { t } = useLanguage();
   return (
-    <section id="challenges" className="section bg-slate-50/50 border-b border-slate-100">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="section-header">
-          <h2 className="section-title">{t.landing.challengesTitle}</h2>
-          <p className="section-subtitle">
-            {t.landing.challengesDescription}
+    <section id="features" className="section bg-white">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-10 max-w-2xl">
+          <p className="eyebrow text-primary">{t.nav.features}</p>
+          <h2 className="mt-2 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+            {t.landing.featuresTitle}
+          </h2>
+          <p className="mt-4 text-base leading-7 text-muted-foreground">
+            {t.landing.featuresDescription}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-          {t.landing.challenges.map((item, idx) => {
-            const style = CHALLENGE_STYLE[idx];
-            const Icon = style.icon;
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {t.landing.features.map((feature, index) => {
+            const Icon = FEATURE_ICONS[index];
             return (
-            <div key={idx} className="card flex flex-col justify-between space-y-4">
-              <div>
-                <div className={`w-10 h-10 rounded-lg flex items-center justify-center mb-4 ${style.tone}`}>
-                  <Icon className="w-5 h-5" />
-                </div>
-                <h3 className="text-base font-semibold text-slate-900 mb-1.5">{item.title}</h3>
-                <p className="text-sm text-slate-500 leading-relaxed">{item.description}</p>
-              </div>
-              <div className="pt-3 border-t border-slate-100 text-xs font-medium text-slate-600">
-                {item.impact}
-              </div>
-            </div>
+              <article key={feature.title} className="rounded-xl border border-border bg-white p-5 transition-colors hover:border-primary/25 sm:p-6">
+                <span className="grid h-10 w-10 place-items-center rounded-lg bg-primary/8 text-primary">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <h3 className="mt-5 text-base font-semibold text-foreground">{feature.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">{feature.description}</p>
+              </article>
             );
           })}
+        </div>
+
+        <div id="trust" className="mt-6 flex scroll-mt-24 flex-col gap-3 rounded-xl border border-border bg-surface-warm p-5 sm:flex-row sm:items-start sm:p-6">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary/8 text-primary">
+            <LineChart className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div>
+            <h3 className="font-semibold text-foreground">{t.landing.trustTitle}</h3>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">{t.landing.trustDescription}</p>
+          </div>
         </div>
       </div>
     </section>

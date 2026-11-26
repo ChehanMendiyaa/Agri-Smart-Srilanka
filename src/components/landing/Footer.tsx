@@ -61,10 +61,7 @@ export function Footer() {
           <div className="space-y-2.5">
             <h4 className="text-xs font-semibold text-white">{t.common.dataSources}</h4>
             <ul className="space-y-2 text-xs text-slate-400">
-              <li>Department of Agriculture (DOA)</li>
-              <li>Natural Resources Management Centre</li>
-              <li>CBSL & HARTI Price Bulletins</li>
-              <li>OpenStreetMap & Open-Meteo</li>
+              {t.footer.dataSources.map((source) => <li key={source}>{source}</li>)}
             </ul>
           </div>
         </div>

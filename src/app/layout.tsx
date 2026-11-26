@@ -14,7 +14,6 @@ import "@fontsource/noto-sans-tamil/600.css";
 import "@fontsource/noto-sans-tamil/700.css";
 import "./globals.css";
 import { LanguageProvider } from "@/components/shared/LanguageContext";
-import { QuickRoleSwitcher } from "@/components/shared/QuickRoleSwitcher";
 import { ToastProvider } from "@/components/ui/Toast";
 import type { Language } from "@/lib/i18n/translations";
 
@@ -35,7 +34,6 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const showDemoSwitcher = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
   const cookieLang = cookies().get("agrismart_lang")?.value;
   const initialLang: Language =
     cookieLang === "si" || cookieLang === "ta" ? cookieLang : "en";
@@ -46,7 +44,6 @@ export default function RootLayout({
         <LanguageProvider initialLanguage={initialLang}>
           <ToastProvider>
             {children}
-            {showDemoSwitcher && <QuickRoleSwitcher />}
           </ToastProvider>
         </LanguageProvider>
       </body>
