@@ -141,15 +141,15 @@ test.describe("AgriSmart End-to-End Acceptance Scenarios (A-E)", () => {
     }
     await publicPage.setViewportSize({ width: 390, height: 844 });
     await publicPage.locator("header > div > button").click();
-    await publicPage.getByRole("button", { name: "සිං", exact: true }).click();
+    await publicPage.locator("header").getByRole("button", { name: "සිංහල", exact: true }).click();
     await expect(publicPage.locator("html")).toHaveAttribute("lang", "si");
-    await expect(publicPage.getByRole("heading", { name: "සැපයුම් දාමයේ අභියෝග" })).toBeVisible();
+    await expect(publicPage.getByRole("heading", { name: "කෘෂිකාර්මික මෙවලම් එකම තැනකින්" })).toBeVisible();
     await publicPage.reload();
     await expect(publicPage.locator("html")).toHaveAttribute("lang", "si");
     await publicPage.locator("header > div > button").click();
-    await publicPage.getByRole("button", { name: "தமி", exact: true }).click();
+    await publicPage.locator("header").getByRole("button", { name: "தமிழ்", exact: true }).click();
     await expect(publicPage.locator("html")).toHaveAttribute("lang", "ta");
-    await expect(publicPage.getByRole("heading", { name: "விநியோகச் சங்கிலியின் சவால்கள்" })).toBeVisible();
+    await expect(publicPage.getByRole("heading", { name: "வேளாண் கருவிகள் ஒரே இடத்தில்" })).toBeVisible();
 
     await farmerContext.close();
     await buyerContext.close();

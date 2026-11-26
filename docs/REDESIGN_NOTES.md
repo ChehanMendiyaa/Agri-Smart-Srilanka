@@ -21,3 +21,42 @@
 ## Remaining review
 
 Route-specific page layouts still need visual review. Contrast, keyboard traversal, screen-reader output and Sinhala/Tamil wrapping need manual QA. Existing backend and API workflows are outside this frontend phase and were not modified.
+
+## Design system and workflow refinements
+
+- Established warm neutral surfaces, forest primary, harvest and water accents, role accents, semantic chart colors, shared radii, typography and reduced-motion behavior. Added the tokens to Tailwind and documented checked contrast pairs in `docs/FRONTEND_DESIGN_SYSTEM.md`.
+- Updated shared cards, buttons, fields, tables, badges, dialogs, stats, chart styling, filter bar and skeleton variants. Shared controls now localize recognized static labels through the page-copy catalog; the i18n test scans common page, form, button, table and select labels.
+- Refined the login page into a desktop split layout while keeping its authentication requests and validation flow intact. The portal shell keeps the desktop sidebar at wide viewports and uses the drawer and bottom navigation below that breakpoint.
+- Removed invented starting values from farmer, buyer, government and admin forms. Recommendation requests wait for complete farm inputs; farm and market forms no longer silently submit fallback coordinates, land size or market selections. Admin CSV inputs no longer contain fabricated example market records.
+- Kept existing selected listing and saved-farm values where they are sourced from live records. API routes, auth, models, services and contracts were not changed.
+
+## Route coverage
+
+The shared design tokens, UI primitives and role shell apply to all routed screens. Targeted workflow refinements were made on the listed routes; the table does not imply that every page received an individual visual redesign or manual device audit.
+
+| Area | Routes |
+| --- | --- |
+| Public and auth | `/`, `/login` |
+| Farmer | `/farmer`, `/farmer/my-farm`, `/farmer/crop-recommendations`, `/farmer/cultivations`, `/farmer/weather`, `/farmer/disease-detection`, `/farmer/market-prices`, `/farmer/harvest`, `/farmer/buyers`, `/farmer/notifications` |
+| Buyer | `/buyer`, `/buyer/requirements`, `/buyer/orders` |
+| Government | `/government`, `/government/climate`, `/government/demand-forecasting`, `/government/disease-surveillance`, `/government/food-waste`, `/government/production`, `/government/reports` |
+| Admin and dev | `/admin`, `/admin/datasets`, `/admin/users`, `/dev/ui` |
+
+`/dev/ui` remains guarded by the existing production `notFound()` check. The full browser acceptance workflow checks role access and shell overflow at multiple widths; it does not visit every route at each width. The public-language assertions were updated to target the redesigned feature section and the language switcher's accessible labels.
+
+## Verification limits and review notes
+
+- Core token contrast ratios were computed and recorded. There was no exhaustive automated scan of every page-specific color combination.
+- No separate screen-reader, keyboard-only, or manual Sinhala/Tamil clipping audit was performed. E2E coverage checks document scrolling and language switching on the public page plus role-shell overflow; individual route content still merits human review.
+- Static UI copy catalog entries were added in English, Sinhala and Tamil and the i18n checks pass. Dynamic API and user-provided values remain unchanged; the test detects common static UI surfaces but is not a proof that every JSX text node in every route is localized.
+- This redesign did not create new agronomic facts or treatment advice. Existing seed data and verified/unverified source labels remain owned by the current data layer.
+
+## Commits
+
+- Phase 1 audit and public cleanup: `2d62a42`.
+- Phase 2 semantic design system: `e9b8e4c`, with shared-copy completion in `427a957`.
+- Phase 3 shell and auth: `d46fe5f`.
+- Phase 5 farmer forms and location flow: `00ac2e3`.
+- Phase 6 buyer forms: `c9d74f7`.
+- Phase 7 surveillance filter selection: `05ef3ba`.
+- Phase 8 admin sample cleanup: `6517dfd`.
