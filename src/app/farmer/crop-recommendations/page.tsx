@@ -47,15 +47,15 @@ export default function CropRecommendationsPage() {
   const districts = refData?.districts || [];
   const savedFarm = farmsData?.farms?.[0] || null;
 
-  const [districtId, setDistrictId] = useState("nuwara-eliya");
-  const [season, setSeason] = useState<"Maha" | "Yala">("Maha");
-  const [waterSource, setWaterSource] = useState("Drip / Sprinkler");
-  const [landType, setLandType] = useState("Upland / Highlands");
-  const [landSize, setLandSize] = useState(2.5);
+  const [districtId, setDistrictId] = useState("");
+  const [season, setSeason] = useState<"Maha" | "Yala" | "">("");
+  const [waterSource, setWaterSource] = useState("");
+  const [landType, setLandType] = useState("");
+  const [landSize, setLandSize] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
 
   const [recommendations, setRecommendations] = useState<RecommendationResult[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedCropModal, setSelectedCropModal] = useState<RecommendationResult | null>(null);
   const [startingCropId, setStartingCropId] = useState<string | null>(null);
@@ -65,7 +65,7 @@ export default function CropRecommendationsPage() {
       setDistrictId(savedFarm.districtId);
       setWaterSource(savedFarm.waterSource);
       setLandType(savedFarm.landType);
-      setLandSize(savedFarm.landSizeAcres);
+      setLandSize(String(savedFarm.landSizeAcres));
     }
   }, [savedFarm]);
 
@@ -84,8 +84,8 @@ export default function CropRecommendationsPage() {
             soilType: savedFarm?.districtId === districtId ? savedFarm.soilType : undefined,
             soilPh: savedFarm?.districtId === districtId ? savedFarm.soilPh : undefined,
             waterSource,
-            landSizeAcres: Number(landSize) || 1,
-            currentSeason: season,
+            landSizeAcres: Number(landSize),
+            currentSeason: season as "Maha" | "Yala",
             landType,
           }),
         }
@@ -99,6 +99,12 @@ export default function CropRecommendationsPage() {
   };
 
   useEffect(() => {
+    if (!districtId || !season || !waterSource || !landType || !landSize || Number(landSize) <= 0) {
+      setRecommendations([]);
+      setLoading(false);
+      setError(null);
+      return;
+    }
     fetchRecommendations();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [districtId, season, waterSource, landType, landSize]);
@@ -127,7 +133,7 @@ export default function CropRecommendationsPage() {
         body: JSON.stringify({
           farmId: savedFarm._id,
           cropId: item.crop.id,
-          acres: Math.min(landSize, savedFarm.landSizeAcres),
+          acres: Math.min(Number(landSize), savedFarm.landSizeAcres),
           plantedDate: planted.toISOString().slice(0, 10),
           expectedHarvestDate: harvest.toISOString().slice(0, 10),
           status: "Planned",
@@ -177,6 +183,7 @@ export default function CropRecommendationsPage() {
               value={districtId}
               onChange={(e) => setDistrictId(e.target.value)}
             >
+              <option value="">Select a district</option>
               {districts.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name} ({d.climateZone})
@@ -191,6 +198,7 @@ export default function CropRecommendationsPage() {
               value={season}
               onChange={(e) => setSeason(e.target.value as "Maha" | "Yala")}
             >
+              <option value="">Select a season</option>
               <option value="Maha">Maha Season</option>
               <option value="Yala">Yala Season</option>
             </Select>
@@ -202,6 +210,7 @@ export default function CropRecommendationsPage() {
               value={waterSource}
               onChange={(e) => setWaterSource(e.target.value)}
             >
+              <option value="">Select a water source</option>
               <option value="Drip / Sprinkler">Drip / Sprinkler</option>
               <option value="Irrigated (Major Tank)">Irrigated (Major Tank)</option>
               <option value="Irrigated (Minor Tank / Well)">Minor Tank / Well</option>
@@ -214,11 +223,18 @@ export default function CropRecommendationsPage() {
             <Input
               id="rec-acres"
               type="number"
-              step="0.5"
-              min="0.25"
+              step="any"
               value={landSize}
-              onChange={(e) => setLandSize(parseFloat(e.target.value) || 1)}
+              onChange={(e) => setLandSize(e.target.value)}
             />
+          </Field>
+
+          <Field label="Land Type" htmlFor="rec-land-type">
+            <Select id="rec-land-type" value={landType} onChange={(e) => setLandType(e.target.value)}>
+              <option value="">Select a land type</option>
+              <option value="Upland / Highlands">Upland / Highlands</option>
+              <option value="Lowland (Paddy Field)">Lowland (Paddy Field)</option>
+            </Select>
           </Field>
 
           <Field label="Status Filter" htmlFor="rec-status">
@@ -241,21 +257,12 @@ export default function CropRecommendationsPage() {
             Terrain: <strong className="text-slate-900">{landType}</strong>
             {savedFarm && ` · Prefilled from ${savedFarm.name}`}
           </span>
-          <button
-            type="button"
-            onClick={() =>
-              setLandType((prev) =>
-                prev === "Upland / Highlands" ? "Lowland (Paddy Field)" : "Upland / Highlands"
-              )
-            }
-            className="text-emerald-700 font-medium hover:underline"
-          >
-            Switch to {landType === "Upland / Highlands" ? "Lowland (Paddy Field)" : "Upland / Highlands"}
-          </button>
         </div>
       </Card>
 
-      {loading ? (
+      {!districtId || !season || !waterSource || !landType || !landSize ? (
+        <EmptyState title="Complete the farm details" description="Select a district, season, water source, land type and land size to view recommendations." />
+      ) : loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {Array.from({ length: 6 }).map((_, i) => (
             <Skeleton key={i} className="h-64 rounded-xl" />

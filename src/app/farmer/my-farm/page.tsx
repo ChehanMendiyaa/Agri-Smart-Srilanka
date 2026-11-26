@@ -6,6 +6,7 @@ import { CheckCircle2, ChevronRight, ChevronLeft, Save } from "lucide-react";
 import { apiFetch, swrFetcher } from "@/lib/client/fetcher";
 import { FarmLocationPicker, type DistrictOption } from "@/components/maps/FarmLocationPicker";
 import { SriLankaMap } from "@/components/maps/SriLankaMap";
+import { useLanguage } from "@/components/shared/LanguageContext";
 import {
   Button,
   Card,
@@ -41,7 +42,24 @@ interface FarmRecord {
   landType: string;
 }
 
+interface FarmProfileFormState {
+  name: string;
+  districtId: string;
+  dsDivision: string;
+  gnDivision: string;
+  agroZone: string;
+  elevationM: number | "";
+  latitude: number | "";
+  longitude: number | "";
+  landSizeAcres: string;
+  soilType: string;
+  soilPh: string;
+  waterSource: string;
+  landType: string;
+}
+
 export default function MyFarmPage() {
+  const { t } = useLanguage();
   const { pushToast } = useToast();
   const [step, setStep] = useState(1);
   const [saving, setSaving] = useState(false);
@@ -60,20 +78,20 @@ export default function MyFarmPage() {
   const districts = useMemo(() => refData?.districts ?? [], [refData?.districts]);
   const existingFarm = farmsData?.farms?.[0] || null;
 
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<FarmProfileFormState>({
     name: "",
-    districtId: "nuwara-eliya",
-    dsDivision: "Nuwara Eliya",
+    districtId: "",
+    dsDivision: "",
     gnDivision: "",
-    agroZone: "WU1",
-    elevationM: 1868,
-    latitude: 6.9497,
-    longitude: 80.7891,
-    landSizeAcres: 2.5,
-    soilType: "Red Yellow Podzolic (RYP)",
-    soilPh: 6.1,
-    waterSource: "Drip / Sprinkler",
-    landType: "Upland / Highlands",
+    agroZone: "",
+    elevationM: "",
+    latitude: "",
+    longitude: "",
+    landSizeAcres: "",
+    soilType: "",
+    soilPh: "",
+    waterSource: "",
+    landType: "",
   });
 
   useEffect(() => {
@@ -87,33 +105,26 @@ export default function MyFarmPage() {
         elevationM: existingFarm.elevationM,
         longitude: existingFarm.location.coordinates[0],
         latitude: existingFarm.location.coordinates[1],
-        landSizeAcres: existingFarm.landSizeAcres,
+        landSizeAcres: String(existingFarm.landSizeAcres),
         soilType: existingFarm.soilType,
-        soilPh: existingFarm.soilPh,
+        soilPh: String(existingFarm.soilPh),
         waterSource: existingFarm.waterSource,
         landType: existingFarm.landType,
-      });
-    } else if (districts.length > 0) {
-      setForm((prev) => {
-        if (prev.name) return prev;
-        const d = districts.find((x) => x.id === prev.districtId) || districts[0];
-        return {
-          ...prev,
-          districtId: d.id,
-          dsDivision: d.dsDivisions[0] || "General",
-          agroZone: d.agroZones[0] || "WU1",
-          elevationM: d.elevationMeters,
-          latitude: d.coordinates.lat,
-          longitude: d.coordinates.lng,
-        };
       });
     }
   }, [existingFarm, districts]);
 
   const handleSave = async () => {
-    if (!form.name.trim()) {
-      pushToast({ title: "Enter a farm name before saving.", tone: "warning" });
-      setStep(1);
+    if (!form.name.trim() || !form.districtId || !form.dsDivision || !form.agroZone ||
+      form.elevationM === "" || form.latitude === "" || form.longitude === "" ||
+      !form.landSizeAcres || !form.soilType || form.soilPh === "" || !form.waterSource || !form.landType) {
+      pushToast({
+        title: !form.name.trim() ? t.common.enterFarmName : t.common.completeRequiredFields,
+        tone: "warning",
+      });
+      if (!form.name.trim()) setStep(1);
+      else if (!form.districtId || !form.dsDivision || !form.agroZone || form.elevationM === "" || form.latitude === "" || form.longitude === "") setStep(2);
+      else setStep(3);
       return;
     }
 
@@ -122,17 +133,17 @@ export default function MyFarmPage() {
       const payload = {
         name: form.name.trim(),
         districtId: form.districtId,
-        dsDivision: form.dsDivision || "General",
+        dsDivision: form.dsDivision,
         gnDivision: form.gnDivision.trim() || undefined,
-        agroZone: form.agroZone.trim() || "WU1",
-        elevationM: Number(form.elevationM) || 0,
+        agroZone: form.agroZone.trim(),
+        elevationM: Number(form.elevationM),
         location: {
           type: "Point" as const,
           coordinates: [Number(form.longitude), Number(form.latitude)] as [number, number],
         },
-        landSizeAcres: Number(form.landSizeAcres) || 1,
+        landSizeAcres: Number(form.landSizeAcres),
         soilType: form.soilType,
-        soilPh: Number(form.soilPh) || 6.2,
+        soilPh: Number(form.soilPh),
         waterSource: form.waterSource,
         landType: form.landType,
       };
@@ -271,17 +282,17 @@ export default function MyFarmPage() {
               <SriLankaMap
                 districts={districts}
                 selectedDistrictId={form.districtId}
-                farms={[
+                farms={typeof form.latitude === "number" && typeof form.longitude === "number" && form.landSizeAcres !== "" ? [
                   {
                     id: existingFarm?._id || "draft",
                     name: form.name || "My Farm",
                     agroZone: form.agroZone,
-                    landSizeAcres: form.landSizeAcres,
+                    landSizeAcres: Number(form.landSizeAcres),
                     waterSource: form.waterSource,
                     lat: form.latitude,
                     lng: form.longitude,
                   },
-                ]}
+                ] : []}
                 highlightedFarmId={existingFarm?._id || "draft"}
                 onCoordinatePick={(lat, lng) =>
                   setForm((prev) => ({ ...prev, latitude: lat, longitude: lng }))
@@ -302,12 +313,8 @@ export default function MyFarmPage() {
                 <Input
                   id="farm-acres"
                   type="number"
-                  step="0.25"
-                  min="0.1"
                   value={form.landSizeAcres}
-                  onChange={(e) =>
-                    setForm({ ...form, landSizeAcres: parseFloat(e.target.value) || 0.5 })
-                  }
+                  onChange={(e) => setForm({ ...form, landSizeAcres: e.target.value })}
                 />
               </Field>
 
@@ -317,6 +324,7 @@ export default function MyFarmPage() {
                   value={form.landType}
                   onChange={(e) => setForm({ ...form, landType: e.target.value })}
                 >
+                  <option value="">{t.common.selectOption}</option>
                   <option value="Upland / Highlands">Upland / Highlands</option>
                   <option value="Lowland (Paddy Field)">Lowland (Paddy Field)</option>
                   <option value="Homegarden">Homegarden</option>
@@ -329,6 +337,7 @@ export default function MyFarmPage() {
                   value={form.soilType}
                   onChange={(e) => setForm({ ...form, soilType: e.target.value })}
                 >
+                  <option value="">{t.common.selectOption}</option>
                   <option value="Red Yellow Podzolic (RYP)">Red Yellow Podzolic (RYP)</option>
                   <option value="Reddish Brown Earths (RBE)">Reddish Brown Earths (RBE)</option>
                   <option value="Low Humic Gley (LHG)">Low Humic Gley (LHG)</option>
@@ -338,17 +347,12 @@ export default function MyFarmPage() {
                 </Select>
               </Field>
 
-              <Field label="Soil pH" htmlFor="farm-ph">
+              <Field label="Soil pH" htmlFor="farm-ph" required>
                 <Input
                   id="farm-ph"
                   type="number"
-                  step="0.1"
-                  min="3.5"
-                  max="9.0"
                   value={form.soilPh}
-                  onChange={(e) =>
-                    setForm({ ...form, soilPh: parseFloat(e.target.value) || 6.2 })
-                  }
+                  onChange={(e) => setForm({ ...form, soilPh: e.target.value })}
                 />
               </Field>
 
@@ -359,6 +363,7 @@ export default function MyFarmPage() {
                     value={form.waterSource}
                     onChange={(e) => setForm({ ...form, waterSource: e.target.value })}
                   >
+                    <option value="">{t.common.selectOption}</option>
                     <option value="Drip / Sprinkler">Drip / Sprinkler</option>
                     <option value="Irrigated (Major Tank)">Irrigated (Major Tank)</option>
                     <option value="Irrigated (Minor Tank / Well)">Irrigated (Minor Tank / Well)</option>

@@ -6,6 +6,7 @@ import useSWR from "swr";
 import { Plus, MapPin, Package, Check, X as XIcon } from "lucide-react";
 import { apiFetch, swrFetcher } from "@/lib/client/fetcher";
 import { formatCurrencyLKR, formatKg } from "@/lib/utils";
+import { useLanguage } from "@/components/shared/LanguageContext";
 import {
   Button,
   Card,
@@ -79,6 +80,7 @@ const GRADES = [
 ] as const;
 
 export default function HarvestManagementPage() {
+  const { t } = useLanguage();
   const { pushToast } = useToast();
   const [tab, setTab] = useState("listings");
   const [showModal, setShowModal] = useState(false);
@@ -409,7 +411,7 @@ export default function HarvestManagementPage() {
             >
               {cultivations.map((c) => (
                 <option key={c._id} value={c._id}>
-                  {c.cropName} ({formatKg(Math.max(0, c.expectedYieldKg - c.contractedKg))} remaining)
+                  {c.cropName} ({formatKg(Math.max(0, c.expectedYieldKg - c.contractedKg))} {t.common.remaining})
                 </option>
               ))}
             </Select>

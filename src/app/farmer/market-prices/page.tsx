@@ -120,9 +120,9 @@ export default function MarketPricesPage() {
   const [selectedMarket, setSelectedMarket] = useState("ALL");
   const [includeEstimates, setIncludeEstimates] = useState(false);
   const [fcKey, setFcKey] = useState("");
-  const [originDistrict, setOriginDistrict] = useState("Nuwara Eliya");
-  const [destinationMarket, setDestinationMarket] = useState("DAMBULLA");
-  const [cargoWeightMT, setCargoWeightMT] = useState(2.5);
+  const [originDistrict, setOriginDistrict] = useState("");
+  const [destinationMarket, setDestinationMarket] = useState("");
+  const [cargoWeightMT, setCargoWeightMT] = useState("");
 
   const { data: refData } = useSWR<{ districts: DistrictOption[] }>("/api/reference", swrFetcher);
 
@@ -161,10 +161,13 @@ export default function MarketPricesPage() {
 
   const { data: fcRes } = useSWR<ForecastBundle>(forecastUrl, swrFetcher);
 
+  const transportQuery = originDistrict && destinationMarket && cargoWeightMT
+    ? `/api/transport-estimate?origin=${encodeURIComponent(originDistrict)}&destination=${encodeURIComponent(
+        destinationMarket
+      )}&weight=${encodeURIComponent(cargoWeightMT)}`
+    : null;
   const { data: transportRes } = useSWR<{ estimate: TransportEstimate }>(
-    `/api/transport-estimate?origin=${encodeURIComponent(originDistrict)}&destination=${encodeURIComponent(
-      destinationMarket
-    )}&weight=${encodeURIComponent(String(cargoWeightMT || 1))}`,
+    transportQuery,
     swrFetcher
   );
 
@@ -174,8 +177,8 @@ export default function MarketPricesPage() {
   const estimate = transportRes?.estimate || null;
 
   useEffect(() => {
-    if (markets.length > 0 && !markets.some((m) => m.code === destinationMarket)) {
-      setDestinationMarket(markets[0].code);
+    if (destinationMarket && markets.length > 0 && !markets.some((m) => m.code === destinationMarket)) {
+      setDestinationMarket("");
     }
   }, [markets, destinationMarket]);
 
@@ -493,6 +496,7 @@ export default function MarketPricesPage() {
               value={originDistrict}
               onChange={(e) => setOriginDistrict(e.target.value)}
             >
+              <option value="">Select District</option>
               {districts.map((d) => (
                 <option key={d.id} value={d.name}>
                   {d.name}
@@ -507,6 +511,7 @@ export default function MarketPricesPage() {
               value={destinationMarket}
               onChange={(e) => setDestinationMarket(e.target.value)}
             >
+              <option value="">Select a market</option>
               {markets.map((m) => (
                 <option key={m.id} value={m.code}>
                   {m.name}
@@ -519,10 +524,9 @@ export default function MarketPricesPage() {
             <Input
               id="tr-weight"
               type="number"
-              step="0.5"
-              min="0.1"
+              required
               value={cargoWeightMT}
-              onChange={(e) => setCargoWeightMT(parseFloat(e.target.value) || 0.5)}
+              onChange={(e) => setCargoWeightMT(e.target.value)}
             />
           </Field>
         </div>
