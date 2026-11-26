@@ -3,7 +3,7 @@
 import React, { useId } from "react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/components/shared/LanguageContext";
-import { translateCommonLabel } from "@/lib/i18n/translations";
+import { translateUiCopy } from "@/lib/i18n/pageCopy";
 
 export interface FieldProps {
   label: string;
@@ -28,7 +28,7 @@ export function Field({
   return (
     <div className={cn("space-y-1.5", className)}>
       <label htmlFor={htmlFor} className="block text-xs font-medium text-slate-700">
-        {translateCommonLabel(language, label)}
+        {translateUiCopy(language, label)}
         {required && (
           <span className="text-red-600 ml-0.5" aria-hidden="true">
             *
@@ -38,10 +38,10 @@ export function Field({
       {children}
       {error ? (
         <p className="text-xs text-red-700 font-medium" role="alert">
-          {translateCommonLabel(language, error)}
+          {translateUiCopy(language, error)}
         </p>
       ) : hint ? (
-        <p className="text-xs text-slate-600">{translateCommonLabel(language, hint)}</p>
+        <p className="text-xs text-slate-600">{translateUiCopy(language, hint)}</p>
       ) : null}
     </div>
   );
@@ -58,7 +58,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     <input
       ref={ref}
       aria-invalid={hasError || undefined}
-      placeholder={placeholder ? translateCommonLabel(language, placeholder) : placeholder}
+      placeholder={placeholder ? translateUiCopy(language, placeholder) : placeholder}
       className={cn(
         "min-h-11 w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:border-transparent transition-shadow disabled:bg-slate-50 disabled:text-slate-500",
         hasError
@@ -78,7 +78,14 @@ export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElemen
 }
 
 export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
-  ({ className, hasError, children, ...props }, ref) => (
+  ({ className, hasError, children, ...props }, ref) => {
+    const { language } = useLanguage();
+    const localizedOptions = React.Children.map(children, (child) => {
+      if (!React.isValidElement<{ children?: React.ReactNode }>(child) || child.type !== "option") return child;
+      if (typeof child.props.children !== "string") return child;
+      return React.cloneElement(child, undefined, translateUiCopy(language, child.props.children));
+    });
+    return (
     <select
       ref={ref}
       aria-invalid={hasError || undefined}
@@ -91,9 +98,10 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       )}
       {...props}
     >
-      {children}
+      {localizedOptions}
     </select>
-  )
+    );
+  }
 );
 Select.displayName = "Select";
 
@@ -108,7 +116,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     <textarea
       ref={ref}
       aria-invalid={hasError || undefined}
-      placeholder={placeholder ? translateCommonLabel(language, placeholder) : placeholder}
+      placeholder={placeholder ? translateUiCopy(language, placeholder) : placeholder}
       className={cn(
         "min-h-11 w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:border-transparent transition-shadow disabled:bg-slate-50 disabled:text-slate-500",
         hasError
@@ -145,9 +153,9 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
         />
         <div className="text-sm leading-snug">
           <label htmlFor={inputId} className="font-medium text-slate-800 cursor-pointer">
-            {translateCommonLabel(language, label)}
+            {translateUiCopy(language, label)}
           </label>
-          {hint && <p className="text-xs text-slate-600 mt-0.5">{translateCommonLabel(language, hint)}</p>}
+          {hint && <p className="text-xs text-slate-600 mt-0.5">{translateUiCopy(language, hint)}</p>}
         </div>
       </div>
     );

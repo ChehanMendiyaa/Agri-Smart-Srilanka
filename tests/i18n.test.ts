@@ -48,7 +48,7 @@ describe("Phase 9 i18n key parity and Intl formatters", () => {
     }
   });
 
-  it("translates static page headers, stat cards, and feedback states", async () => {
+  it("translates static page headers, stats, form labels, table columns, options, buttons, and feedback states", async () => {
     const fs = await import("node:fs");
     const path = await import("node:path");
     const ts = await import("typescript");
@@ -68,27 +68,35 @@ describe("Phase 9 i18n key parity and Intl formatters", () => {
     for (const filePath of sourceFiles) {
       const source = fs.readFileSync(filePath, "utf8");
       const tree = ts.createSourceFile(filePath, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-      const findHeaders = (node: import("typescript").Node) => {
+      const findCopy = (node: import("typescript").Node) => {
         if (
           (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&
           ts.isIdentifier(node.tagName) &&
-          ["PageHeader", "StatCard", "EmptyState", "ErrorState"].includes(node.tagName.text)
+          ["PageHeader", "StatCard", "EmptyState", "ErrorState", "Field", "Input", "Select", "DataTable"].includes(node.tagName.text)
         ) {
+          const component = node.tagName.text;
           for (const attribute of node.attributes.properties) {
+            const propName = ts.isJsxAttribute(attribute) ? attribute.name.getText(tree) : "";
+            const relevantProps: Record<string, string[]> = {
+              PageHeader: ["title", "description"],
+              StatCard: ["label", "hint"],
+              EmptyState: ["title", "description"],
+              ErrorState: ["title", "message"],
+              Field: ["label", "hint", "error"],
+              Input: ["placeholder", "aria-label"],
+              Select: ["placeholder", "aria-label"],
+              DataTable: ["caption"],
+            };
             if (
               ts.isJsxAttribute(attribute) &&
-              (attribute.name.getText(tree) === "title" ||
-                attribute.name.getText(tree) === "description" ||
-                (node.tagName.getText(tree) === "ErrorState" && attribute.name.getText(tree) === "message") ||
-                (node.tagName.getText(tree) === "StatCard" &&
-                  ["label", "hint"].includes(attribute.name.getText(tree)))) &&
+              relevantProps[component]?.includes(propName) &&
               attribute.initializer &&
               ts.isStringLiteral(attribute.initializer)
             ) {
               required.add(attribute.initializer.text);
             }
             if (
-              node.tagName.getText(tree) === "StatCard" &&
+              component === "StatCard" &&
               ts.isJsxAttribute(attribute) &&
               attribute.name.getText(tree) === "trend" &&
               attribute.initializer &&
@@ -108,13 +116,25 @@ describe("Phase 9 i18n key parity and Intl formatters", () => {
             }
           }
         }
-        ts.forEachChild(node, findHeaders);
+        if (ts.isPropertyAssignment(node) && ["header", "mobileLabel"].includes(node.name.getText(tree)) && ts.isStringLiteral(node.initializer)) {
+          required.add(node.initializer.text);
+        }
+        if (ts.isJsxElement(node) && ts.isIdentifier(node.openingElement.tagName)) {
+          const tag = node.openingElement.tagName.text;
+          if (tag === "option" || tag === "Button") {
+            for (const child of node.children) {
+              if (ts.isJsxText(child) && /[A-Za-z]{3,}/.test(child.getText(tree).trim())) required.add(child.getText(tree).trim());
+            }
+          }
+        }
+        ts.forEachChild(node, findCopy);
       };
-      findHeaders(tree);
+      findCopy(tree);
     }
 
     const missing: string[] = [];
     for (const source of Array.from(required)) {
+      if (!/[A-Za-z]{3}/.test(source)) continue;
       const isTranslated = copyKeys.has(source) ||
         translateCommonLabel("si", source) !== source && translateCommonLabel("ta", source) !== source;
       if (!isTranslated) missing.push(source);

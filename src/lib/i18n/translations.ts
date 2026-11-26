@@ -176,6 +176,10 @@ export interface Translations {
     closeDialog: string;
     closeDrawer: string;
     sectionTabs: string;
+    selectOption: string;
+    completeRequiredFields: string;
+    enterFarmName: string;
+    remaining: string;
     done: string;
     previous: string;
     next: string;
@@ -408,6 +412,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       closeDialog: "Close dialog",
       closeDrawer: "Close drawer",
       sectionTabs: "Section tabs",
+      selectOption: "Choose an option",
+      completeRequiredFields: "Please complete all required fields.",
+      enterFarmName: "Enter a farm name before saving.",
+      remaining: "remaining",
       done: "Done",
       previous: "Previous",
       next: "Next",
@@ -638,6 +646,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       closeDialog: "සංවාදය වසන්න",
       closeDrawer: "පැති පුවරුව වසන්න",
       sectionTabs: "අංශ ටැබ්",
+      selectOption: "විකල්පයක් තෝරන්න",
+      completeRequiredFields: "කරුණාකර අවශ්‍ය සියලු ක්ෂේත්‍ර සම්පූර්ණ කරන්න.",
+      enterFarmName: "සුරැකීමට පෙර ගොවිපළේ නම ඇතුළත් කරන්න.",
+      remaining: "ඉතිරි",
       done: "අවසන්",
       previous: "පෙර",
       next: "ඊළඟ",
@@ -868,6 +880,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       closeDialog: "உரையாடலை மூடு",
       closeDrawer: "பக்கப் பலகையை மூடு",
       sectionTabs: "பிரிவு தாவல்கள்",
+      selectOption: "ஒரு விருப்பத்தைத் தேர்ந்தெடுக்கவும்",
+      completeRequiredFields: "தேவையான அனைத்து புலங்களையும் நிரப்பவும்.",
+      enterFarmName: "சேமிப்பதற்கு முன் பண்ணையின் பெயரை உள்ளிடவும்.",
+      remaining: "மீதம்",
       done: "முடிந்தது",
       previous: "முந்தையது",
       next: "அடுத்து",

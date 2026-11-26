@@ -4,7 +4,7 @@ import React from "react";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/components/shared/LanguageContext";
-import { translateCommonLabel } from "@/lib/i18n/translations";
+import { translateUiCopy } from "@/lib/i18n/pageCopy";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "accent";
 export type ButtonSize = "sm" | "md" | "lg";
@@ -18,11 +18,11 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: "bg-emerald-600 text-white hover:bg-emerald-700 focus-visible:ring-emerald-600",
+  primary: "bg-primary text-white hover:bg-primary/90 focus-visible:ring-primary",
   accent: "bg-[var(--accent-solid)] text-white hover:bg-[var(--accent-solid-hover)] focus-visible:ring-ring",
-  secondary: "bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 focus-visible:ring-slate-400",
+  secondary: "bg-white text-slate-700 border border-border hover:bg-surface-muted focus-visible:ring-primary",
   ghost: "bg-transparent text-slate-700 hover:bg-slate-100 focus-visible:ring-slate-400",
-  danger: "bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-600",
+  danger: "bg-[var(--danger-action)] text-white hover:brightness-95 focus-visible:ring-[var(--danger-action)]",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -50,7 +50,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const { language } = useLanguage();
     const isDisabled = disabled || loading;
     const localizedChildren =
-      typeof children === "string" ? translateCommonLabel(language, children) : children;
+      typeof children === "string" ? translateUiCopy(language, children) : children;
 
     return (
       <button

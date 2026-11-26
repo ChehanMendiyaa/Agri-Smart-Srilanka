@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "./Button";
 import { useLanguage } from "@/components/shared/LanguageContext";
-import { translateCommonLabel } from "@/lib/i18n/translations";
+import { translateUiCopy } from "@/lib/i18n/pageCopy";
 
 function useDialogFocusTrap(
   open: boolean,
@@ -99,7 +99,7 @@ export function Modal({
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label={translateCommonLabel(language, title)}
+        aria-label={translateUiCopy(language, title)}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         className={cn(
@@ -109,8 +109,8 @@ export function Modal({
       >
         <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-slate-100">
           <div className="min-w-0">
-            <h2 className="text-base font-semibold text-slate-900">{translateCommonLabel(language, title)}</h2>
-            {description && <p className="text-xs text-slate-600 mt-0.5">{translateCommonLabel(language, description)}</p>}
+            <h2 className="text-base font-semibold text-slate-900">{translateUiCopy(language, title)}</h2>
+            {description && <p className="text-xs text-slate-600 mt-0.5">{translateUiCopy(language, description)}</p>}
           </div>
           <button
             type="button"
@@ -155,7 +155,7 @@ export function Drawer({ open, onClose, title, side = "right", children }: Drawe
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label={translateCommonLabel(language, title)}
+        aria-label={translateUiCopy(language, title)}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         className={cn(
@@ -164,7 +164,7 @@ export function Drawer({ open, onClose, title, side = "right", children }: Drawe
         )}
       >
         <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-100">
-          <h2 className="text-sm font-semibold text-slate-900">{translateCommonLabel(language, title)}</h2>
+          <h2 className="text-sm font-semibold text-slate-900">{translateUiCopy(language, title)}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -226,7 +226,7 @@ export function ConfirmDialog({
         </>
       }
     >
-      <p className="text-sm text-slate-600 leading-relaxed">{translateCommonLabel(language, message)}</p>
+      <p className="text-sm text-slate-600 leading-relaxed">{translateUiCopy(language, message)}</p>
     </Modal>
   );
 }
