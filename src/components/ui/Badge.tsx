@@ -1,6 +1,10 @@
+"use client";
+
 import React from "react";
 import { CheckCircle2, AlertTriangle, AlertOctagon, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/components/shared/LanguageContext";
+import { translateUiCopy } from "@/lib/i18n/pageCopy";
 
 export type SemanticTone = "neutral" | "accent" | "success" | "warning" | "danger" | "info";
 
@@ -89,13 +93,14 @@ const TONE_ICONS: Record<SemanticTone, React.ElementType> = {
  * Semantic status indicator that always pairs color with an icon and text label.
  */
 export function StatusPill({ status, tone, className }: StatusPillProps) {
+  const { language } = useLanguage();
   const resolvedTone = tone || inferTone(status);
   const Icon = TONE_ICONS[resolvedTone];
 
   return (
     <Badge tone={resolvedTone} className={className}>
       <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-      <span>{status}</span>
+      <span>{translateUiCopy(language, status)}</span>
     </Badge>
   );
 }

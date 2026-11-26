@@ -3,8 +3,7 @@
 import React from "react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/components/shared/LanguageContext";
-import { translateCommonLabel } from "@/lib/i18n/translations";
-import { isPageCopy, translatePageCopy } from "@/lib/i18n/pageCopy";
+import { isPageCopy, translatePageCopy, translateUiCopy } from "@/lib/i18n/pageCopy";
 import { Card } from "./Card";
 
 export interface StatCardProps {
@@ -27,9 +26,7 @@ const TREND_TONES = {
 };
 
 function localize(language: "en" | "si" | "ta", source: string): string {
-  const common = translateCommonLabel(language, source);
-  if (common !== source) return common;
-  return isPageCopy(source) ? translatePageCopy(language, source) : source;
+  return translateUiCopy(language, source);
 }
 
 export function StatCard({ label, value, hint, icon, trend, className }: StatCardProps) {
