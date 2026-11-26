@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import useSWR from "swr";
 import { Plus, Check, X as XIcon } from "lucide-react";
 import { apiFetch, swrFetcher } from "@/lib/client/fetcher";
+import { useLanguage } from "@/components/shared/LanguageContext";
 import { formatKg } from "@/lib/utils";
 import type { DistrictOption } from "@/components/maps/FarmLocationPicker";
 import {
@@ -48,6 +49,7 @@ interface OfferItem {
 }
 
 export default function BuyerRequirementsPage() {
+  const { t } = useLanguage();
   const { pushToast } = useToast();
   const [tab, setTab] = useState("requirements");
   const [showModal, setShowModal] = useState(false);
@@ -73,18 +75,12 @@ export default function BuyerRequirementsPage() {
 
   const [form, setForm] = useState({
     cropId: "",
-    targetQuantityKg: "5000",
-    maxPricePerKg: "320",
-    deadline: new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10),
-    district: "Nuwara Eliya",
-    quality: "Grade A, clean and sorted crates",
+    targetQuantityKg: "",
+    maxPricePerKg: "",
+    deadline: "",
+    district: "",
+    quality: "",
   });
-
-  useEffect(() => {
-    if (!form.cropId && crops[0]?.id) {
-      setForm((prev) => ({ ...prev, cropId: crops[0].id }));
-    }
-  }, [crops, form.cropId]);
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -282,6 +278,7 @@ export default function BuyerRequirementsPage() {
           <Field label="Crop" htmlFor="req-crop" required>
             <Select
               id="req-crop"
+                required
               value={form.cropId}
               onChange={(e) => setForm({ ...form, cropId: e.target.value })}
             >
@@ -298,7 +295,7 @@ export default function BuyerRequirementsPage() {
               <Input
                 id="req-qty"
                 type="number"
-                min="1"
+                required
                 value={form.targetQuantityKg}
                 onChange={(e) => setForm({ ...form, targetQuantityKg: e.target.value })}
               />
@@ -308,7 +305,7 @@ export default function BuyerRequirementsPage() {
               <Input
                 id="req-budget"
                 type="number"
-                min="1"
+                required
                 value={form.maxPricePerKg}
                 onChange={(e) => setForm({ ...form, maxPricePerKg: e.target.value })}
               />
@@ -319,9 +316,11 @@ export default function BuyerRequirementsPage() {
             <Field label="Preferred District" htmlFor="req-dist" required>
               <Select
                 id="req-dist"
+                required
                 value={form.district}
                 onChange={(e) => setForm({ ...form, district: e.target.value })}
               >
+                <option value="">{t.cropRec.selectDistrict}</option>
                 {districts.map((d) => (
                   <option key={d.id} value={d.name}>
                     {d.name}
@@ -334,6 +333,7 @@ export default function BuyerRequirementsPage() {
               <Input
                 id="req-deadline"
                 type="date"
+                required
                 value={form.deadline}
                 onChange={(e) => setForm({ ...form, deadline: e.target.value })}
               />
@@ -344,6 +344,7 @@ export default function BuyerRequirementsPage() {
             <Textarea
               id="req-specs"
               rows={2}
+              required
               value={form.quality}
               onChange={(e) => setForm({ ...form, quality: e.target.value })}
             />
