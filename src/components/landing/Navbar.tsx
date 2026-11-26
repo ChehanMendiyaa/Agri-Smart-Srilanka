@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { Sprout, Menu, X, ArrowRight } from "lucide-react";
 import { useLanguage } from "../shared/LanguageContext";
+import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 
 export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -18,14 +19,16 @@ export function Navbar() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-white/95 border-b border-slate-100">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+    <header className="sticky top-0 z-40 w-full bg-white/90 backdrop-blur-xl border-b border-slate-200/70 shadow-[0_4px_20px_rgba(15,23,42,0.035)]">
+      <div className="max-w-[88rem] mx-auto px-4 sm:px-6 lg:px-8 h-[4.5rem] flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2 text-slate-900">
-          <Sprout className="w-5 h-5 text-emerald-600" aria-hidden="true" />
-          <span className="font-semibold text-base tracking-tight">{t.appName}</span>
+          <span className="w-9 h-9 rounded-xl bg-emerald-950 text-emerald-50 grid place-items-center shadow-sm">
+            <Sprout className="w-5 h-5" aria-hidden="true" />
+          </span>
+          <span className="font-bold text-base tracking-tight">{t.appName}</span>
         </Link>
 
-        <nav className="hidden md:flex items-center gap-6 text-sm text-slate-600">
+        <nav className="hidden xl:flex items-center gap-3 2xl:gap-6 text-xs 2xl:text-sm text-slate-600">
           {navLinks.map((link) => (
             <Link
               key={link.href}
@@ -37,23 +40,8 @@ export function Navbar() {
           ))}
         </nav>
 
-        <div className="hidden md:flex items-center gap-3">
-          <div className="flex items-center bg-slate-100 rounded-lg p-0.5 text-xs">
-            {(["en", "si", "ta"] as const).map((lang) => (
-              <button
-                key={lang}
-                type="button"
-                onClick={() => setLanguage(lang)}
-                className={`px-2 py-1 rounded-md font-medium transition-colors ${
-                  language === lang
-                    ? "bg-white text-slate-900 shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                {lang === "en" ? "EN" : lang === "si" ? "සිං" : "தமி"}
-              </button>
-            ))}
-          </div>
+        <div className="hidden xl:flex items-center gap-2 2xl:gap-3">
+          <LanguageSwitcher compact />
 
           <Link href="/login" className="btn-secondary py-2 px-3.5 text-xs sm:text-sm">
             <span>{t.auth.signInTab}</span>
@@ -67,15 +55,16 @@ export function Navbar() {
         <button
           type="button"
           onClick={() => setMobileMenuOpen((prev) => !prev)}
-          className="md:hidden p-2 text-slate-700 rounded-lg hover:bg-slate-100"
-          aria-label="Toggle menu"
+          className="xl:hidden p-2 text-slate-700 rounded-lg hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label={mobileMenuOpen ? t.common.closeNavigation : t.common.openNavigation}
+          aria-expanded={mobileMenuOpen}
         >
           {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>
       </div>
 
       {mobileMenuOpen && (
-        <div className="md:hidden fixed inset-x-0 top-16 bottom-0 bg-white z-50 px-4 py-6 flex flex-col justify-between border-t border-slate-100 overflow-y-auto">
+        <div className="xl:hidden fixed inset-x-0 top-16 bottom-0 bg-white z-50 px-4 py-6 flex flex-col justify-between border-t border-slate-100 overflow-y-auto">
           <nav className="space-y-1">
             {navLinks.map((link) => (
               <Link

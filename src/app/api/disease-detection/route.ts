@@ -19,6 +19,7 @@ const diseaseSchema = z.object({
     .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/)
     .optional(),
   notes: z.string().trim().max(500).optional(),
+  language: z.enum(["en", "si", "ta"]).default("en"),
 });
 
 export async function GET(req: NextRequest) {
@@ -112,6 +113,7 @@ export async function POST(req: NextRequest) {
       imageDataUrl: parsed.data.imageBase64OrUrl,
       presetDiseaseId: parsed.data.presetDiseaseId,
       notes: parsed.data.notes,
+      language: parsed.data.language,
     });
 
     // Save report (never store raw image unless user explicitly opts in)

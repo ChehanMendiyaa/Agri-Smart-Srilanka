@@ -25,7 +25,7 @@ const config: Config = {
           muted: "var(--surface-muted)",
         },
         primary: {
-          DEFAULT: "#059669",
+          DEFAULT: "#14532D",
           foreground: "#ffffff",
         },
         secondary: {

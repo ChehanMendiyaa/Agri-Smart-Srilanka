@@ -1,5 +1,7 @@
 export * from "./Button";
 export * from "./Card";
+export * from "./StatCard";
+export * from "./PageHeader";
 export * from "./Badge";
 export * from "./Field";
 export * from "./Tabs";

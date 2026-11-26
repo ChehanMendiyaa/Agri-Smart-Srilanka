@@ -49,13 +49,13 @@ export function SourceBadge({
   return (
     <Badge
       tone={tone}
-      className={cn("font-normal whitespace-nowrap", className)}
+      className={cn("max-w-full min-w-0 font-normal whitespace-normal", className)}
       title={formattedDate ? `${label} · As of ${formattedDate}` : label}
     >
       <Icon className="w-3 h-3 shrink-0" aria-hidden="true" />
-      <span>{label}</span>
+      <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
       {formattedDate && (
-        <span className="opacity-75">· {formattedDate}</span>
+        <span className="opacity-75 shrink-0">· {formattedDate}</span>
       )}
       {stale && <span className="font-semibold">· May be outdated</span>}
     </Badge>
@@ -82,7 +82,7 @@ export function ConfidenceBadge({
 }: ConfidenceBadgeProps) {
   if (insufficientData) {
     return (
-      <Badge tone="neutral" className={cn("whitespace-nowrap", className)}>
+      <Badge tone="neutral" className={cn("max-w-full whitespace-normal", className)}>
         <Info className="w-3 h-3 shrink-0" aria-hidden="true" />
         <span>Not enough data</span>
       </Badge>
@@ -99,7 +99,7 @@ export function ConfidenceBadge({
     : "info";
 
   return (
-    <Badge tone={tone} className={cn("whitespace-nowrap", className)}>
+    <Badge tone={tone} className={cn("max-w-full whitespace-normal", className)}>
       <ShieldCheck className="w-3 h-3 shrink-0" aria-hidden="true" />
       <span>{method || "Baseline"}</span>
       {hasError && (

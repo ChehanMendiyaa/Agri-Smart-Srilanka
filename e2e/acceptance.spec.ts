@@ -23,6 +23,7 @@ test.describe("AgriSmart End-to-End Acceptance Scenarios (A-E)", () => {
   test("Scenario A & B & C & D: Farmer, Buyer, Officer workflows across seeded database", async ({
     browser,
   }) => {
+    test.setTimeout(180_000);
     const farmerContext = await browser.newContext();
     const farmerPage = await farmerContext.newPage();
 
@@ -32,12 +33,27 @@ test.describe("AgriSmart End-to-End Acceptance Scenarios (A-E)", () => {
     await farmerPage.click('button[type="submit"]');
     await farmerPage.waitForURL(/\/farmer/);
 
-    // Verify no horizontal scroll on mobile 360px
-    await farmerPage.setViewportSize({ width: 360, height: 780 });
-    const hasOverflow = await farmerPage.evaluate(
-      () => document.documentElement.scrollWidth > window.innerWidth + 1
-    );
-    expect(hasOverflow).toBe(false);
+    // Verify responsive portal layout at common mobile, tablet and desktop widths.
+    for (const width of [320, 360, 375, 390, 414, 768, 1024, 1280, 1440, 1920]) {
+      await farmerPage.setViewportSize({ width, height: 820 });
+      const hasOverflow = await farmerPage.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth + 1
+      );
+      expect(hasOverflow, `Unexpected horizontal overflow at ${width}px`).toBe(false);
+    }
+
+    await farmerPage.setViewportSize({ width: 390, height: 844 });
+    // The language switcher is in the mobile navigation drawer at this width.
+    await farmerPage.locator("header button").click();
+    await farmerPage.getByRole("button", { name: "සිංහල" }).click();
+    await expect(farmerPage.locator("html")).toHaveAttribute("lang", "si");
+    await farmerPage.reload();
+    await expect(farmerPage.locator("html")).toHaveAttribute("lang", "si");
+    await farmerPage.locator("header button").click();
+    await farmerPage.getByRole("button", { name: "தமிழ்" }).click();
+    await expect(farmerPage.locator("html")).toHaveAttribute("lang", "ta");
+    await farmerPage.getByRole("button", { name: "English" }).click();
+    await expect(farmerPage.locator("html")).toHaveAttribute("lang", "en");
 
     // Scenario D: Weather page renders for farmer
     await farmerPage.goto("/farmer/weather");
@@ -59,7 +75,86 @@ test.describe("AgriSmart End-to-End Acceptance Scenarios (A-E)", () => {
     await buyerPage.waitForURL(/\/buyer/);
     await expect(buyerPage.locator("main")).toBeVisible();
 
+    const widths = [320, 360, 375, 390, 414, 768, 1024, 1280, 1440, 1920];
+    for (const width of widths) {
+      await buyerPage.setViewportSize({ width, height: 820 });
+      const hasOverflow = await buyerPage.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth + 1
+      );
+      expect(hasOverflow, `Buyer portal overflow at ${width}px`).toBe(false);
+    }
+
+    // Seeded demo accounts cover the remaining authenticated portal shells.
+    const governmentContext = await browser.newContext();
+    const governmentPage = await governmentContext.newPage();
+    await governmentPage.goto("/login");
+    await governmentPage.fill("#auth-email", "officer@agrismart.lk");
+    await governmentPage.fill("#auth-password", SEEDED_PASSWORD);
+    await governmentPage.click('button[type="submit"]');
+    await governmentPage.waitForURL(/\/government/);
+    await expect(governmentPage.locator("main")).toBeVisible();
+
+    for (const width of widths) {
+      await governmentPage.setViewportSize({ width, height: 820 });
+      const hasOverflow = await governmentPage.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth + 1
+      );
+      expect(hasOverflow, `Government portal overflow at ${width}px`).toBe(false);
+    }
+
+    const adminContext = await browser.newContext();
+    const adminPage = await adminContext.newPage();
+    await adminPage.goto("/login");
+    await adminPage.fill("#auth-email", "admin@agrismart.lk");
+    await adminPage.fill("#auth-password", SEEDED_PASSWORD);
+    await adminPage.click('button[type="submit"]');
+    await adminPage.waitForURL(/\/admin/);
+    await expect(adminPage.locator("main")).toBeVisible();
+
+    for (const width of widths) {
+      await adminPage.setViewportSize({ width, height: 820 });
+      const hasOverflow = await adminPage.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth + 1
+      );
+      expect(hasOverflow, `Admin portal overflow at ${width}px`).toBe(false);
+    }
+
+    const publicContext = await browser.newContext();
+    const publicPage = await publicContext.newPage();
+    await publicPage.goto("/");
+    for (const width of widths) {
+      await publicPage.setViewportSize({ width, height: 820 });
+      const overflowingElements = await publicPage.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth + 1
+          ? []
+          : Array.from(document.body.querySelectorAll<HTMLElement>("*"))
+          .map((element) => ({
+            tag: element.tagName.toLowerCase(),
+            className: typeof element.className === "string" ? element.className : "",
+            width: Math.round(element.getBoundingClientRect().width),
+            right: Math.round(element.getBoundingClientRect().right),
+          }))
+          .filter((element) => element.right > window.innerWidth + 1)
+          .slice(0, 8)
+      );
+      expect(overflowingElements, `Public site overflow at ${width}px`).toEqual([]);
+    }
+    await publicPage.setViewportSize({ width: 390, height: 844 });
+    await publicPage.locator("header > div > button").click();
+    await publicPage.getByRole("button", { name: "සිං", exact: true }).click();
+    await expect(publicPage.locator("html")).toHaveAttribute("lang", "si");
+    await expect(publicPage.getByRole("heading", { name: "සැපයුම් දාමයේ අභියෝග" })).toBeVisible();
+    await publicPage.reload();
+    await expect(publicPage.locator("html")).toHaveAttribute("lang", "si");
+    await publicPage.locator("header > div > button").click();
+    await publicPage.getByRole("button", { name: "தமி", exact: true }).click();
+    await expect(publicPage.locator("html")).toHaveAttribute("lang", "ta");
+    await expect(publicPage.getByRole("heading", { name: "விநியோகச் சங்கிலியின் சவால்கள்" })).toBeVisible();
+
     await farmerContext.close();
     await buyerContext.close();
+    await governmentContext.close();
+    await adminContext.close();
+    await publicContext.close();
   });
 });

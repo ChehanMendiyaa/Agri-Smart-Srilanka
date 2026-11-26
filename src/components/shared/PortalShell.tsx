@@ -146,6 +146,15 @@ export function PortalShell({
   const [signingOut, setSigningOut] = useState(false);
 
   const styles = ACCENT_STYLES[accent];
+  const localizedPortalName =
+    accent === "emerald"
+      ? t.roles.farmer
+      : accent === "amber"
+        ? t.roles.buyer
+        : accent === "blue"
+          ? t.roles.government
+          : t.roles.admin;
+  const localizedBadge = localizedPortalName;
   const BrandIcon = brandIcon || (brandIconName ? ICON_MAP[brandIconName] : undefined) || Sprout;
   const mobileBottomItems = navItems.slice(0, 4);
   const hasMoreItems = navItems.length > 4;
@@ -223,7 +232,7 @@ export function PortalShell({
   return (
     <div
       data-portal={accent}
-      className="min-h-screen bg-surface-muted flex flex-col md:flex-row"
+      className="min-h-screen bg-surface-muted flex flex-col md:flex-row portal-shell"
     >
       {/* Keyboard skip-to-content link */}
       <a
@@ -239,7 +248,7 @@ export function PortalShell({
           <BrandIcon className={`w-5 h-5 ${styles.activeIcon}`} aria-hidden="true" />
           <span className="font-semibold text-sm text-slate-900">AgriSmart</span>
           <span className={`px-2 py-0.5 rounded-full text-2xs font-medium ${styles.badge}`}>
-            {badgeText}
+            {localizedBadge}
           </span>
         </Link>
         <div className="flex items-center gap-2">
@@ -250,7 +259,7 @@ export function PortalShell({
             type="button"
             onClick={() => setSidebarOpen(true)}
             className="p-2 text-slate-700 hover:bg-slate-100 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label="Open navigation menu"
+            aria-label={t.common.openNavigation}
             aria-expanded={sidebarOpen}
           >
             <Menu className="w-5 h-5" />
@@ -269,8 +278,8 @@ export function PortalShell({
 
       {/* Sidebar */}
       <aside
-        aria-label={`${badgeText} navigation`}
-        className={`fixed md:sticky top-0 left-0 z-50 md:z-20 h-screen w-64 bg-white border-r border-slate-200 flex flex-col justify-between transition-transform duration-200 ease-out md:translate-x-0 ${
+        aria-label={`${localizedBadge} · ${t.common.mobileNavigation}`}
+        className={`portal-sidebar fixed md:sticky top-0 left-0 z-50 md:z-20 h-screen w-64 bg-white border-r border-slate-200 flex flex-col justify-between transition-transform duration-200 ease-out md:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -283,7 +292,7 @@ export function PortalShell({
                 AgriSmart
               </span>
               <span className={`px-2 py-0.5 rounded-full text-2xs font-medium shrink-0 ${styles.badge}`}>
-                {badgeText}
+                {localizedBadge}
               </span>
             </Link>
             <div className="flex items-center gap-1">
@@ -296,7 +305,7 @@ export function PortalShell({
                 type="button"
                 onClick={() => setSidebarOpen(false)}
                 className="md:hidden p-1.5 text-slate-600 hover:bg-slate-100 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                aria-label="Close navigation menu"
+                aria-label={t.common.closeNavigation}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -305,7 +314,7 @@ export function PortalShell({
 
           <div className="mt-4 p-3 rounded-lg bg-slate-50 border border-slate-200/80">
             <div className="flex items-center justify-between">
-              <span className="text-2xs font-medium text-slate-600">{portalName}</span>
+              <span className="text-2xs font-medium text-slate-600">{localizedPortalName}</span>
               <span className={`w-2 h-2 rounded-full ${styles.dot}`} aria-hidden="true" />
             </div>
             <div className="font-semibold text-sm text-slate-900 mt-0.5 truncate">
@@ -367,13 +376,36 @@ export function PortalShell({
       </aside>
 
       {/* Main Content */}
-      <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 p-4 sm:p-6 pb-20 md:pb-8 focus:outline-none">
-        <div className="max-w-6xl mx-auto">{children}</div>
+      <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 pb-24 md:pb-8 focus:outline-none">
+        <div className="max-w-[88rem] mx-auto">
+          <div className="hidden md:flex items-center justify-between gap-4 h-[4.75rem] mb-6 border-b border-slate-200/80">
+            <div className="min-w-0">
+              <p className="eyebrow">{localizedPortalName}</p>
+              <p className="text-sm text-slate-500 truncate mt-0.5">
+                {getNavLabel(navItems.find((item) => isNavActive(item.href))?.href || homeHref, localizedBadge)}
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <LanguageSwitcher compact />
+              {notificationsHref && <NotificationBell unreadCount={liveUnread} href={notificationsHref} />}
+              <div className="flex items-center gap-2.5 pl-3 border-l border-slate-200">
+                <span className={`w-9 h-9 rounded-xl flex items-center justify-center text-sm font-bold ${styles.badge}`} aria-hidden="true">
+                  {liveUserName.trim().slice(0, 1).toLocaleUpperCase()}
+                </span>
+                <div className="max-w-40">
+                  <p className="text-xs font-semibold text-slate-900 truncate">{liveUserName}</p>
+                  <p className="text-[0.68rem] text-slate-500 truncate">{liveUserMeta}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          {children}
+        </div>
       </main>
 
       {/* Mobile Bottom Navigation */}
       <nav
-        aria-label="Mobile quick navigation"
+        aria-label={t.common.mobileNavigation}
         className={`md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 px-1 py-1 grid ${
           hasMoreItems ? "grid-cols-5" : "grid-cols-4"
         }`}
@@ -401,7 +433,7 @@ export function PortalShell({
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}
-            aria-label="More navigation options"
+            aria-label={t.common.moreNavigationOptions}
             className="flex flex-col items-center justify-center py-1.5 px-1 rounded-lg text-2xs font-medium text-slate-600 hover:text-slate-900"
           >
             <MoreHorizontal className="w-4 h-4 mb-0.5" aria-hidden="true" />
