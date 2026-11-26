@@ -50,7 +50,7 @@ export default function AdminUsersPage() {
     email: "",
     phone: "",
     role: "farmer",
-    district: "Nuwara Eliya",
+    district: "",
     password: "",
   });
 
@@ -71,7 +71,7 @@ export default function AdminUsersPage() {
       });
       await mutate();
       setShowCreate(false);
-      setForm({ name: "", email: "", phone: "", role: "farmer", district: "Nuwara Eliya", password: "" });
+      setForm({ name: "", email: "", phone: "", role: "farmer", district: "", password: "" });
       pushToast({ title: "User created and audit logged.", tone: "success" });
     } catch (err) {
       pushToast({

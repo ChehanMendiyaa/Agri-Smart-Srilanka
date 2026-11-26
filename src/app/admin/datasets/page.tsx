@@ -107,24 +107,20 @@ export default function AdminDatasetsPage() {
   const [search, setSearch] = useState("");
   const [editingCrop, setEditingCrop] = useState<CropRow | null>(null);
   const [cropForm, setCropForm] = useState({
-    minDays: "90",
-    maxDays: "105",
-    avgYield: "8500",
-    baselineDemand: "16000",
-    baselineSupply: "21500",
+    minDays: "",
+    maxDays: "",
+    avgYield: "",
+    baselineDemand: "",
+    baselineSupply: "",
   });
   const [saving, setSaving] = useState(false);
 
   const [manualSourceId, setManualSourceId] = useState<"cbsl_daily" | "harti_bulletin" | "dcs_srilanka">("cbsl_daily");
   const [manualSourceUrl, setManualSourceUrl] = useState("https://www.cbsl.gov.lk/en/statistics/economic-indicators/price-report");
-  const [manualCsvText, setManualCsvText] = useState(
-    "market,crop,date,priceType,price,unit\nPettah,Carrot,2026-11-24,wholesale,190,Rs/kg"
-  );
+  const [manualCsvText, setManualCsvText] = useState("");
   const [reviewOverrides, setReviewOverrides] = useState<Record<string, { cropId?: string; marketId?: string; price?: string }>>({});
 
-  const [csvText, setCsvText] = useState(
-    "marketId,cropId,date,farmgate,wholesale,retail,source\ndambulla,carrot-nuwaraeliya,2026-11-25,145,185,240,admin-csv"
-  );
+  const [csvText, setCsvText] = useState("");
   const [previewResult, setPreviewResult] = useState<{
     previewCount: number;
     errorCount: number;
