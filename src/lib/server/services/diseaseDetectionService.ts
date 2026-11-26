@@ -33,6 +33,34 @@ export function resolveGeminiModelName(): string {
   return configured;
 }
 
+export function resolveGeminiFallbackModelName(): string {
+  const configured = process.env.GEMINI_FALLBACK_MODEL?.trim() || "gemini-3.6-flash";
+  if (configured.toLowerCase().startsWith("gemini-1.5")) {
+    throw new Error("Unsupported deprecated Gemini 1.5 model configured in GEMINI_FALLBACK_MODEL.");
+  }
+  return configured;
+}
+
+function getGeminiHttpStatus(error: unknown): number | undefined {
+  if (typeof error !== "object" || error === null || !("status" in error)) return undefined;
+  const status = (error as { status?: unknown }).status;
+  return typeof status === "number" ? status : undefined;
+}
+
+function getPublicAiFailureMessage(error: unknown, language: Language): string {
+  const copy = TRANSLATIONS[language].disease;
+  const status = getGeminiHttpStatus(error);
+  if (status === 503 || status === 502 || status === 504) return copy.aiBusyNote;
+  if (status === 429) return copy.aiRateLimitNote;
+  if (
+    status === 400 || status === 401 || status === 403 || status === 404 ||
+    (error instanceof Error && /GEMINI_(?:FALLBACK_)?MODEL/.test(error.message))
+  ) {
+    return copy.aiConfigurationNote;
+  }
+  return copy.aiUnavailableNote;
+}
+
 export function matchKnowledgeEntry(
   entries: IDiseaseKnowledgeDoc[],
   cropIdOrName: string,
@@ -159,50 +187,71 @@ export async function analyzeCropDisease(params: {
 
   try {
     const modelName = resolveGeminiModelName();
-    const ai = new GoogleGenAI({ apiKey });
-
-    const response = await ai.models.generateContent({
-      model: modelName,
-      contents: [
-        {
-          role: "user",
-          parts: [
-            {
-              text: `You are a preliminary crop pathology screening assistant for Sri Lankan agriculture.
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        retryOptions: {
+          attempts: 3,
+          initialDelay: 0.5,
+          maxDelay: 2,
+          expBase: 2,
+          jitter: 1,
+          httpStatusCodes: [408, 429, 500, 502, 503, 504],
+        },
+      },
+    });
+    const contents = [
+      {
+        role: "user" as const,
+        parts: [
+          {
+            text: `You are a preliminary crop pathology screening assistant for Sri Lankan agriculture.
 Selected crop: ${params.cropName}. Farmer notes (preserve as user input; do not translate or alter): ${(params.notes || "None").slice(0, 400)}.
 Write symptoms and aiNotes in ${params.language === "si" ? "Sinhala" : params.language === "ta" ? "Tamil suitable for Sri Lankan users" : "English"}. Keep diseaseName in standard English so it can be matched to the verified knowledge base. Keep pathogenType as one of the required English enum values. Preserve scientific names and standardized technical terms where appropriate.
 Inspect the uploaded leaf/plant photo carefully.
 Do NOT recommend pesticides, fungicides, chemical doses, or treatments.
 If the photo is blurry, not a plant, or symptoms are unclear, return diseaseName="Uncertain" and confidenceScore=0.`,
-            },
-            {
-              inlineData: {
-                mimeType: match[1],
-                data: match[2],
-              },
-            },
-          ],
-        },
-      ],
-      config: {
-        temperature: 0.1,
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            diseaseName: { type: Type.STRING },
-            pathogenType: { type: Type.STRING },
-            confidenceScore: { type: Type.NUMBER },
-            symptoms: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING },
-            },
-            aiNotes: { type: Type.STRING },
           },
-          required: ["diseaseName", "pathogenType", "confidenceScore", "symptoms", "aiNotes"],
-        },
+          {
+            inlineData: {
+              mimeType: match[1],
+              data: match[2],
+            },
+          },
+        ],
       },
-    });
+    ];
+    const config = {
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: Type.OBJECT,
+        properties: {
+          diseaseName: { type: Type.STRING },
+          pathogenType: { type: Type.STRING },
+          confidenceScore: { type: Type.NUMBER },
+          symptoms: {
+            type: Type.ARRAY,
+            items: { type: Type.STRING },
+          },
+          aiNotes: { type: Type.STRING },
+        },
+        required: ["diseaseName", "pathogenType", "confidenceScore", "symptoms", "aiNotes"],
+      },
+    };
+
+    let response;
+    try {
+      response = await ai.models.generateContent({ model: modelName, contents, config });
+    } catch (primaryError) {
+      if (getGeminiHttpStatus(primaryError) !== 503) throw primaryError;
+      const fallbackModelName = resolveGeminiFallbackModelName();
+      if (fallbackModelName === modelName) throw primaryError;
+      console.info("Gemini primary model returned 503; trying configured fallback model.", {
+        primaryModel: modelName,
+        fallbackModel: fallbackModelName,
+      });
+      response = await ai.models.generateContent({ model: fallbackModelName, contents, config });
+    }
 
     const rawText = response.text || "";
     const parsed = geminiJsonSchema.safeParse(JSON.parse(rawText));
@@ -249,15 +298,20 @@ If the photo is blurry, not a plant, or symptoms are unclear, return diseaseName
       analysisDate: new Date().toISOString(),
     };
   } catch (err) {
-    console.warn("Gemini disease detection fallback triggered:", err);
+    const language = params.language || "en";
+    console.warn("Gemini disease detection fallback triggered:", {
+      model: process.env.GEMINI_MODEL?.trim() || "gemini-3.8-flash",
+      status: getGeminiHttpStatus(err),
+      error: err instanceof Error ? err.message : "Unknown Gemini error",
+    });
     return buildOfflineResponse({
       cropId: params.cropId,
       cropName: params.cropName,
       districtId: params.districtId,
       kbEntry: fallbackEntry,
       aiFailed: true,
-      aiErrorMessage: err instanceof Error ? err.message : "Gemini request failed",
-      language: params.language,
+      aiErrorMessage: getPublicAiFailureMessage(err, language),
+      language,
     });
   }
 }

@@ -315,7 +315,7 @@ export default function DiseaseDetectionPage() {
               <div className="space-y-4">
                 {diagnosis.aiFailed && (
                   <div className="p-3 rounded-lg bg-status-warningBg border border-status-warningBorder text-status-warningFg text-xs flex items-center justify-between gap-2">
-                    <span>AI analysis failed ({diagnosis.aiErrorMessage}). Showing Offline KB fallback.</span>
+                    <span>{diagnosis.aiErrorMessage || t.disease.aiUnavailableNote}</span>
                     <Button
                       variant="secondary"
                       size="sm"

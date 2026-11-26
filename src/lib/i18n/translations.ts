@@ -78,6 +78,9 @@ export interface Translations {
     noTreatmentWarning: string;
     offlineReferenceNote: string;
     aiUnavailableNote: string;
+    aiBusyNote: string;
+    aiRateLimitNote: string;
+    aiConfigurationNote: string;
     noKnowledgeEntry: string;
     officerContactLine: string;
     knowledgeBaseLanguageNote: string;
@@ -323,6 +326,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       noTreatmentWarning: "No verified treatment protocol matched. Consult your Agrarian Service Centre for approved guidance.",
       offlineReferenceNote: "Offline knowledge base reference only. Confirm symptoms with an Agricultural Instructor before treatment.",
       aiUnavailableNote: "AI vision is unavailable. Showing reference guidance from the offline knowledge base.",
+      aiBusyNote: "The Gemini model is temporarily busy. Showing verified offline guidance instead.",
+      aiRateLimitNote: "AI screening reached a temporary request limit. Showing verified offline guidance instead.",
+      aiConfigurationNote: "AI screening needs a model or API configuration check. Showing verified offline guidance instead.",
       noKnowledgeEntry: "No matching verified knowledge base entry was found for this crop.",
       officerContactLine: "Consult your local Agrarian Service Centre Agricultural Instructor before applying any treatment.",
       knowledgeBaseLanguageNote: "Some verified knowledge-base entries are stored in English and have not been professionally translated.",
@@ -557,6 +563,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       noTreatmentWarning: "තහවුරු කළ ප්‍රතිකාර ක්‍රමයක් නොගැළපුණි. අනුමත උපදෙස් සඳහා ගොවිජන සේවා මධ්‍යස්ථානයෙන් විමසන්න.",
       offlineReferenceNote: "මෙය අන්තර්ජාල රහිත දැනුම් පදනම් යොමුවක් පමණි. ප්‍රතිකාර කිරීමට පෙර කෘෂිකර්ම උපදේශකවරයෙකුගෙන් ලක්ෂණ තහවුරු කරගන්න.",
       aiUnavailableNote: "AI රූප පරීක්ෂාව ලබාගත නොහැක. අන්තර්ජාල රහිත දැනුම් පදනමේ යොමු තොරතුරු පෙන්වයි.",
+      aiBusyNote: "Gemini ආකෘතිය තාවකාලිකව කාර්යබහුලයි. ඒ වෙනුවට තහවුරු කළ අන්තර්ජාල රහිත මඟපෙන්වීම පෙන්වයි.",
+      aiRateLimitNote: "AI පරීක්ෂණය සඳහා තාවකාලික ඉල්ලීම් සීමාවට ළඟා වී ඇත. ඒ වෙනුවට තහවුරු කළ අන්තර්ජාල රහිත මඟපෙන්වීම පෙන්වයි.",
+      aiConfigurationNote: "AI පරීක්ෂණයේ ආකෘතිය හෝ API සැකසුම පරීක්ෂා කළ යුතුය. තහවුරු කළ අන්තර්ජාල රහිත මඟපෙන්වීම පෙන්වයි.",
       noKnowledgeEntry: "මෙම බෝගයට ගැළපෙන තහවුරු කළ දැනුම් පදනම් සටහනක් හමු නොවීය.",
       officerContactLine: "ප්‍රතිකාරයක් කිරීමට පෙර ඔබේ ගොවිජන සේවා මධ්‍යස්ථානයේ කෘෂිකර්ම උපදේශකවරයාගෙන් විමසන්න.",
       knowledgeBaseLanguageNote: "සමහර තහවුරු කළ දැනුම් පදනම් සටහන් ඉංග්‍රීසියෙන් සුරැකී ඇති අතර වෘත්තීයමය ලෙස පරිවර්තනය කර නොමැත.",
@@ -791,6 +800,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       noTreatmentWarning: "சரிபார்க்கப்பட்ட சிகிச்சை முறை பொருந்தவில்லை. அங்கீகரிக்கப்பட்ட வழிகாட்டலுக்கு கமநல சேவை நிலையத்தை அணுகவும்.",
       offlineReferenceNote: "இது இணையமற்ற அறிவுத் தளக் குறிப்பு மட்டுமே. சிகிச்சைக்கு முன் விவசாயப் பயிற்றுவிப்பாளரிடம் அறிகுறிகளை உறுதிப்படுத்தவும்.",
       aiUnavailableNote: "AI படப் பரிசோதனை கிடைக்கவில்லை. இணையமற்ற அறிவுத் தளக் குறிப்புகள் காட்டப்படுகின்றன.",
+      aiBusyNote: "Gemini மாதிரி தற்காலிகமாகப் பிஸியாக உள்ளது. அதற்குப் பதிலாக சரிபார்க்கப்பட்ட இணையமற்ற வழிகாட்டல் காட்டப்படுகிறது.",
+      aiRateLimitNote: "AI பரிசோதனை தற்காலிக கோரிக்கை வரம்பை எட்டியுள்ளது. அதற்குப் பதிலாக சரிபார்க்கப்பட்ட இணையமற்ற வழிகாட்டல் காட்டப்படுகிறது.",
+      aiConfigurationNote: "AI பரிசோதனையின் மாதிரி அல்லது API அமைப்பைச் சரிபார்க்க வேண்டும். அதற்குப் பதிலாக சரிபார்க்கப்பட்ட இணையமற்ற வழிகாட்டல் காட்டப்படுகிறது.",
       noKnowledgeEntry: "இந்தப் பயிருக்கு பொருந்தும் சரிபார்க்கப்பட்ட அறிவுத் தளப் பதிவு கிடைக்கவில்லை.",
       officerContactLine: "சிகிச்சைக்கு முன் உங்கள் கமநல சேவை நிலைய விவசாயப் பயிற்றுவிப்பாளரை அணுகவும்.",
       knowledgeBaseLanguageNote: "சில சரிபார்க்கப்பட்ட அறிவுத் தளப் பதிவுகள் ஆங்கிலத்தில் சேமிக்கப்பட்டுள்ளன; அவை தொழில்முறை முறையில் மொழிபெயர்க்கப்படவில்லை.",
