@@ -1,6 +1,21 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
 const SEEDED_PASSWORD = process.env.E2E_DEMO_PASSWORD || "demo123";
+const DESIGN_VIEWPORTS = [360, 390, 768, 1024, 1280, 1536];
+
+async function checkRoutesAtDesignWidths(page: Page, routes: string[]) {
+  for (const route of routes) {
+    await page.goto(route);
+    await expect(page.locator("main")).toBeVisible();
+    for (const width of DESIGN_VIEWPORTS) {
+      await page.setViewportSize({ width, height: 900 });
+      const hasOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth + 1
+      );
+      expect(hasOverflow, `Unexpected page overflow at ${route} and ${width}px`).toBe(false);
+    }
+  }
+}
 
 test.describe("AgriSmart End-to-End Acceptance Scenarios (A-E)", () => {
   test("Scenario E: Access control redirects anonymous users and blocks unauthorized roles", async ({
@@ -23,7 +38,7 @@ test.describe("AgriSmart End-to-End Acceptance Scenarios (A-E)", () => {
   test("Scenario A & B & C & D: Farmer, Buyer, Officer workflows across seeded database", async ({
     browser,
   }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(240_000);
     const farmerContext = await browser.newContext();
     const farmerPage = await farmerContext.newPage();
 
@@ -150,6 +165,22 @@ test.describe("AgriSmart End-to-End Acceptance Scenarios (A-E)", () => {
     await publicPage.locator("header").getByRole("button", { name: "தமிழ்", exact: true }).click();
     await expect(publicPage.locator("html")).toHaveAttribute("lang", "ta");
     await expect(publicPage.getByRole("heading", { name: "வேளாண் கருவிகள் ஒரே இடத்தில்" })).toBeVisible();
+
+    await checkRoutesAtDesignWidths(publicPage, ["/", "/login"]);
+    await checkRoutesAtDesignWidths(farmerPage, [
+      "/farmer", "/farmer/my-farm", "/farmer/crop-recommendations", "/farmer/cultivations",
+      "/farmer/weather", "/farmer/disease-detection", "/farmer/market-prices", "/farmer/harvest",
+      "/farmer/buyers", "/farmer/notifications",
+    ]);
+    await checkRoutesAtDesignWidths(buyerPage, ["/buyer", "/buyer/requirements", "/buyer/orders"]);
+    await checkRoutesAtDesignWidths(governmentPage, [
+      "/government", "/government/climate", "/government/demand-forecasting",
+      "/government/disease-surveillance", "/government/food-waste", "/government/production",
+      "/government/reports",
+    ]);
+    await checkRoutesAtDesignWidths(adminPage, ["/admin", "/admin/datasets", "/admin/users"]);
+    const devShowcaseResponse = await publicPage.goto("/dev/ui");
+    expect(devShowcaseResponse?.status()).toBe(404);
 
     await farmerContext.close();
     await buyerContext.close();
