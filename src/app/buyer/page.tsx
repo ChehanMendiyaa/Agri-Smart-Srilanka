@@ -46,8 +46,8 @@ export default function BuyerMarketplacePage() {
   const [gradeFilter, setGradeFilter] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [offerListing, setOfferListing] = useState<HarvestListingItem | null>(null);
-  const [offerQty, setOfferQty] = useState("1000");
-  const [offerPrice, setOfferPrice] = useState("150");
+  const [offerQty, setOfferQty] = useState("");
+  const [offerPrice, setOfferPrice] = useState("");
   const [offerMsg, setOfferMsg] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
