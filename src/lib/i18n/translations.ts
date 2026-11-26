@@ -28,6 +28,13 @@ export interface Translations {
     metric3Val: string;
     metric3Label: string;
   };
+  landing: {
+    challengesTitle: string;
+    challengesDescription: string;
+    stakeholdersTitle: string;
+    stakeholdersDescription: string;
+    challenges: Array<{ title: string; description: string; impact: string }>;
+  };
   roles: {
     farmer: string;
     government: string;
@@ -71,6 +78,16 @@ export interface Translations {
     prevention: string;
     treatments: string;
     officerAdvice: string;
+    uncertainWarning: string;
+    matchedKbWarning: string;
+    noTreatmentWarning: string;
+    offlineReferenceNote: string;
+    aiUnavailableNote: string;
+    noKnowledgeEntry: string;
+    officerContactLine: string;
+    knowledgeBaseLanguageNote: string;
+    aiMode: string;
+    offlineMode: string;
   };
   markets: {
     title: string;
@@ -148,6 +165,38 @@ export interface Translations {
     portals: string;
     modules: string;
     dataSources: string;
+    openNavigation: string;
+    closeNavigation: string;
+    mobileNavigation: string;
+    close: string;
+    done: string;
+    previous: string;
+    next: string;
+    continueAction: string;
+    submit: string;
+    create: string;
+    delete: string;
+    edit: string;
+    add: string;
+    remove: string;
+    publish: string;
+    upload: string;
+    replace: string;
+    search: string;
+    filter: string;
+    refresh: string;
+    markAllRead: string;
+    viewAll: string;
+    manage: string;
+    dismiss: string;
+    approve: string;
+    reject: string;
+    send: string;
+    notifications: string;
+    notificationsUnread: string;
+    moreNavigationOptions: string;
+    confirm: string;
+    greeting: string;
   };
   portalNav: {
     "/farmer": string;
@@ -206,6 +255,20 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       metric3Val: "40% Less",
       metric3Label: "Post-Harvest Waste Reduction",
     },
+    landing: {
+      challengesTitle: "Challenges Across the Supply Chain",
+      challengesDescription: "Structural inefficiencies cost Sri Lankan farmers billions annually. AgriSmart replaces guesswork with localized agricultural data.",
+      stakeholdersTitle: "Built for Every Stakeholder",
+      stakeholdersDescription: "Dedicated portals tailored for farmers, agrarian officers, commercial buyers, and administrators.",
+      challenges: [
+        { title: "Overproduction & Gluts", description: "Uncoordinated planting triggers sudden price collapses at wholesale centres.", impact: "Produce may be discarded when supply exceeds demand" },
+        { title: "Post-Harvest Wastage", description: "Gaps in buyer matching and demand visibility can cause fresh vegetables to spoil in transit.", impact: "Higher losses after harvest" },
+        { title: "Unsuitable Crop Selection", description: "Planting without considering local agro-ecological zones, soil, and elevation can reduce yield potential.", impact: "Lower output from cultivated land" },
+        { title: "Climate & Monsoon Volatility", description: "Flash floods and dry spells can put smallholders at risk during harvest periods.", impact: "Weather-related crop losses" },
+        { title: "Delayed Disease Diagnosis", description: "Late identification of crop disease can allow it to spread and lead to unsuitable chemical use.", impact: "Higher input costs and crop damage" },
+        { title: "Fragmented Market Access", description: "Smallholders can lack direct access to commercial buyers, reducing farmgate margins.", impact: "Limited share of the final sale value" },
+      ],
+    },
     roles: {
       farmer: "Farmer",
       government: "Government Officer",
@@ -249,6 +312,16 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       prevention: "Prevention Methods",
       treatments: "DOA Verified Treatment Protocol",
       officerAdvice: "Agrarian Instructor Advisory",
+      uncertainWarning: "This is a preliminary screening result, not a confirmed diagnosis. Consult your Agricultural Instructor before treatment.",
+      matchedKbWarning: "AI visual screening matched a verified knowledge base entry. This is advisory only; confirm with an Agricultural Instructor.",
+      noTreatmentWarning: "No verified treatment protocol matched. Consult your Agrarian Service Centre for approved guidance.",
+      offlineReferenceNote: "Offline knowledge base reference only. Confirm symptoms with an Agricultural Instructor before treatment.",
+      aiUnavailableNote: "AI vision is unavailable. Showing reference guidance from the offline knowledge base.",
+      noKnowledgeEntry: "No matching verified knowledge base entry was found for this crop.",
+      officerContactLine: "Consult your local Agrarian Service Centre Agricultural Instructor before applying any treatment.",
+      knowledgeBaseLanguageNote: "Some verified knowledge-base entries are stored in English and have not been professionally translated.",
+      aiMode: "AI screening",
+      offlineMode: "Offline knowledge base",
     },
     markets: {
       title: "Agricultural Market Price Intelligence",
@@ -326,6 +399,38 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       portals: "Portals",
       modules: "Modules",
       dataSources: "Data Sources",
+      openNavigation: "Open navigation menu",
+      closeNavigation: "Close navigation menu",
+      mobileNavigation: "Mobile quick navigation",
+      close: "Close",
+      done: "Done",
+      previous: "Previous",
+      next: "Next",
+      continueAction: "Continue",
+      submit: "Submit",
+      create: "Create",
+      delete: "Delete",
+      edit: "Edit",
+      add: "Add",
+      remove: "Remove",
+      publish: "Publish",
+      upload: "Upload",
+      replace: "Replace",
+      search: "Search",
+      filter: "Filter",
+      refresh: "Refresh",
+      markAllRead: "Mark all read",
+      viewAll: "View all",
+      manage: "Manage",
+      dismiss: "Dismiss",
+      approve: "Approve",
+      reject: "Reject",
+      send: "Send",
+      notifications: "Notifications",
+      notificationsUnread: "Notifications ({count} unread)",
+      moreNavigationOptions: "More navigation options",
+      confirm: "Confirm",
+      greeting: "Ayubowan, {name}",
     },
     portalNav: {
       "/farmer": "Overview",
@@ -382,6 +487,20 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       metric3Val: "40% ක අඩුවක්",
       metric3Label: "අස්වනු නාස්තිය අවම කිරීම",
     },
+    landing: {
+      challengesTitle: "සැපයුම් දාමයේ අභියෝග",
+      challengesDescription: "සැලසුම් නොකළ කෘෂිකාර්මික කටයුතු ගොවීන්ට අලාභ ඇති කළ හැකිය. AgriSmart දේශීය කෘෂිකාර්මික තොරතුරු ලබාදෙයි.",
+      stakeholdersTitle: "සියලු පාර්ශ්වයන් සඳහා",
+      stakeholdersDescription: "ගොවීන්, කෘෂිකර්ම නිලධාරීන්, වාණිජ ගැනුම්කරුවන් සහ පරිපාලකයන් සඳහා වෙනම පුවරු.",
+      challenges: [
+        { title: "අතිරික්ත නිෂ්පාදනය", description: "සම්බන්ධීකරණයකින් තොරව වගා කිරීම තොග වෙළඳපොළ මිල පහත දැමිය හැකිය.", impact: "ඉල්ලුමට වඩා සැපයුම වැඩි වූ විට නිෂ්පාදන ඉවත දැමිය හැකිය" },
+        { title: "අස්වනු පසු නාස්තිය", description: "ගැනුම්කරුවන් සහ ඉල්ලුම පිළිබඳ තොරතුරු හිඟය නිසා ප්‍රවාහනයේදී එළවළු නරක් විය හැකිය.", impact: "අස්වනු පසු පාඩු වැඩි වීම" },
+        { title: "නොගැළපෙන බෝග තේරීම", description: "දේශීය කෘෂි කලාප, පස සහ උන්නතාංශය නොසලකා වගා කිරීමෙන් අස්වැන්න අඩුවිය හැකිය.", impact: "වගා බිමෙන් ලැබෙන නිෂ්පාදනය අඩු වීම" },
+        { title: "දේශගුණ සහ මෝසම් වෙනස්වීම්", description: "හදිසි ගංවතුර සහ වියළි කාලගුණය අස්වනු කාලයේදී කුඩා ගොවීන්ට බලපායි.", impact: "කාලගුණය නිසා බෝග හානි" },
+        { title: "රෝග හඳුනාගැනීම ප්‍රමාද වීම", description: "බෝග රෝග ප්‍රමාද වී හඳුනාගැනීමෙන් එය පැතිරී නුසුදුසු රසායන භාවිතයට හේතු විය හැකිය.", impact: "ආදාන වියදම් සහ බෝග හානි වැඩි වීම" },
+        { title: "වෙළඳපොළ ප්‍රවේශයේ බාධා", description: "කුඩා ගොවීන්ට වාණිජ ගැනුම්කරුවන් වෙත සෘජු ප්‍රවේශය සීමිත විය හැකිය.", impact: "අවසාන අලෙවි වටිනාකමෙන් ලැබෙන කොටස අඩු වීම" },
+      ],
+    },
     roles: {
       farmer: "ගොවි මහතා",
       government: "කෘෂිකර්ම නිලධාරී",
@@ -425,6 +544,16 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       prevention: "වැළැක්වීමේ පියවර",
       treatments: "කෘෂිකර්ම දෙපාර්තමේන්තුව අනුමත ප්‍රතිකාර",
       officerAdvice: "කෘෂිකාර්මික උපදේශක සහාය",
+      uncertainWarning: "මෙය මූලික පරීක්ෂණ ප්‍රතිඵලයක් මිස තහවුරු කළ රෝග විනිශ්චයක් නොවේ. ප්‍රතිකාර කිරීමට පෙර කෘෂිකර්ම උපදේශකවරයෙකුගෙන් විමසන්න.",
+      matchedKbWarning: "AI රූප පරීක්ෂාව තහවුරු කළ දැනුම් පදනම් සටහනකට ගැළපුණි. මෙය මඟපෙන්වීමක් පමණි; කෘෂිකර්ම උපදේශකවරයෙකුගෙන් තහවුරු කරගන්න.",
+      noTreatmentWarning: "තහවුරු කළ ප්‍රතිකාර ක්‍රමයක් නොගැළපුණි. අනුමත උපදෙස් සඳහා ගොවිජන සේවා මධ්‍යස්ථානයෙන් විමසන්න.",
+      offlineReferenceNote: "මෙය අන්තර්ජාල රහිත දැනුම් පදනම් යොමුවක් පමණි. ප්‍රතිකාර කිරීමට පෙර කෘෂිකර්ම උපදේශකවරයෙකුගෙන් ලක්ෂණ තහවුරු කරගන්න.",
+      aiUnavailableNote: "AI රූප පරීක්ෂාව ලබාගත නොහැක. අන්තර්ජාල රහිත දැනුම් පදනමේ යොමු තොරතුරු පෙන්වයි.",
+      noKnowledgeEntry: "මෙම බෝගයට ගැළපෙන තහවුරු කළ දැනුම් පදනම් සටහනක් හමු නොවීය.",
+      officerContactLine: "ප්‍රතිකාරයක් කිරීමට පෙර ඔබේ ගොවිජන සේවා මධ්‍යස්ථානයේ කෘෂිකර්ම උපදේශකවරයාගෙන් විමසන්න.",
+      knowledgeBaseLanguageNote: "සමහර තහවුරු කළ දැනුම් පදනම් සටහන් ඉංග්‍රීසියෙන් සුරැකී ඇති අතර වෘත්තීයමය ලෙස පරිවර්තනය කර නොමැත.",
+      aiMode: "AI පරීක්ෂාව",
+      offlineMode: "අන්තර්ජාල රහිත දැනුම් පදනම",
     },
     markets: {
       title: "කෘෂි වෙළඳපොළ මිල තොරතුරු",
@@ -502,6 +631,38 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       portals: "ද්වාර",
       modules: "මොඩියුල",
       dataSources: "දත්ත මූලාශ්‍ර",
+      openNavigation: "සංචාලන මෙනුව විවෘත කරන්න",
+      closeNavigation: "සංචාලන මෙනුව වසන්න",
+      mobileNavigation: "ජංගම ඉක්මන් සංචාලනය",
+      close: "වසන්න",
+      done: "අවසන්",
+      previous: "පෙර",
+      next: "ඊළඟ",
+      continueAction: "ඉදිරියට යන්න",
+      submit: "යොමු කරන්න",
+      create: "සාදන්න",
+      delete: "මකන්න",
+      edit: "සංස්කරණය කරන්න",
+      add: "එක් කරන්න",
+      remove: "ඉවත් කරන්න",
+      publish: "පළ කරන්න",
+      upload: "උඩුගත කරන්න",
+      replace: "වෙනුවට යොදන්න",
+      search: "සොයන්න",
+      filter: "පෙරහන",
+      refresh: "නැවුම් කරන්න",
+      markAllRead: "සියල්ල කියවූ ලෙස සලකුණු කරන්න",
+      viewAll: "සියල්ල බලන්න",
+      manage: "කළමනාකරණය",
+      dismiss: "ඉවත් කරන්න",
+      approve: "අනුමත කරන්න",
+      reject: "ප්‍රතික්ෂේප කරන්න",
+      send: "යවන්න",
+      notifications: "දැනුම්දීම්",
+      notificationsUnread: "දැනුම්දීම් (නොකියවූ {count})",
+      moreNavigationOptions: "තවත් සංචාලන විකල්ප",
+      confirm: "තහවුරු කරන්න",
+      greeting: "ආයුබෝවන්, {name}",
     },
     portalNav: {
       "/farmer": "සාරාංශය",
@@ -558,6 +719,20 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       metric3Val: "40% குறைவு",
       metric3Label: "அறுவடைக்கு பிந்தைய கழிவு குறைப்பு",
     },
+    landing: {
+      challengesTitle: "விநியோகச் சங்கிலியின் சவால்கள்",
+      challengesDescription: "திட்டமிடப்படாத வேளாண்மை விவசாயிகளுக்கு இழப்புகளை ஏற்படுத்தலாம். AgriSmart உள்ளூர் வேளாண் தகவல்களை வழங்குகிறது.",
+      stakeholdersTitle: "அனைத்து பங்குதாரர்களுக்காக",
+      stakeholdersDescription: "விவசாயிகள், வேளாண் அதிகாரிகள், வணிக வாங்குநர்கள், நிர்வாகிகள் ஆகியோருக்கான தனித்தனி தளங்கள்.",
+      challenges: [
+        { title: "மிகை உற்பத்தி", description: "ஒருங்கிணைப்பில்லாத பயிரிடல் மொத்தச் சந்தை விலைகளை திடீரெனக் குறைக்கலாம்.", impact: "தேவையை விட விநியோகம் அதிகமானால் விளைபொருட்கள் வீணாகலாம்" },
+        { title: "அறுவடைக்குப் பிந்தைய வீணாக்கம்", description: "வாங்குநர் இணைப்பு மற்றும் தேவைத் தகவல் குறைவால் காய்கறிகள் போக்குவரத்தில் அழுகலாம்.", impact: "அறுவடைக்குப் பிந்தைய இழப்புகள் அதிகரிப்பு" },
+        { title: "பொருத்தமற்ற பயிர்த் தேர்வு", description: "உள்ளூர் வேளாண் மண்டலம், மண், உயரம் ஆகியவற்றைக் கருதாமல் பயிரிடுவது விளைச்சலைக் குறைக்கலாம்.", impact: "பயிரிடும் நிலத்தில் உற்பத்தி குறைவு" },
+        { title: "காலநிலை மற்றும் பருவமழை மாற்றம்", description: "திடீர் வெள்ளமும் வறட்சியும் அறுவடைக் காலத்தில் சிறு விவசாயிகளைப் பாதிக்கலாம்.", impact: "வானிலை சார்ந்த பயிர் சேதம்" },
+        { title: "நோய் கண்டறிதலில் தாமதம்", description: "பயிர் நோயைத் தாமதமாகக் கண்டறிவது பரவலுக்கும் பொருத்தமற்ற இரசாயனப் பயன்பாட்டுக்கும் வழிவகுக்கலாம்.", impact: "உள்ளீட்டுச் செலவும் பயிர்ச் சேதமும் அதிகரிப்பு" },
+        { title: "சந்தை அணுகலில் தடைகள்", description: "சிறு விவசாயிகளுக்கு வணிக வாங்குநர்களை நேரடியாக அணுகும் வாய்ப்பு குறைவாக இருக்கலாம்.", impact: "இறுதி விற்பனை மதிப்பில் குறைந்த பங்கு" },
+      ],
+    },
     roles: {
       farmer: "விவசாயி",
       government: "விவசாய அதிகாரி",
@@ -601,6 +776,16 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       prevention: "தடுப்பு முறைகள்",
       treatments: "அங்கீகரிக்கப்பட்ட சிகிச்சை முறை",
       officerAdvice: "விவசாய பயிற்றுவிப்பாளர் ஆலோசனை",
+      uncertainWarning: "இது ஆரம்பகட்ட பரிசோதனை முடிவு; உறுதிப்படுத்தப்பட்ட நோயறிதல் அல்ல. சிகிச்சைக்கு முன் விவசாயப் பயிற்றுவிப்பாளரை அணுகவும்.",
+      matchedKbWarning: "AI படப் பரிசோதனை சரிபார்க்கப்பட்ட அறிவுத் தளப் பதிவுடன் பொருந்தியது. இது ஆலோசனை மட்டுமே; விவசாயப் பயிற்றுவிப்பாளரிடம் உறுதிப்படுத்தவும்.",
+      noTreatmentWarning: "சரிபார்க்கப்பட்ட சிகிச்சை முறை பொருந்தவில்லை. அங்கீகரிக்கப்பட்ட வழிகாட்டலுக்கு கமநல சேவை நிலையத்தை அணுகவும்.",
+      offlineReferenceNote: "இது இணையமற்ற அறிவுத் தளக் குறிப்பு மட்டுமே. சிகிச்சைக்கு முன் விவசாயப் பயிற்றுவிப்பாளரிடம் அறிகுறிகளை உறுதிப்படுத்தவும்.",
+      aiUnavailableNote: "AI படப் பரிசோதனை கிடைக்கவில்லை. இணையமற்ற அறிவுத் தளக் குறிப்புகள் காட்டப்படுகின்றன.",
+      noKnowledgeEntry: "இந்தப் பயிருக்கு பொருந்தும் சரிபார்க்கப்பட்ட அறிவுத் தளப் பதிவு கிடைக்கவில்லை.",
+      officerContactLine: "சிகிச்சைக்கு முன் உங்கள் கமநல சேவை நிலைய விவசாயப் பயிற்றுவிப்பாளரை அணுகவும்.",
+      knowledgeBaseLanguageNote: "சில சரிபார்க்கப்பட்ட அறிவுத் தளப் பதிவுகள் ஆங்கிலத்தில் சேமிக்கப்பட்டுள்ளன; அவை தொழில்முறை முறையில் மொழிபெயர்க்கப்படவில்லை.",
+      aiMode: "AI பரிசோதனை",
+      offlineMode: "இணையமற்ற அறிவுத் தளம்",
     },
     markets: {
       title: "விவசாய சந்தை விலை நிலவரம்",
@@ -678,6 +863,38 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       portals: "போர்ட்டல்கள்",
       modules: "தொகுதிகள்",
       dataSources: "தரவு மூலங்கள்",
+      openNavigation: "வழிசெலுத்தல் பட்டியைத் திறக்கவும்",
+      closeNavigation: "வழிசெலுத்தல் பட்டியை மூடவும்",
+      mobileNavigation: "கைபேசி விரைவு வழிசெலுத்தல்",
+      close: "மூடு",
+      done: "முடிந்தது",
+      previous: "முந்தையது",
+      next: "அடுத்து",
+      continueAction: "தொடரவும்",
+      submit: "சமர்ப்பிக்கவும்",
+      create: "உருவாக்கவும்",
+      delete: "நீக்கவும்",
+      edit: "திருத்தவும்",
+      add: "சேர்க்கவும்",
+      remove: "அகற்றவும்",
+      publish: "வெளியிடவும்",
+      upload: "பதிவேற்றவும்",
+      replace: "மாற்றவும்",
+      search: "தேடவும்",
+      filter: "வடிகட்டி",
+      refresh: "புதுப்பிக்கவும்",
+      markAllRead: "அனைத்தையும் படித்ததாகக் குறிக்கவும்",
+      viewAll: "அனைத்தையும் பார்க்கவும்",
+      manage: "நிர்வகிக்கவும்",
+      dismiss: "நீக்கவும்",
+      approve: "ஒப்புதல் அளிக்கவும்",
+      reject: "நிராகரிக்கவும்",
+      send: "அனுப்பவும்",
+      notifications: "அறிவிப்புகள்",
+      notificationsUnread: "அறிவிப்புகள் (படிக்காதவை {count})",
+      moreNavigationOptions: "மேலும் வழிசெலுத்தல் விருப்பங்கள்",
+      confirm: "உறுதிப்படுத்தவும்",
+      greeting: "வணக்கம், {name}",
     },
     portalNav: {
       "/farmer": "மேலோட்டம்",
@@ -706,3 +923,91 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
   },
 };
+
+const COMMON_LABEL_KEYS: Record<string, keyof Translations["common"]> = {
+  Close: "close",
+  Done: "done",
+  Previous: "previous",
+  Next: "next",
+  Continue: "continueAction",
+  Submit: "submit",
+  "Submit Offer": "submit",
+  "Submit Purchase Offer": "submit",
+  Create: "create",
+  "Create User": "create",
+  "Create Invitation": "create",
+  Delete: "delete",
+  Edit: "edit",
+  Add: "add",
+  "Add Plot": "add",
+  "Add Cultivation": "add",
+  Remove: "remove",
+  "Remove photo": "remove",
+  Publish: "publish",
+  "Publish Harvest": "publish",
+  "Publish Listing": "publish",
+  "Publish Requirement": "publish",
+  Upload: "upload",
+  "Upload Photo": "upload",
+  Replace: "replace",
+  Search: "search",
+  Filter: "filter",
+  Refresh: "refresh",
+  "Re-check Health": "refresh",
+  "Mark all read": "markAllRead",
+  "View All": "viewAll",
+  "Manage": "manage",
+  Dismiss: "dismiss",
+  Approve: "approve",
+  Reject: "reject",
+  Send: "send",
+  "Send Supply Offer": "send",
+  "Call Buyer": "send",
+  Cancel: "cancel",
+  Save: "save",
+  "Save Changes": "save",
+  "Save Profile": "save",
+  "Save Cultivation": "save",
+  "Save Farm": "save",
+  "Retry": "retry",
+  "Export CSV": "exportCsv",
+  Loading: "loading",
+  Confirm: "confirm",
+};
+
+const DOMAIN_LABELS: Record<string, (translations: Translations) => string> = {
+  "Select District": (t) => t.cropRec.selectDistrict,
+  "Select district...": (t) => t.cropRec.selectDistrict,
+  "Select Season": (t) => t.cropRec.selectSeason,
+  "Cultivation Season": (t) => t.cropRec.selectSeason,
+  "Land Size (Acres)": (t) => t.cropRec.landSize,
+  "Soil Profile": (t) => t.cropRec.soilType,
+  "Soil Type": (t) => t.cropRec.soilType,
+  "Water Availability": (t) => t.cropRec.waterSource,
+  "Water Source": (t) => t.cropRec.waterSource,
+  "Analyze Suitability": (t) => t.cropRec.evaluateBtn,
+  "Suitability Score": (t) => t.cropRec.suitabilityScore,
+  "Estimated Harvest": (t) => t.cropRec.expectedHarvest,
+  "Expected Farm-Gate Price": (t) => t.cropRec.expectedPrice,
+  "Agricultural Market Price Intelligence": (t) => t.markets.title,
+  "Transport Cost Estimator": (t) => t.markets.transportCalculator,
+  "Farm Origin District": (t) => t.markets.originDistrict,
+  "Destination Economic Centre": (t) => t.markets.destinationMarket,
+  "Calculate Logistics Cost": (t) => t.markets.calculateBtn,
+  "Upload or Capture Leaf Photograph": (t) => t.disease.uploadPhoto,
+  "Run AI Disease Diagnosis": (t) => t.disease.analyzeBtn,
+  "Symptoms Observed": (t) => t.disease.symptoms[0],
+  "Prevention Methods": (t) => t.disease.prevention,
+  "Agrarian Instructor Advisory": (t) => t.disease.officerAdvice,
+  "Crop Recommendations": (t) => t.portalNav["/farmer/crop-recommendations"],
+  "Disease Detection": (t) => t.portalNav["/farmer/disease-detection"],
+  "Market Prices": (t) => t.portalNav["/farmer/market-prices"],
+  "Notifications": (t) => t.common.notifications,
+};
+
+export function translateCommonLabel(language: Language, source: string): string {
+  const domainLabel = DOMAIN_LABELS[source];
+  if (domainLabel) return domainLabel(TRANSLATIONS[language]);
+  const key = COMMON_LABEL_KEYS[source];
+  return key ? TRANSLATIONS[language].common[key] : source;
+}

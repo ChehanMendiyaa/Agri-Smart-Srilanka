@@ -9,7 +9,8 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test",
+    "check:i18n": "vitest run tests/i18n.test.ts",
+    "test:e2e": "node scripts/test-e2e.mjs",
     "seed": "tsx --conditions react-server scripts/seed.ts",
     "seed:demo": "node -e \"process.env.SEED_DEMO='true'; const { execSync } = require('child_process'); execSync('npx tsx --conditions react-server scripts/seed.ts', { stdio: 'inherit' });\"",
     "create-admin": "tsx --conditions react-server scripts/create-admin.ts"

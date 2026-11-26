@@ -4,6 +4,8 @@ import React, { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "./Button";
+import { useLanguage } from "@/components/shared/LanguageContext";
+import { translateCommonLabel } from "@/lib/i18n/translations";
 
 function useDialogFocusTrap(
   open: boolean,
@@ -82,6 +84,7 @@ export function Modal({
   children,
   footer,
 }: ModalProps) {
+  const { language } = useLanguage();
   const panelRef = useRef<HTMLDivElement>(null);
   useDialogFocusTrap(open, onClose, panelRef);
 
@@ -96,7 +99,7 @@ export function Modal({
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label={title}
+        aria-label={translateCommonLabel(language, title)}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         className={cn(
@@ -106,13 +109,13 @@ export function Modal({
       >
         <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-slate-100">
           <div className="min-w-0">
-            <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-            {description && <p className="text-xs text-slate-600 mt-0.5">{description}</p>}
+            <h2 className="text-base font-semibold text-slate-900">{translateCommonLabel(language, title)}</h2>
+            {description && <p className="text-xs text-slate-600 mt-0.5">{translateCommonLabel(language, description)}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close dialog"
+            aria-label={language === "si" ? "සංවාදය වසන්න" : language === "ta" ? "உரையாடலை மூடவும்" : "Close dialog"}
             className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X className="w-4 h-4" />
@@ -140,6 +143,7 @@ export interface DrawerProps {
 }
 
 export function Drawer({ open, onClose, title, side = "right", children }: DrawerProps) {
+  const { language } = useLanguage();
   const panelRef = useRef<HTMLDivElement>(null);
   useDialogFocusTrap(open, onClose, panelRef);
 
@@ -151,7 +155,7 @@ export function Drawer({ open, onClose, title, side = "right", children }: Drawe
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label={title}
+        aria-label={translateCommonLabel(language, title)}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         className={cn(
@@ -160,11 +164,11 @@ export function Drawer({ open, onClose, title, side = "right", children }: Drawe
         )}
       >
         <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-100">
-          <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
+          <h2 className="text-sm font-semibold text-slate-900">{translateCommonLabel(language, title)}</h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close drawer"
+            aria-label={language === "si" ? "පැති පුවරුව වසන්න" : language === "ta" ? "பக்கப் பலகையை மூடவும்" : "Close drawer"}
             className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X className="w-4 h-4" />
@@ -199,6 +203,7 @@ export function ConfirmDialog({
   danger = false,
   loading = false,
 }: ConfirmDialogProps) {
+  const { language } = useLanguage();
   return (
     <Modal
       open={open}
@@ -221,7 +226,7 @@ export function ConfirmDialog({
         </>
       }
     >
-      <p className="text-sm text-slate-600 leading-relaxed">{message}</p>
+      <p className="text-sm text-slate-600 leading-relaxed">{translateCommonLabel(language, message)}</p>
     </Modal>
   );
 }
