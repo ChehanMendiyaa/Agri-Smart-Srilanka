@@ -1,103 +1,64 @@
 "use client";
 
-import React from "react";
 import Link from "next/link";
-import { ArrowRight, MapPin, Sprout, CloudSun, Droplets } from "lucide-react";
+import { ArrowUpRight, Map, Sprout, Workflow } from "lucide-react";
 import { useLanguage } from "../shared/LanguageContext";
 
 export function Hero() {
   const { t } = useLanguage();
 
   return (
-    <section className="relative overflow-hidden py-12 sm:py-16 lg:py-24">
-      <div className="absolute inset-0 pointer-events-none opacity-70" aria-hidden="true">
-        <div className="absolute -top-36 -right-24 w-[30rem] h-[30rem] rounded-full bg-emerald-100/70 blur-3xl" />
-        <div className="absolute -bottom-40 left-[28%] w-[26rem] h-[26rem] rounded-full bg-lime-50 blur-3xl" />
-      </div>
-      <div className="relative max-w-[88rem] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <div className="lg:col-span-7 space-y-6">
-            <div className="badge bg-white/80 text-emerald-900 border border-emerald-200 shadow-sm px-3 py-1.5">
-              <span>{t.hero.badge}</span>
-            </div>
-
-            <h1 className="text-[2.5rem] sm:text-5xl lg:text-[4.5rem] font-bold text-slate-950 tracking-tight leading-[1.06] max-w-4xl">
-              {t.hero.headline}
-            </h1>
-
-            <p className="text-base sm:text-lg text-slate-600 max-w-2xl leading-relaxed">
-              {t.hero.description}
-            </p>
-
-            <div className="flex flex-col sm:flex-row flex-wrap gap-3 pt-1">
-              <Link href="/login?mode=register" className="btn-primary px-6 py-3.5 rounded-xl">
-                <span>{t.auth.registerTab}</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
-              <Link href="/login" className="btn-secondary px-5 py-3.5 rounded-xl">
-                {t.auth.signInTab}
-              </Link>
-              <Link href="#crop-intelligence" className="btn-secondary px-5 py-3.5 rounded-xl">
-                {t.hero.ctaSecondary}
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-3 gap-4 sm:gap-8 pt-6 mt-2 border-t border-slate-200/80 max-w-xl">
-              <div>
-                <div className="text-lg sm:text-xl font-semibold text-slate-900">
-                  {t.hero.metric1Val}
-                </div>
-                <div className="text-xs text-slate-600 mt-0.5">{t.hero.metric1Label}</div>
-              </div>
-              <div>
-                <div className="text-lg sm:text-xl font-semibold text-slate-900">
-                  {t.hero.metric2Val}
-                </div>
-                <div className="text-xs text-slate-600 mt-0.5">{t.hero.metric2Label}</div>
-              </div>
-              <div>
-                <div className="text-lg sm:text-xl font-semibold text-slate-900">
-                  {t.hero.metric3Val}
-                </div>
-                <div className="text-xs text-slate-600 mt-0.5">{t.hero.metric3Label}</div>
-              </div>
-            </div>
+    <section className="relative overflow-hidden border-b border-border bg-surface-warm">
+      <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1.05fr_.95fr] lg:px-8 lg:py-24">
+        <div className="max-w-2xl">
+          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-white px-3 py-1.5 text-sm font-medium text-primary">
+            <Sprout className="h-4 w-4" aria-hidden="true" />
+            <span>{t.hero.badge}</span>
           </div>
+          <h1 className="text-balance text-4xl font-semibold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+            {t.hero.headline}
+          </h1>
+          <p className="mt-6 max-w-xl text-pretty text-base leading-8 text-muted-foreground sm:text-lg">
+            {t.hero.description}
+          </p>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <Link href="/login?mode=register" className="btn-primary min-h-11 justify-center px-5 py-3">
+              <span>{t.auth.registerTab}</span>
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <Link href="/login" className="btn-secondary min-h-11 justify-center px-5 py-3">
+              {t.auth.signInTab}
+            </Link>
+          </div>
+        </div>
 
-          <div className="hidden lg:block lg:col-span-5">
-            <div className="hero-panel min-h-[27rem] rounded-[2rem] p-7 shadow-[0_30px_70px_rgba(20,83,45,0.24)]">
-              <div className="absolute inset-0 opacity-30" aria-hidden="true" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, rgba(255,255,255,.32) 1px, transparent 0)", backgroundSize: "22px 22px" }} />
-              <div className="relative flex flex-col justify-between min-h-[22rem]">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="max-w-xs">
-                    <span className="badge bg-white/10 border border-white/15 text-emerald-50">{t.common.demoData}</span>
-                    <h2 className="text-2xl xl:text-3xl font-semibold tracking-tight mt-5">{t.cropRec.title}</h2>
-                    <p className="text-sm text-emerald-50/80 leading-relaxed mt-2">{t.cropRec.subtitle}</p>
-                  </div>
-                  <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center">
-                    <MapPin className="w-5 h-5 text-lime-200" aria-hidden="true" />
-                  </div>
-                </div>
-
-                <div className="relative mt-8">
-                  <div className="absolute inset-0 rounded-full bg-lime-300/15 blur-3xl" aria-hidden="true" />
-                  <div className="relative grid grid-cols-2 gap-3">
-                    {[t.cropRec.selectDistrict, t.cropRec.soilType, t.cropRec.selectSeason, t.cropRec.waterSource].map((label, index) => (
-                      <div key={label} className="rounded-2xl border border-white/15 bg-white/[0.08] p-4 backdrop-blur-sm">
-                        <div className="flex items-center gap-2 text-emerald-50/70 text-xs">
-                          {index === 0 ? <MapPin className="w-4 h-4" /> : index === 1 ? <Sprout className="w-4 h-4" /> : index === 2 ? <CloudSun className="w-4 h-4" /> : <Droplets className="w-4 h-4" />}
-                          <span>{label}</span>
-                        </div>
-                        <div className="mt-4 flex items-center gap-1.5" aria-hidden="true">
-                          <span className="w-1.5 h-1.5 rounded-full bg-lime-300" />
-                          <span className="h-px flex-1 bg-white/20" />
-                          <span className="w-1.5 h-1.5 rounded-full bg-white/45" />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
+        <div className="relative mx-auto w-full max-w-xl" aria-hidden="true">
+          <div className="absolute -inset-5 rounded-[2rem] bg-primary/5" />
+          <div className="relative overflow-hidden rounded-2xl border border-border bg-white p-5 shadow-card sm:p-7">
+            <svg viewBox="0 0 600 420" className="h-auto w-full" fill="none" role="presentation">
+              <rect x="1" y="1" width="598" height="418" rx="20" fill="var(--surface-warm)" />
+              <path d="M25 310C107 257 165 278 232 224C294 174 350 183 412 128C468 79 519 87 575 42" stroke="var(--earth-line)" strokeWidth="2" />
+              <path d="M25 355C102 302 169 324 248 263C319 208 370 219 436 161C492 112 537 119 575 89" stroke="var(--earth-border)" strokeWidth="2" />
+              <path d="M25 397C102 352 179 369 265 309C336 259 394 266 456 209C507 163 547 169 575 145" stroke="var(--earth-line)" strokeWidth="2" />
+              <path d="M72 261C150 205 215 214 269 170C329 120 367 132 431 79" stroke="var(--earth-border)" strokeWidth="2" />
+              <path d="M141 396V225M225 396V255M309 396V216M393 396V178M477 396V135" stroke="var(--earth-grid)" strokeWidth="1.5" />
+              <path d="M52 341H556M52 298H556M52 255H556M52 212H556M52 169H556M52 126H556" stroke="var(--earth-grid)" strokeWidth="1.5" />
+              <path d="M119 332C167 298 191 315 240 278S325 246 368 213s69-25 112-59" stroke="var(--brand-forest)" strokeWidth="4" strokeLinecap="round" />
+              <circle cx="119" cy="332" r="7" fill="var(--brand-forest)" stroke="white" strokeWidth="4" />
+              <circle cx="240" cy="278" r="7" fill="var(--brand-forest)" stroke="white" strokeWidth="4" />
+              <circle cx="368" cy="213" r="7" fill="var(--brand-forest)" stroke="white" strokeWidth="4" />
+              <circle cx="480" cy="154" r="7" fill="var(--brand-forest)" stroke="white" strokeWidth="4" />
+              <rect x="334" y="40" width="208" height="92" rx="14" fill="white" stroke="var(--earth-border)" />
+              <circle cx="365" cy="73" r="15" fill="var(--surface-green)" />
+              <path d="M359 73l4 4 8-9" stroke="var(--brand-forest)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+              <rect x="390" y="62" width="119" height="8" rx="4" fill="var(--earth-line)" />
+              <rect x="390" y="79" width="86" height="6" rx="3" fill="var(--earth-grid)" />
+              <rect x="355" y="105" width="154" height="6" rx="3" fill="var(--earth-grid)" />
+            </svg>
+            <div className="mt-4 flex items-center gap-3 border-t border-border pt-4 text-sm text-muted-foreground">
+              <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary/10 text-primary"><Map className="h-4 w-4" /></span>
+              <span className="min-w-0 flex-1">{t.landing.visualCaption}</span>
+              <Workflow className="h-4 w-4 shrink-0 text-primary" />
             </div>
           </div>
         </div>

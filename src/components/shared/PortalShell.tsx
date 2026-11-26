@@ -283,7 +283,7 @@ export function PortalShell({
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        {/* Top Brand + User */}
+        {/* Brand and compact mobile account context */}
         <div className="p-4 border-b border-slate-100">
           <div className="flex items-center justify-between gap-2">
             <Link href="/" className="flex items-center gap-2 min-w-0">
@@ -296,11 +296,6 @@ export function PortalShell({
               </span>
             </Link>
             <div className="flex items-center gap-1">
-              {notificationsHref && (
-                <div className="hidden md:block">
-                  <NotificationBell unreadCount={liveUnread} href={notificationsHref} />
-                </div>
-              )}
               <button
                 type="button"
                 onClick={() => setSidebarOpen(false)}
@@ -312,7 +307,7 @@ export function PortalShell({
             </div>
           </div>
 
-          <div className="mt-4 p-3 rounded-lg bg-slate-50 border border-slate-200/80">
+          <div className="mt-4 p-3 rounded-lg bg-slate-50 border border-slate-200/80 md:hidden">
             <div className="flex items-center justify-between">
               <span className="text-2xs font-medium text-slate-600">{localizedPortalName}</span>
               <span className={`w-2 h-2 rounded-full ${styles.dot}`} aria-hidden="true" />
@@ -357,7 +352,7 @@ export function PortalShell({
         {/* Footer */}
         <div className="p-3 border-t border-slate-100 space-y-2.5">
           {showLanguageSwitcher && (
-            <div className="flex items-center justify-between px-1">
+            <div className="md:hidden flex items-center justify-between px-1">
               <span className="text-xs font-medium text-slate-600">{t.common.language}</span>
               <LanguageSwitcher compact />
             </div>

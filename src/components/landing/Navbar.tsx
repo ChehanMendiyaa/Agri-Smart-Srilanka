@@ -8,14 +8,12 @@ import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 
 export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { language, setLanguage, t } = useLanguage();
+  const { t } = useLanguage();
 
   const navLinks = [
-    { label: t.nav.features, href: "#challenges" },
-    { label: t.nav.cropIntelligence, href: "#crop-intelligence" },
-    { label: t.nav.diseaseDetection, href: "#disease-ai" },
-    { label: t.nav.forecasting, href: "#national-demand" },
+    { label: t.nav.features, href: "#features" },
     { label: t.common.portals, href: "#stakeholders" },
+    { label: t.common.dataSources, href: "#trust" },
   ];
 
   return (
@@ -81,20 +79,7 @@ export function Navbar() {
           <div className="space-y-4 pt-6 border-t border-slate-100">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-slate-600">{t.common.language}</span>
-              <div className="flex items-center gap-1">
-                {(["en", "si", "ta"] as const).map((lang) => (
-                  <button
-                    key={lang}
-                    type="button"
-                    onClick={() => setLanguage(lang)}
-                    className={`px-2.5 py-1 rounded text-xs font-medium ${
-                      language === lang ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-700"
-                    }`}
-                  >
-                    {lang === "en" ? "EN" : lang === "si" ? "සිං" : "தமி"}
-                  </button>
-                ))}
-              </div>
+              <LanguageSwitcher compact />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <Link
