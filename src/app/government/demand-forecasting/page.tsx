@@ -207,23 +207,23 @@ export default function GovernmentDemandForecastingPage() {
             <div className="h-80 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                  <XAxis dataKey="name" stroke="#64748b" fontSize={11} />
-                  <YAxis stroke="#64748b" fontSize={11} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" />
+                  <XAxis dataKey="name" stroke="var(--chart-neutral)" fontSize={11} />
+                  <YAxis stroke="var(--chart-neutral)" fontSize={11} />
                   <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
                   <Legend wrapperStyle={{ fontSize: "12px" }} />
-                  <Bar dataKey="Demand" name="Baseline Demand (MT)" fill="#2563eb" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="Demand" name="Baseline Demand (MT)" fill="var(--chart-secondary)" radius={[4, 4, 0, 0]} />
                   <Bar
                     dataKey="BaselineSupply"
                     name="Baseline Supply (MT)"
                     stackId="sup"
-                    fill="#10b981"
+                    fill="var(--chart-primary)"
                   />
                   <Bar
                     dataKey="RegisteredSupply"
                     name="Registered Supply (MT)"
                     stackId="sup"
-                    fill="#f59e0b"
+                    fill="var(--chart-tertiary)"
                     radius={[4, 4, 0, 0]}
                   />
                 </BarChart>

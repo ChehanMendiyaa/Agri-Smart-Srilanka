@@ -2,6 +2,7 @@
 
 import React from "react";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/components/shared/LanguageContext";
 
 export interface TabOption {
   id: string;
@@ -22,12 +23,13 @@ export function Tabs({
   value,
   onChange,
   className,
-  "aria-label": ariaLabel = "Section tabs",
+  "aria-label": ariaLabel,
 }: TabsProps) {
+  const { t } = useLanguage();
   return (
     <div
       role="tablist"
-      aria-label={ariaLabel}
+      aria-label={ariaLabel || t.common.sectionTabs}
       className={cn(
         "inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-slate-100 border border-slate-200",
         className

@@ -19,18 +19,8 @@ export interface Translations {
     badge: string;
     headline: string;
     description: string;
-    ctaPrimary: string;
-    ctaSecondary: string;
-    metric1Val: string;
-    metric1Label: string;
-    metric2Val: string;
-    metric2Label: string;
-    metric3Val: string;
-    metric3Label: string;
   };
   landing: {
-    challengesTitle: string;
-    challengesDescription: string;
     featuresTitle: string;
     featuresDescription: string;
     features: Array<{ title: string; description: string }>;
@@ -39,7 +29,6 @@ export interface Translations {
     trustDescription: string;
     stakeholdersTitle: string;
     stakeholdersDescription: string;
-    challenges: Array<{ title: string; description: string; impact: string }>;
   };
   roles: {
     farmer: string;
@@ -114,6 +103,16 @@ export interface Translations {
     allRightsReserved: string;
     dataSources: string[];
   };
+  map: {
+    loading: string;
+    name: string;
+    districts: string;
+    farms: string;
+    mapView: string;
+    listView: string;
+    elevation: string;
+    alternative: string;
+  };
   auth: {
     signInTitle: string;
     signInSubtitle: string;
@@ -133,8 +132,6 @@ export interface Translations {
     registerBtn: string;
     registering: string;
     backToHome: string;
-    demoQuickFill: string;
-    demoNotice: string;
     invalidEmail: string;
     passwordRequired: string;
     passwordMin: string;
@@ -176,6 +173,9 @@ export interface Translations {
     closeNavigation: string;
     mobileNavigation: string;
     close: string;
+    closeDialog: string;
+    closeDrawer: string;
+    sectionTabs: string;
     done: string;
     previous: string;
     next: string;
@@ -253,18 +253,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       headline: "Empowering Sri Lankan Agriculture with Artificial Intelligence",
       description:
         "Connecting farmers, markets and government through intelligent agricultural planning, climate insights and AI-powered recommendations.",
-      ctaPrimary: "Get Started",
-      ctaSecondary: "Explore Platform",
-      metric1Val: "25 Districts",
-      metric1Label: "Complete Agro-Ecological Mapping",
-      metric2Val: "94.2%",
-      metric2Label: "Cultivation Forecasting Accuracy",
-      metric3Val: "40% Less",
-      metric3Label: "Post-Harvest Waste Reduction",
     },
     landing: {
-      challengesTitle: "Challenges Across the Supply Chain",
-      challengesDescription: "Structural inefficiencies cost Sri Lankan farmers billions annually. AgriSmart replaces guesswork with localized agricultural data.",
       featuresTitle: "Agricultural tools, connected in one place",
       featuresDescription: "Clear workflows for farm planning, crop screening, weather, markets and public-sector monitoring.",
       features: [
@@ -280,14 +270,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       trustDescription: "Reference data, observations, forecasts and AI screening are labelled so users can understand how to interpret them.",
       stakeholdersTitle: "Built for Every Stakeholder",
       stakeholdersDescription: "Dedicated portals tailored for farmers, agrarian officers, commercial buyers, and administrators.",
-      challenges: [
-        { title: "Overproduction & Gluts", description: "Uncoordinated planting triggers sudden price collapses at wholesale centres.", impact: "Produce may be discarded when supply exceeds demand" },
-        { title: "Post-Harvest Wastage", description: "Gaps in buyer matching and demand visibility can cause fresh vegetables to spoil in transit.", impact: "Higher losses after harvest" },
-        { title: "Unsuitable Crop Selection", description: "Planting without considering local agro-ecological zones, soil, and elevation can reduce yield potential.", impact: "Lower output from cultivated land" },
-        { title: "Climate & Monsoon Volatility", description: "Flash floods and dry spells can put smallholders at risk during harvest periods.", impact: "Weather-related crop losses" },
-        { title: "Delayed Disease Diagnosis", description: "Late identification of crop disease can allow it to spread and lead to unsuitable chemical use.", impact: "Higher input costs and crop damage" },
-        { title: "Fragmented Market Access", description: "Smallholders can lack direct access to commercial buyers, reducing farmgate margins.", impact: "Limited share of the final sale value" },
-      ],
     },
     roles: {
       farmer: "Farmer",
@@ -362,6 +344,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       allRightsReserved: "AgriSmart Sri Lanka. All Rights Reserved.",
       dataSources: ["Department of Agriculture (DOA)", "Natural Resources Management Centre", "CBSL & HARTI Price Bulletins", "OpenStreetMap & Open-Meteo"],
     },
+    map: { loading: "Loading map…", name: "Sri Lanka agricultural map", districts: "Districts", farms: "Farms", mapView: "Map", listView: "District list", elevation: "Elevation", alternative: "District list view is available as an alternative to the map." },
     auth: {
       signInTitle: "Sign in to your portal",
       signInSubtitle: "Enter your email and password to access your AgriSmart workspace.",
@@ -381,8 +364,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       registerBtn: "Create Farmer Account",
       registering: "Creating account...",
       backToHome: "Back to Home",
-      demoQuickFill: "Demo quick fill",
-      demoNotice: "Demo mode is enabled. Click a role to prefill its seeded demo account.",
       invalidEmail: "Enter a valid email address.",
       passwordRequired: "Password is required.",
       passwordMin: "Password must be at least 8 characters.",
@@ -424,6 +405,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       closeNavigation: "Close navigation menu",
       mobileNavigation: "Mobile quick navigation",
       close: "Close",
+      closeDialog: "Close dialog",
+      closeDrawer: "Close drawer",
+      sectionTabs: "Section tabs",
       done: "Done",
       previous: "Previous",
       next: "Next",
@@ -499,18 +483,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       headline: "කෘතිම බුද්ධියෙන් ශ්‍රී ලාංකේය ගොවිබිම් සවිබල ගන්වමු",
       description:
         "බුද්ධිමත් කෘෂිකාර්මික සැලසුම්කරණය, දේශගුණික තොරතුරු සහ AI නිර්දේශ හරහා ගොවීන්, වෙළඳපොළ සහ රජය එකිනෙක සම්බන්ධ කිරීම.",
-      ctaPrimary: "දැන්ම ආරම්භ කරන්න",
-      ctaSecondary: "විස්තර සොයාබලන්න",
-      metric1Val: "දිස්ත්‍රික්ක 25ම",
-      metric1Label: "පූර්ණ කෘෂි-පාරිසරික කලාප සිතියම්ගත කිරීම",
-      metric2Val: "94.2%",
-      metric2Label: "වගා ඉල්ලුම් පුරෝකථන නිරවද්‍යතාව",
-      metric3Val: "40% ක අඩුවක්",
-      metric3Label: "අස්වනු නාස්තිය අවම කිරීම",
     },
     landing: {
-      challengesTitle: "සැපයුම් දාමයේ අභියෝග",
-      challengesDescription: "සැලසුම් නොකළ කෘෂිකාර්මික කටයුතු ගොවීන්ට අලාභ ඇති කළ හැකිය. AgriSmart දේශීය කෘෂිකාර්මික තොරතුරු ලබාදෙයි.",
       featuresTitle: "කෘෂිකාර්මික මෙවලම් එකම තැනකින්",
       featuresDescription: "ගොවිපළ සැලසුම්, බෝග පරීක්ෂණ, කාලගුණය, වෙළඳපොළ සහ රාජ්‍ය අධීක්ෂණය සඳහා පැහැදිලි ක්‍රියාමාර්ග.",
       features: [
@@ -526,14 +500,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       trustDescription: "යොමු දත්ත, නිරීක්ෂණ, අනාවැකි සහ AI පරීක්ෂණ ඒවා නිවැරදිව තේරුම් ගැනීමට ලේබල් කර ඇත.",
       stakeholdersTitle: "සියලු පාර්ශ්වයන් සඳහා",
       stakeholdersDescription: "ගොවීන්, කෘෂිකර්ම නිලධාරීන්, වාණිජ ගැනුම්කරුවන් සහ පරිපාලකයන් සඳහා වෙනම පුවරු.",
-      challenges: [
-        { title: "අතිරික්ත නිෂ්පාදනය", description: "සම්බන්ධීකරණයකින් තොරව වගා කිරීම තොග වෙළඳපොළ මිල පහත දැමිය හැකිය.", impact: "ඉල්ලුමට වඩා සැපයුම වැඩි වූ විට නිෂ්පාදන ඉවත දැමිය හැකිය" },
-        { title: "අස්වනු පසු නාස්තිය", description: "ගැනුම්කරුවන් සහ ඉල්ලුම පිළිබඳ තොරතුරු හිඟය නිසා ප්‍රවාහනයේදී එළවළු නරක් විය හැකිය.", impact: "අස්වනු පසු පාඩු වැඩි වීම" },
-        { title: "නොගැළපෙන බෝග තේරීම", description: "දේශීය කෘෂි කලාප, පස සහ උන්නතාංශය නොසලකා වගා කිරීමෙන් අස්වැන්න අඩුවිය හැකිය.", impact: "වගා බිමෙන් ලැබෙන නිෂ්පාදනය අඩු වීම" },
-        { title: "දේශගුණ සහ මෝසම් වෙනස්වීම්", description: "හදිසි ගංවතුර සහ වියළි කාලගුණය අස්වනු කාලයේදී කුඩා ගොවීන්ට බලපායි.", impact: "කාලගුණය නිසා බෝග හානි" },
-        { title: "රෝග හඳුනාගැනීම ප්‍රමාද වීම", description: "බෝග රෝග ප්‍රමාද වී හඳුනාගැනීමෙන් එය පැතිරී නුසුදුසු රසායන භාවිතයට හේතු විය හැකිය.", impact: "ආදාන වියදම් සහ බෝග හානි වැඩි වීම" },
-        { title: "වෙළඳපොළ ප්‍රවේශයේ බාධා", description: "කුඩා ගොවීන්ට වාණිජ ගැනුම්කරුවන් වෙත සෘජු ප්‍රවේශය සීමිත විය හැකිය.", impact: "අවසාන අලෙවි වටිනාකමෙන් ලැබෙන කොටස අඩු වීම" },
-      ],
     },
     roles: {
       farmer: "ගොවි මහතා",
@@ -608,6 +574,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       allRightsReserved: "ඇග්‍රිස්මාර්ට් ශ්‍රී ලංකා. සියලු හිමිකම් ඇවිරිණි.",
       dataSources: ["කෘෂිකර්ම දෙපාර්තමේන්තුව (DOA)", "ස්වාභාවික සම්පත් කළමනාකරණ මධ්‍යස්ථානය", "CBSL සහ HARTI මිල නිවේදන", "OpenStreetMap සහ Open-Meteo"],
     },
+    map: { loading: "සිතියම පූරණය වෙමින්…", name: "ශ්‍රී ලංකා කෘෂිකාර්මික සිතියම", districts: "දිස්ත්‍රික්ක", farms: "ගොවිපළ", mapView: "සිතියම", listView: "දිස්ත්‍රික් ලැයිස්තුව", elevation: "උන්නතාංශය", alternative: "සිතියම වෙනුවට දිස්ත්‍රික් ලැයිස්තුව භාවිත කළ හැකිය." },
     auth: {
       signInTitle: "ඔබගේ ගිණුමට පිවිසෙන්න",
       signInSubtitle: "AgriSmart වැඩබිම වෙත පිවිසීමට ඔබගේ විද්‍යුත් තැපෑල සහ මුරපදය ඇතුළත් කරන්න.",
@@ -627,8 +594,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       registerBtn: "ගොවි ගිණුම සාදන්න",
       registering: "ගිණුම සාදමින් පවතී...",
       backToHome: "මුල් පිටුවට",
-      demoQuickFill: "නිදර්ශන පිවිසුම",
-      demoNotice: "නිදර්ශන ප්‍රකාරය සක්‍රීයයි. පරීක්ෂණ ගිණුම පිරවීමට භූමිකාවක් තෝරන්න.",
       invalidEmail: "වලංගු විද්‍යුත් තැපැල් ලිපිනයක් ඇතුළත් කරන්න.",
       passwordRequired: "මුරපදය අවශ්‍ය වේ.",
       passwordMin: "මුරපදය අවම වශයෙන් අක්ෂර 8 ක් විය යුතුය.",
@@ -670,6 +635,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       closeNavigation: "සංචාලන මෙනුව වසන්න",
       mobileNavigation: "ජංගම ඉක්මන් සංචාලනය",
       close: "වසන්න",
+      closeDialog: "සංවාදය වසන්න",
+      closeDrawer: "පැති පුවරුව වසන්න",
+      sectionTabs: "අංශ ටැබ්",
       done: "අවසන්",
       previous: "පෙර",
       next: "ඊළඟ",
@@ -745,18 +713,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       headline: "செயற்கை நுண்ணறிவால் இலங்கை விவசாயத்தை வலுப்படுத்துவோம்",
       description:
         "புத்திசாலித்தனமான விவசாய திட்டமிடல், காலநிலை வழிகாட்டல் மற்றும் AI பரிந்துரைகள் மூலம் விவசாயிகள், சந்தை மற்றும் அரசை இணைக்கிறது.",
-      ctaPrimary: "தொடங்குங்கள்",
-      ctaSecondary: "ஆராயுங்கள்",
-      metric1Val: "25 மாவட்டங்கள்",
-      metric1Label: "முழுமையான விவசாய-சூழலியல் வரைபடம்",
-      metric2Val: "94.2%",
-      metric2Label: "பயிர் தேவை முன்னறிவிப்பு துல்லியம்",
-      metric3Val: "40% குறைவு",
-      metric3Label: "அறுவடைக்கு பிந்தைய கழிவு குறைப்பு",
     },
     landing: {
-      challengesTitle: "விநியோகச் சங்கிலியின் சவால்கள்",
-      challengesDescription: "திட்டமிடப்படாத வேளாண்மை விவசாயிகளுக்கு இழப்புகளை ஏற்படுத்தலாம். AgriSmart உள்ளூர் வேளாண் தகவல்களை வழங்குகிறது.",
       featuresTitle: "வேளாண் கருவிகள் ஒரே இடத்தில்",
       featuresDescription: "பண்ணைத் திட்டமிடல், பயிர் பரிசோதனை, வானிலை, சந்தை மற்றும் அரசுத் துறை கண்காணிப்புக்கான தெளிவான செயல்முறைகள்.",
       features: [
@@ -772,14 +730,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       trustDescription: "குறிப்புத் தரவு, அவதானிப்புகள், முன்னறிவிப்புகள் மற்றும் AI பரிசோதனைகள் சரியாகப் புரிந்துகொள்ள லேபிளிடப்படுகின்றன.",
       stakeholdersTitle: "அனைத்து பங்குதாரர்களுக்காக",
       stakeholdersDescription: "விவசாயிகள், வேளாண் அதிகாரிகள், வணிக வாங்குநர்கள், நிர்வாகிகள் ஆகியோருக்கான தனித்தனி தளங்கள்.",
-      challenges: [
-        { title: "மிகை உற்பத்தி", description: "ஒருங்கிணைப்பில்லாத பயிரிடல் மொத்தச் சந்தை விலைகளை திடீரெனக் குறைக்கலாம்.", impact: "தேவையை விட விநியோகம் அதிகமானால் விளைபொருட்கள் வீணாகலாம்" },
-        { title: "அறுவடைக்குப் பிந்தைய வீணாக்கம்", description: "வாங்குநர் இணைப்பு மற்றும் தேவைத் தகவல் குறைவால் காய்கறிகள் போக்குவரத்தில் அழுகலாம்.", impact: "அறுவடைக்குப் பிந்தைய இழப்புகள் அதிகரிப்பு" },
-        { title: "பொருத்தமற்ற பயிர்த் தேர்வு", description: "உள்ளூர் வேளாண் மண்டலம், மண், உயரம் ஆகியவற்றைக் கருதாமல் பயிரிடுவது விளைச்சலைக் குறைக்கலாம்.", impact: "பயிரிடும் நிலத்தில் உற்பத்தி குறைவு" },
-        { title: "காலநிலை மற்றும் பருவமழை மாற்றம்", description: "திடீர் வெள்ளமும் வறட்சியும் அறுவடைக் காலத்தில் சிறு விவசாயிகளைப் பாதிக்கலாம்.", impact: "வானிலை சார்ந்த பயிர் சேதம்" },
-        { title: "நோய் கண்டறிதலில் தாமதம்", description: "பயிர் நோயைத் தாமதமாகக் கண்டறிவது பரவலுக்கும் பொருத்தமற்ற இரசாயனப் பயன்பாட்டுக்கும் வழிவகுக்கலாம்.", impact: "உள்ளீட்டுச் செலவும் பயிர்ச் சேதமும் அதிகரிப்பு" },
-        { title: "சந்தை அணுகலில் தடைகள்", description: "சிறு விவசாயிகளுக்கு வணிக வாங்குநர்களை நேரடியாக அணுகும் வாய்ப்பு குறைவாக இருக்கலாம்.", impact: "இறுதி விற்பனை மதிப்பில் குறைந்த பங்கு" },
-      ],
     },
     roles: {
       farmer: "விவசாயி",
@@ -854,6 +804,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       allRightsReserved: "அக்ரிஸ்மார்ட் இலங்கை. அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை.",
       dataSources: ["விவசாயத் திணைக்களம் (DOA)", "இயற்கை வள மேலாண்மை மையம்", "CBSL மற்றும் HARTI விலை அறிவிப்புகள்", "OpenStreetMap மற்றும் Open-Meteo"],
     },
+    map: { loading: "வரைபடம் ஏற்றப்படுகிறது…", name: "இலங்கை வேளாண் வரைபடம்", districts: "மாவட்டங்கள்", farms: "பண்ணைகள்", mapView: "வரைபடம்", listView: "மாவட்டப் பட்டியல்", elevation: "உயரம்", alternative: "வரைபடத்திற்குப் பதிலாக மாவட்டப் பட்டியலையும் பயன்படுத்தலாம்." },
     auth: {
       signInTitle: "உங்கள் கணக்கில் உள்நுழைக",
       signInSubtitle: "உங்கள் AgriSmart பணியிடத்தை அணுக மின்னஞ்சல் மற்றும் கடவுச்சொல்லை உள்ளிடவும்.",
@@ -873,8 +824,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       registerBtn: "விவசாயி கணக்கை உருவாக்கு",
       registering: "கணக்கு உருவாக்கப்படுகிறது...",
       backToHome: "முகப்புக்குத் திரும்பு",
-      demoQuickFill: "மாதிரி விரைவு நிரப்புதல்",
-      demoNotice: "மாதிரி பயன்முறை இயக்கத்தில் உள்ளது. சோதனை கணக்கை நிரப்ப ஒரு பங்கைத் தேர்ந்தெடுக்கவும்.",
       invalidEmail: "சரியான மின்னஞ்சல் முகவரியை உள்ளிடவும்.",
       passwordRequired: "கடவுச்சொல் தேவை.",
       passwordMin: "கடவுச்சொல் குறைந்தது 8 எழுத்துகள் இருக்க வேண்டும்.",
@@ -916,6 +865,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       closeNavigation: "வழிசெலுத்தல் பட்டியை மூடவும்",
       mobileNavigation: "கைபேசி விரைவு வழிசெலுத்தல்",
       close: "மூடு",
+      closeDialog: "உரையாடலை மூடு",
+      closeDrawer: "பக்கப் பலகையை மூடு",
+      sectionTabs: "பிரிவு தாவல்கள்",
       done: "முடிந்தது",
       previous: "முந்தையது",
       next: "அடுத்து",

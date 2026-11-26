@@ -5,20 +5,21 @@ import { Card } from "./Card";
 import { cn } from "@/lib/utils";
 
 export const CHART_COLORS = {
-  primary: "#059669",
-  secondary: "#2563eb",
-  amber: "#d97706",
-  lime: "#84cc16",
-  slate: "#475569",
-  danger: "#dc2626",
+  primary: "var(--chart-primary)",
+  secondary: "var(--chart-secondary)",
+  tertiary: "var(--chart-tertiary)",
+  positive: "var(--chart-positive)",
+  lime: "var(--chart-area)",
+  neutral: "var(--chart-neutral)",
+  danger: "var(--chart-danger)",
 } as const;
 
 export const CHART_TOOLTIP_STYLE: React.CSSProperties = {
-  backgroundColor: "#0f172a",
-  borderRadius: "8px",
-  color: "#ffffff",
+  backgroundColor: "var(--text)",
+  borderRadius: "var(--radius-sm)",
+  color: "var(--surface)",
   fontSize: "12px",
-  border: "none",
+  border: "1px solid var(--border-hex)",
 };
 
 export interface ChartCardProps {

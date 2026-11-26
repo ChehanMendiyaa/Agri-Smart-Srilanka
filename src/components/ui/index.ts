@@ -9,6 +9,7 @@ export * from "./Modal";
 export * from "./Toast";
 export * from "./States";
 export * from "./DataTable";
+export * from "./FilterBar";
 export * from "./ChartCard";
 export * from "./LanguageSwitcher";
 export * from "./NotificationBell";

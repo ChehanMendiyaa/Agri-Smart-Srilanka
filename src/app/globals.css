@@ -4,17 +4,17 @@
 
 :root {
   color-scheme: light;
-  --radius-xs: 0.375rem;
-  --radius-sm: 0.625rem;
-  --radius-md: 0.875rem;
-  --radius-lg: 1.125rem;
-  --radius-xl: 1.5rem;
+  --radius-xs: 0.5rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1rem;
   --radius: var(--radius-md);
   --sidebar-width: 17rem;
   --content-width: 88rem;
   --space-page: clamp(1rem, 2.5vw, 2rem);
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 12px 32px rgb(15 23 42 / 0.045);
-  --shadow-float: 0 18px 48px rgb(15 23 42 / 0.14);
+  --shadow-card: 0 1px 2px rgb(28 25 23 / 0.035), 0 8px 24px rgb(28 25 23 / 0.035);
+  --shadow-float: 0 16px 40px rgb(28 25 23 / 0.12);
   --motion-fast: 150ms;
   --motion-base: 220ms;
   --z-sticky: 20;
@@ -25,18 +25,41 @@
   --font-sinhala: "Noto Sans Sinhala", var(--font-english);
   --font-tamil: "Noto Sans Tamil", var(--font-english);
   --font-sans-stack: "Inter", "Noto Sans Sinhala", "Noto Sans Tamil", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-size-display: clamp(2.5rem, 5vw, 4rem);
+  --font-size-h1: clamp(2rem, 4vw, 3rem);
+  --font-size-h2: clamp(1.5rem, 3vw, 2rem);
+  --font-size-h3: 1.125rem;
+  --font-size-body: 1rem;
+  --font-size-small: 0.875rem;
+  --font-size-caption: 0.75rem;
 
   --brand-forest: #14532d;
+  --brand-primary: #166534;
   --brand-green: #16a34a;
   --brand-fresh: #22c55e;
+  --accent-harvest: #a16207;
+  --accent-harvest-soft: #fef3c7;
+  --accent-water: #0369a1;
   --surface: #ffffff;
-  --surface-muted: #f5f8f5;
+  --surface-warm: #fafaf7;
+  --surface-muted: #fafaf7;
   --surface-green: #f0fdf4;
-  --border: 214 32% 91%;
-  --border-hex: #e3eae4;
+  --border: 40 16% 88%;
+  --border-hex: #e7e3d8;
+  --earth-border: #c8d7c4;
+  --earth-line: #d9e4d6;
+  --earth-grid: #e8e5da;
+  --chart-primary: #166534;
+  --chart-secondary: #0369a1;
+  --chart-tertiary: #a16207;
+  --chart-positive: #16a34a;
+  --chart-neutral: #57534e;
+  --chart-danger: #b91c1c;
+  --chart-grid: #e7e3d8;
+  --chart-area: #dcfce7;
   --ring: 142 72% 29%;
-  --text: #0f172a;
-  --text-muted: #475569;
+  --text: #1c1917;
+  --text-muted: #57534e;
   --accent-solid: var(--brand-green);
   --accent-solid-hover: #15803d;
   --accent-bg: #f0fdf4;
@@ -129,8 +152,8 @@
   }
 
   .card:hover {
-    border-color: #cbd8cd;
-    box-shadow: 0 14px 36px rgb(15 23 42 / 0.07);
+    border-color: var(--earth-border);
+    box-shadow: var(--shadow-card);
   }
 
   .stat-card {
@@ -148,6 +171,18 @@
   .section {
     @apply py-16 md:py-20;
   }
+
+  .data-number {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .type-display { font-size: var(--font-size-display); line-height: 1.08; letter-spacing: -0.035em; }
+  .type-h1 { font-size: var(--font-size-h1); line-height: 1.15; letter-spacing: -0.025em; }
+  .type-h2 { font-size: var(--font-size-h2); line-height: 1.25; letter-spacing: -0.02em; }
+  .type-h3 { font-size: var(--font-size-h3); line-height: 1.4; }
+  .type-body { font-size: var(--font-size-body); line-height: 1.6; }
+  .type-small { font-size: var(--font-size-small); line-height: 1.5; }
+  .type-caption { font-size: var(--font-size-caption); line-height: 1.45; }
 
   .section-header {
     @apply text-center max-w-2xl mx-auto mb-12;

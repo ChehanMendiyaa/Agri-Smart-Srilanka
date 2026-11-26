@@ -23,10 +23,18 @@ const config: Config = {
         surface: {
           DEFAULT: "var(--surface)",
           muted: "var(--surface-muted)",
+          warm: "var(--surface-warm)",
         },
         primary: {
-          DEFAULT: "#14532D",
+          DEFAULT: "var(--brand-primary)",
           foreground: "#ffffff",
+        },
+        harvest: "var(--accent-harvest)",
+        water: "var(--accent-water)",
+        earth: {
+          border: "var(--earth-border)",
+          line: "var(--earth-line)",
+          grid: "var(--earth-grid)",
         },
         secondary: {
           DEFAULT: "#f1f5f9",

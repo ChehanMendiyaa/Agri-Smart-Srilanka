@@ -16,7 +16,7 @@ export function Card({ className, padding = "md", children, ...props }: CardProp
   return (
     <div
       className={cn(
-        "bg-surface border border-slate-200/80 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.035),0_10px_26px_rgba(15,23,42,0.035)] transition-[border-color,box-shadow,transform] duration-200 hover:border-slate-300/90",
+        "card",
         PADDING_MAP[padding],
         className
       )}

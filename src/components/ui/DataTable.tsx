@@ -42,7 +42,7 @@ export function DataTable<T>({
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             {caption && <caption className="sr-only">{translateCommonLabel(language, caption)}</caption>}
-            <thead className="bg-slate-50 text-slate-600 uppercase text-2xs tracking-wider border-b border-slate-200">
+            <thead className="sticky top-0 z-10 bg-surface-muted text-slate-600 uppercase text-2xs tracking-wider border-b border-slate-200">
               <tr>
                 {columns.map((col) => (
                   <th
@@ -60,7 +60,7 @@ export function DataTable<T>({
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
               {data.map((row, idx) => (
-                <tr key={rowKey(row, idx)} className="hover:bg-slate-50/70 transition-colors">
+                <tr key={rowKey(row, idx)} className="even:bg-surface-muted/50 hover:bg-surface-green transition-colors">
                   {columns.map((col) => (
                     <td
                       key={col.key}
