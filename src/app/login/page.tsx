@@ -49,7 +49,7 @@ function LoginContent() {
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [district, setDistrict] = useState("Nuwara Eliya");
+  const [district, setDistrict] = useState("");
   const [registrationRole, setRegistrationRole] = useState<RegistrationRole>("farmer");
   const [invitationCode, setInvitationCode] = useState("");
   const [bootstrapSecret, setBootstrapSecret] = useState("");
@@ -152,8 +152,33 @@ function LoginContent() {
   };
 
   return (
-    <div className="min-h-screen bg-surface-muted flex flex-col justify-center px-4 py-10">
-      <div className="w-full max-w-md mx-auto space-y-5">
+    <div className="min-h-screen bg-surface-warm">
+      <div className="mx-auto grid min-h-screen max-w-7xl items-center gap-10 px-4 py-8 sm:px-6 lg:grid-cols-[.9fr_1.1fr] lg:gap-16 lg:px-8">
+        <aside className="relative hidden min-h-[42rem] flex-col justify-between overflow-hidden rounded-2xl bg-primary p-8 text-white shadow-float lg:flex xl:p-10">
+          <div aria-hidden="true" className="absolute -right-20 -top-24 h-72 w-72 rounded-full border border-white/10" />
+          <div aria-hidden="true" className="absolute -bottom-36 -left-24 h-96 w-96 rounded-full border border-white/10" />
+          <div className="relative">
+            <Link href="/" className="inline-flex items-center gap-2 text-white">
+              <Sprout className="h-6 w-6" aria-hidden="true" />
+              <span className="text-lg font-semibold tracking-tight">{t.appName}</span>
+            </Link>
+            <h2 className="mt-16 max-w-md text-3xl font-semibold leading-tight xl:text-4xl">{t.hero.headline}</h2>
+            <p className="mt-5 max-w-md text-sm leading-7 text-white/80">{t.hero.description}</p>
+          </div>
+          <div className="relative rounded-xl border border-white/15 bg-white/5 p-5">
+            <p className="text-xs font-semibold uppercase tracking-wide text-white/70">{t.landing.featuresTitle}</p>
+            <ul className="mt-4 space-y-3 text-sm text-white/90">
+              {t.landing.features.slice(0, 3).map((feature) => (
+                <li key={feature.title} className="flex items-start gap-2">
+                  <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-white/80" />
+                  <span>{feature.title}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </aside>
+
+        <div className="w-full max-w-md mx-auto space-y-5 py-4 lg:py-10">
         <div className="flex items-center justify-between">
           <Link href="/" className="inline-flex items-center gap-2 text-slate-900">
             <Sprout className="w-6 h-6 text-emerald-600" aria-hidden="true" />
@@ -289,15 +314,14 @@ function LoginContent() {
                       value={district}
                       onChange={(e) => setDistrict(e.target.value)}
                     >
+                      <option value="">{t.cropRec.selectDistrict}</option>
                       {districtOptions.length > 0 ? (
                         districtOptions.map((d) => (
                           <option key={d.id} value={d.name}>
                             {d.name}
                           </option>
                         ))
-                      ) : (
-                        <option value={district}>{district}</option>
-                      )}
+                      ) : null}
                     </Select>
                   </Field>
                 </div>
@@ -367,6 +391,7 @@ function LoginContent() {
             </Link>
           </div>
         </Card>
+        </div>
       </div>
     </div>
   );
