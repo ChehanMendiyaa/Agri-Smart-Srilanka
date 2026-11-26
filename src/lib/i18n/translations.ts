@@ -86,6 +86,15 @@ export interface Translations {
     knowledgeBaseLanguageNote: string;
     aiMode: string;
     offlineMode: string;
+    autoDetect: string;
+    confirmQuestion: string;
+    confirmYes: string;
+    confirmNo: string;
+    confirmed: string;
+    askDisease: string;
+    sendQuestion: string;
+    adviceAfterConfirm: string;
+    notVerified: string;
   };
   markets: {
     title: string;
@@ -334,6 +343,15 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       knowledgeBaseLanguageNote: "Some verified knowledge-base entries are stored in English and have not been professionally translated.",
       aiMode: "AI screening",
       offlineMode: "Offline knowledge base",
+      autoDetect: "Upload a plant photo. The model will identify the crop and possible disease.",
+      confirmQuestion: "Is this diagnosis correct for your plant?",
+      confirmYes: "Yes, confirm diagnosis",
+      confirmNo: "No, try another photo",
+      confirmed: "Diagnosis confirmed by farmer",
+      askDisease: "Ask a question about this disease",
+      sendQuestion: "Ask",
+      adviceAfterConfirm: "Confirm the diagnosis to view verified guidance and ask questions.",
+      notVerified: "Unverified",
     },
     markets: {
       title: "Agricultural Market Price Intelligence",
@@ -571,6 +589,15 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       knowledgeBaseLanguageNote: "සමහර තහවුරු කළ දැනුම් පදනම් සටහන් ඉංග්‍රීසියෙන් සුරැකී ඇති අතර වෘත්තීයමය ලෙස පරිවර්තනය කර නොමැත.",
       aiMode: "AI පරීක්ෂාව",
       offlineMode: "අන්තර්ජාල රහිත දැනුම් පදනම",
+      autoDetect: "ශාකයේ ඡායාරූපයක් එක් කරන්න. ආකෘතිය බෝගය සහ විය හැකි රෝගය හඳුනාගනී.",
+      confirmQuestion: "ඔබේ ශාකයට මෙම රෝග විනිශ්චය නිවැරදිද?",
+      confirmYes: "ඔව්, තහවුරු කරන්න",
+      confirmNo: "නැහැ, වෙනත් ඡායාරූපයක් උත්සාහ කරන්න",
+      confirmed: "ගොවියා රෝග විනිශ්චය තහවුරු කළේය",
+      askDisease: "මෙම රෝගය ගැන ප්‍රශ්නයක් අසන්න",
+      sendQuestion: "අසන්න",
+      adviceAfterConfirm: "තහවුරු කළ මඟපෙන්වීම සහ ප්‍රශ්න සඳහා රෝග විනිශ්චය තහවුරු කරන්න.",
+      notVerified: "තහවුරු කර නොමැත",
     },
     markets: {
       title: "කෘෂි වෙළඳපොළ මිල තොරතුරු",
@@ -808,6 +835,15 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       knowledgeBaseLanguageNote: "சில சரிபார்க்கப்பட்ட அறிவுத் தளப் பதிவுகள் ஆங்கிலத்தில் சேமிக்கப்பட்டுள்ளன; அவை தொழில்முறை முறையில் மொழிபெயர்க்கப்படவில்லை.",
       aiMode: "AI பரிசோதனை",
       offlineMode: "இணையமற்ற அறிவுத் தளம்",
+      autoDetect: "தாவரப் புகைப்படத்தைப் பதிவேற்றவும். பயிரையும் சாத்தியமான நோயையும் மாதிரி கண்டறியும்.",
+      confirmQuestion: "உங்கள் செடிக்கு இந்த நோய் கண்டறிதல் சரியானதா?",
+      confirmYes: "ஆம், உறுதிப்படுத்தவும்",
+      confirmNo: "இல்லை, வேறு புகைப்படத்தை முயற்சிக்கவும்",
+      confirmed: "விவசாயியால் நோய் உறுதிப்படுத்தப்பட்டது",
+      askDisease: "இந்த நோய் பற்றி கேள்வி கேளுங்கள்",
+      sendQuestion: "கேளுங்கள்",
+      adviceAfterConfirm: "சரிபார்க்கப்பட்ட வழிகாட்டலும் கேள்விகளும் பெற நோயை உறுதிப்படுத்தவும்.",
+      notVerified: "சரிபார்க்கப்படவில்லை",
     },
     markets: {
       title: "விவசாய சந்தை விலை நிலவரம்",

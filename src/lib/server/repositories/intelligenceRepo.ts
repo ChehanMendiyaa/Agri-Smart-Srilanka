@@ -23,12 +23,37 @@ export const intelligenceRepo = {
   async listDiseaseReports(filter?: {
     districtId?: string;
     since?: Date;
+    confirmedOnly?: boolean;
   }): Promise<IDiseaseReportDoc[]> {
     await connectDB();
     const query: Record<string, unknown> = {};
     if (filter?.districtId) query.districtId = filter.districtId;
     if (filter?.since) query.createdAt = { $gte: filter.since };
+    if (filter?.confirmedOnly) query.farmerConfirmed = { $ne: false };
     return DiseaseReport.find(query).sort({ createdAt: -1 });
+  },
+
+  async confirmDiseaseReport(reportId: string, userId: string): Promise<IDiseaseReportDoc | null> {
+    await connectDB();
+    if (!Types.ObjectId.isValid(reportId) || !Types.ObjectId.isValid(userId)) return null;
+    return DiseaseReport.findOneAndUpdate(
+      { _id: new Types.ObjectId(reportId), userId: new Types.ObjectId(userId) },
+      { $set: { farmerConfirmed: true } },
+      { new: true }
+    );
+  },
+
+  async findConfirmedDiseaseReportForUser(
+    reportId: string,
+    userId: string
+  ): Promise<IDiseaseReportDoc | null> {
+    await connectDB();
+    if (!Types.ObjectId.isValid(reportId) || !Types.ObjectId.isValid(userId)) return null;
+    return DiseaseReport.findOne({
+      _id: new Types.ObjectId(reportId),
+      userId: new Types.ObjectId(userId),
+      farmerConfirmed: true,
+    });
   },
 
   async listDiseaseKnowledge(): Promise<IDiseaseKnowledgeDoc[]> {

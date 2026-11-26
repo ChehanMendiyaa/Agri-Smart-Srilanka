@@ -10,14 +10,13 @@ export const dynamic = "force-dynamic";
 
 const diseaseSchema = z.object({
   cropId: z.string().trim().max(80).optional(),
-  cropName: z.string().trim().min(1).max(120),
+  cropName: z.string().trim().min(1).max(120).optional(),
   districtId: z.string().trim().max(80).optional(),
   presetDiseaseId: z.string().trim().max(80).optional(),
   imageBase64OrUrl: z
     .string()
     .max(3_200_000)
-    .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/)
-    .optional(),
+    .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/),
   notes: z.string().trim().max(500).optional(),
   language: z.enum(["en", "si", "ta"]).default("en"),
 });
@@ -50,6 +49,7 @@ export async function GET(req: NextRequest) {
         pathogenType: r.pathogenType,
         confidence: r.confidence,
         source: r.source,
+        farmerConfirmed: r.farmerConfirmed === true,
         createdAt: r.createdAt,
       }));
 
@@ -104,10 +104,10 @@ export async function POST(req: NextRequest) {
     const resolvedDistrict =
       parsed.data.districtId?.toLowerCase().trim() ||
       primaryFarm?.districtId ||
-      (auth.user.district || "nuwara-eliya").toLowerCase().replace(/\s+/g, "-");
+      (auth.user.district || "unknown").toLowerCase().replace(/\s+/g, "-");
 
     const diagnosis = await analyzeCropDisease({
-      cropId: parsed.data.cropId || parsed.data.cropName.toLowerCase(),
+      cropId: parsed.data.cropId,
       cropName: parsed.data.cropName,
       districtId: resolvedDistrict,
       imageDataUrl: parsed.data.imageBase64OrUrl,
@@ -126,6 +126,7 @@ export async function POST(req: NextRequest) {
       pathogenType: diagnosis.pathogenType,
       confidence: diagnosis.confidenceScore,
       source: diagnosis.isAIPowered ? "ai" : "kb",
+      farmerConfirmed: false,
     });
 
     diagnosis.reportId = String(report._id);

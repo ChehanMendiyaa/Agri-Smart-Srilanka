@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import useSWR from "swr";
 import {
   Bug,
@@ -39,6 +39,7 @@ interface MyReportItem {
   confidence: number;
   source: "ai" | "kb";
   createdAt: string;
+  farmerConfirmed?: boolean;
 }
 
 interface SeasonalRiskItem {
@@ -101,24 +102,23 @@ export default function DiseaseDetectionPage() {
   const { data: riskData } = useSWR<{ items: SeasonalRiskItem[] }>("/api/disease-risk", swrFetcher);
   const seasonalRisks = useMemo(() => (riskData?.items ?? []).slice(0, 6), [riskData?.items]);
 
-  const knowledge = useMemo(() => data?.knowledge ?? [], [data?.knowledge]);
   const myReports = data?.myReports || [];
 
-  const [selectedKbId, setSelectedKbId] = useState("");
   const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
   const [imageName, setImageName] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
   const [diagnosis, setDiagnosis] = useState<DiseaseDiagnosisResponse | null>(null);
   const [requestFailed, setRequestFailed] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!selectedKbId && knowledge[0]?.id) {
-      setSelectedKbId(knowledge[0].id);
-    }
-  }, [knowledge, selectedKbId]);
-
-  const activeEntry = knowledge.find((k) => k.id === selectedKbId) || knowledge[0];
+  const [chatQuestion, setChatQuestion] = useState("");
+  const [chatAnswer, setChatAnswer] = useState<string | null>(null);
+  const [chatEvidence, setChatEvidence] = useState<string[]>([]);
+  const [chatBusy, setChatBusy] = useState(false);
+  const displayedSymptoms = diagnosis
+    ? (language === "si" ? diagnosis.symptomsSinhala : language === "ta" ? diagnosis.symptomsTamil : undefined)?.length
+      ? (language === "si" ? diagnosis.symptomsSinhala : diagnosis.symptomsTamil) || []
+      : diagnosis.symptoms
+    : [];
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -137,6 +137,8 @@ export default function DiseaseDetectionPage() {
       setImageDataUrl(resized);
       setImageName(file.name);
       setDiagnosis(null);
+      setChatAnswer(null);
+      setChatEvidence([]);
       setRequestFailed(null);
     } catch {
       pushToast({ title: "Could not read image file.", tone: "danger" });
@@ -144,22 +146,23 @@ export default function DiseaseDetectionPage() {
   };
 
   const runDiagnosis = async () => {
-    if (!activeEntry) return;
+    if (!imageDataUrl) {
+      setRequestFailed(t.disease.autoDetect);
+      return;
+    }
     setAnalyzing(true);
     setRequestFailed(null);
     try {
       const res = await apiFetch<{ diagnosis: DiseaseDiagnosisResponse }>("/api/disease-detection", {
         method: "POST",
         body: JSON.stringify({
-          cropId: activeEntry.cropId,
-          cropName: activeEntry.cropName,
-          presetDiseaseId: activeEntry.id,
-          imageBase64OrUrl: imageDataUrl || undefined,
+          imageBase64OrUrl: imageDataUrl,
           notes: notes.trim() || undefined,
           language,
         }),
       });
       setDiagnosis(res.diagnosis);
+      setChatAnswer(null);
       await mutate();
       pushToast({
         title: res.diagnosis.isAIPowered
@@ -174,6 +177,31 @@ export default function DiseaseDetectionPage() {
     } finally {
       setAnalyzing(false);
     }
+  };
+
+  const confirmDiagnosis = async () => {
+    if (!diagnosis?.reportId) return;
+    try {
+      await apiFetch("/api/disease-detection/confirm", { method: "POST", body: JSON.stringify({ reportId: diagnosis.reportId }) });
+      setDiagnosis({ ...diagnosis, farmerConfirmed: true });
+      await mutate();
+    } catch (err) {
+      pushToast({ title: err instanceof Error ? err.message : "Could not confirm diagnosis", tone: "danger" });
+    }
+  };
+
+  const askQuestion = async () => {
+    if (!diagnosis?.farmerConfirmed || !diagnosis.knowledgeEntryId || !diagnosis.reportId || !chatQuestion.trim()) return;
+    setChatBusy(true);
+    try {
+      const result = await apiFetch<{ answer: string; evidence: string[] }>("/api/disease-detection/chat", { method: "POST", body: JSON.stringify({ reportId: diagnosis.reportId, knowledgeEntryId: diagnosis.knowledgeEntryId, question: chatQuestion.trim(), language }) });
+      setChatAnswer(result.answer);
+      setChatEvidence(result.evidence);
+      setChatQuestion("");
+    } catch (err) {
+      setChatAnswer(err instanceof Error ? err.message : t.disease.aiUnavailableNote);
+      setChatEvidence([]);
+    } finally { setChatBusy(false); }
   };
 
   if (isLoading) {
@@ -200,30 +228,7 @@ export default function DiseaseDetectionPage() {
       <PageHeader title={t.disease.title} description={t.disease.subtitle} />
 
       <Card className="space-y-6">
-        <div className="space-y-2">
-          <span className="text-xs font-semibold text-slate-700 block">
-            {translatePageCopy(language, "Select Crop / Suspected Condition")}
-          </span>
-          <div className="flex flex-wrap gap-2">
-            {knowledge.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setSelectedKbId(item.id);
-                  setDiagnosis(null);
-                }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                  selectedKbId === item.id
-                    ? "bg-emerald-600 text-white border-emerald-600"
-                    : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-                }`}
-              >
-                {item.cropName.split(" ")[0]} · {item.diseaseName.split("(")[0].trim()}
-              </button>
-            ))}
-          </div>
-        </div>
+        <p className="text-sm text-slate-600">{t.disease.autoDetect}</p>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-5 space-y-3">
@@ -233,14 +238,14 @@ export default function DiseaseDetectionPage() {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={imageDataUrl}
-                    alt={`${t.disease.uploadPhoto}: ${imageName || activeEntry?.cropName || ""}`}
+                    alt={`${t.disease.uploadPhoto}: ${imageName || ""}`}
                     className="w-full h-full object-cover rounded"
                   />
                   <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-2 rounded-lg bg-slate-950/75 px-3 py-2 text-left text-white">
                     <div className="min-w-0">
                       <p className="text-xs font-semibold truncate">{imageName}</p>
                       <p className="text-2xs text-white/75 truncate">
-                        {translatePageCopy(language, "Crop selected for screening")}: {activeEntry?.cropName || "—"}
+                        {imageName}
                       </p>
                     </div>
                     <button
@@ -266,7 +271,7 @@ export default function DiseaseDetectionPage() {
                     {translatePageCopy(language, "Upload a clear leaf photo (auto-resized to max 1280px JPEG)")}
                   </p>
                   <p className="text-2xs">
-                    {translatePageCopy(language, "Or run without photo to consult the Offline Knowledge Base")}
+                    {t.disease.autoDetect}
                   </p>
                 </div>
               )}
@@ -297,11 +302,8 @@ export default function DiseaseDetectionPage() {
             <Button className="w-full" loading={analyzing} onClick={runDiagnosis}>
               {analyzing
                 ? t.disease.analyzing
-                : translatePageCopy(language, imageDataUrl ? "Run AI Disease Screening" : "Lookup Offline Knowledge Base")}
+                : t.disease.analyzeBtn}
             </Button>
-            <p className="text-2xs text-slate-500" aria-live="polite">
-              {activeEntry?.cropName ? `${translatePageCopy(language, "Crop selected for screening")}: ${activeEntry.cropName}` : ""}
-            </p>
           </div>
 
           <div className="lg:col-span-7">
@@ -347,13 +349,10 @@ export default function DiseaseDetectionPage() {
                       {translatePageCopy(language, "Possible result — not a confirmed diagnosis")}
                     </p>
                   )}
-                  <p className="text-xs text-slate-600">
-                    {translatePageCopy(language, "Crop selected for screening")}: <strong className="text-slate-800">{diagnosis.cropName}</strong>
-                  </p>
+                  <p className="text-xs text-slate-600"><strong className="text-slate-800">{diagnosis.cropName}</strong></p>
                   <h2 className="text-lg font-semibold text-slate-900">{diagnosis.diseaseName}</h2>
-                  <p className="text-xs text-slate-600">
-                    {diagnosis.sinhalaName} · {diagnosis.tamilName} · Pathogen: {diagnosis.pathogenType}
-                  </p>
+                  <div className="flex flex-wrap gap-2 text-xs text-slate-600"><span>EN: {diagnosis.diseaseName || t.disease.notVerified}</span><span>SI: {diagnosis.sinhalaName || t.disease.notVerified}</span><span>TA: {diagnosis.tamilName || t.disease.notVerified}</span></div>
+                  <p className="text-xs text-slate-600">{diagnosis.pathogenType}</p>
                   <SourceBadge
                     source={diagnosis.kbSource}
                     asOfDate={diagnosis.analysisDate}
@@ -367,11 +366,11 @@ export default function DiseaseDetectionPage() {
                   </p>
                 )}
 
-                {diagnosis.symptoms.length > 0 && (
+                {displayedSymptoms.length > 0 && (
                   <div>
                     <h3 className="text-xs font-semibold text-slate-900 mb-2">{t.disease.symptoms[0]}</h3>
                     <ul className="space-y-1.5 text-xs text-slate-700">
-                      {diagnosis.symptoms.map((s, i) => (
+                      {displayedSymptoms.map((s, i) => (
                         <li key={i} className="flex items-start gap-2">
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
                           <span>{s}</span>
@@ -388,12 +387,18 @@ export default function DiseaseDetectionPage() {
                   </div>
                 )}
 
+                {!diagnosis.farmerConfirmed ? <div className="p-4 rounded-lg bg-blue-50 border border-blue-200 space-y-3">
+                  <p className="text-sm font-medium text-slate-800">{t.disease.confirmQuestion}</p>
+                  <div className="flex flex-wrap gap-2"><Button disabled={diagnosis.uncertain} onClick={confirmDiagnosis}>{t.disease.confirmYes}</Button><Button variant="secondary" onClick={() => { setDiagnosis(null); setImageDataUrl(null); setImageName(null); }}>{t.disease.confirmNo}</Button></div>
+                  {diagnosis.uncertain && <p className="text-xs text-slate-600">{t.disease.adviceAfterConfirm}</p>}
+                </div> : <div className="p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-sm font-medium">{t.disease.confirmed}</div>}
+
                 <div className="p-4 rounded-lg bg-slate-50 border border-slate-200/80 space-y-2">
                   <h3 className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
                     <ShieldCheck className="w-4 h-4 text-emerald-600" aria-hidden="true" />
                       <span>{t.disease.treatments}</span>
                   </h3>
-                  {diagnosis.verifiedTreatments.length > 0 ? (
+                  {diagnosis.farmerConfirmed && diagnosis.verifiedTreatments.length > 0 ? (
                     <ul className="space-y-1.5 text-xs text-slate-700">
                       {diagnosis.verifiedTreatments.map((tr, i) => (
                         <li key={i} className="pl-2.5 border-l-2 border-emerald-500">
@@ -401,12 +406,25 @@ export default function DiseaseDetectionPage() {
                         </li>
                       ))}
                     </ul>
+                  ) : !diagnosis.farmerConfirmed ? (
+                    <p className="text-xs text-slate-600">{t.disease.adviceAfterConfirm}</p>
                   ) : (
                     <p className="text-xs text-slate-600">
                       {translatePageCopy(language, "No verified treatment shown. Visit your Agrarian Service Centre before applying chemicals.")}
                     </p>
                   )}
                 </div>
+
+                {diagnosis.farmerConfirmed && diagnosis.preventionMethods.length > 0 && <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
+                  <h3 className="text-xs font-semibold text-slate-900">{t.disease.prevention}</h3>
+                  <ul className="list-disc pl-5 space-y-1 text-xs text-slate-700">{diagnosis.preventionMethods.map((step, index) => <li key={index}>{step}</li>)}</ul>
+                </div>}
+
+                {diagnosis.farmerConfirmed && diagnosis.knowledgeEntryId && <div className="p-4 rounded-lg border border-slate-200 space-y-3">
+                  <h3 className="font-semibold text-sm">{t.disease.askDisease}</h3>
+                  <div className="flex gap-2"><Textarea rows={2} value={chatQuestion} onChange={(e) => setChatQuestion(e.target.value)} placeholder={t.disease.askDisease} /><Button loading={chatBusy} onClick={askQuestion}>{t.disease.sendQuestion}</Button></div>
+                  {chatAnswer && <div className="rounded-lg bg-slate-50 p-3 text-sm"><p>{chatAnswer}</p>{chatEvidence.length > 0 && <ul className="mt-2 list-disc pl-5 text-xs space-y-1">{chatEvidence.map((fact, i) => <li key={i}>{fact}</li>)}</ul>}<p className="mt-2 text-2xs text-slate-500">{diagnosis.kbSource}</p></div>}
+                </div>}
 
                 <div className="p-3.5 rounded-lg bg-amber-50/70 border border-amber-200 text-xs text-amber-900 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-medium">

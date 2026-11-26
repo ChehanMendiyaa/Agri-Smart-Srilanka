@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
 
     const since = new Date(Date.now() - days * 86400_000);
     const [reports, districts, crops] = await Promise.all([
-      intelligenceRepo.listDiseaseReports({ districtId, since }),
+      intelligenceRepo.listDiseaseReports({ districtId, since, confirmedOnly: true }),
       referenceRepo.listDistricts(true),
       referenceRepo.listCrops(true),
     ]);
@@ -147,6 +147,7 @@ export async function POST(req: NextRequest) {
       pathogenType: parsed.data.pathogenType,
       confidence: parsed.data.confidence,
       source: parsed.data.source,
+      farmerConfirmed: false,
     });
 
     return NextResponse.json(
