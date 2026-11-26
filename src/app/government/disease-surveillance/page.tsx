@@ -50,14 +50,14 @@ interface RiskIndexItem {
 }
 
 export default function DiseaseSurveillancePage() {
-  const [days, setDays] = useState("14");
-  const [threshold, setThreshold] = useState("3");
+  const [days, setDays] = useState("");
+  const [threshold, setThreshold] = useState("");
 
   const { data, error, isLoading, mutate } = useSWR<{
     totalReports: number;
     note: string;
     clusters: ClusterItem[];
-  }>(`/api/disease-reports?days=${days}&threshold=${threshold}`, swrFetcher);
+  }>(days && threshold ? `/api/disease-reports?days=${days}&threshold=${threshold}` : null, swrFetcher);
 
   const { data: riskData } = useSWR<{ items: RiskIndexItem[] }>(
     "/api/disease-risk",
@@ -188,6 +188,7 @@ export default function DiseaseSurveillancePage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="Rolling Window" htmlFor="ds-days">
             <Select id="ds-days" value={days} onChange={(e) => setDays(e.target.value)}>
+              <option value="">Select a rolling window</option>
               <option value="7">Last 7 days</option>
               <option value="14">Last 14 days</option>
               <option value="30">Last 30 days</option>
@@ -195,6 +196,7 @@ export default function DiseaseSurveillancePage() {
           </Field>
           <Field label="Cluster Alert Threshold" htmlFor="ds-thresh">
             <Select id="ds-thresh" value={threshold} onChange={(e) => setThreshold(e.target.value)}>
+              <option value="">Select a threshold</option>
               <option value="2">2+ reports in district</option>
               <option value="3">3+ reports in district</option>
               <option value="5">5+ reports in district</option>
