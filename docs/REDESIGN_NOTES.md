@@ -42,12 +42,12 @@ The shared design tokens, UI primitives and role shell apply to all routed scree
 | Government | `/government`, `/government/climate`, `/government/demand-forecasting`, `/government/disease-surveillance`, `/government/food-waste`, `/government/production`, `/government/reports` |
 | Admin and dev | `/admin`, `/admin/datasets`, `/admin/users`, `/dev/ui` |
 
-`/dev/ui` remains guarded by the existing production `notFound()` check. The full browser acceptance workflow checks role access and shell overflow at multiple widths; it does not visit every route at each width. The public-language assertions were updated to target the redesigned feature section and the language switcher's accessible labels.
+`/dev/ui` remains guarded by the existing production `notFound()` check and the browser test verifies its 404 response. The browser acceptance workflow visits each public, auth and role route at 360, 390, 768, 1024, 1280 and 1536px, checks the main content and horizontal overflow, and separately covers wider and narrower portal dashboard widths. The public-language assertions target the redesigned feature section and the language switcher's accessible labels.
 
 ## Verification limits and review notes
 
 - Core token contrast ratios were computed and recorded. There was no exhaustive automated scan of every page-specific color combination.
-- No separate screen-reader, keyboard-only, or manual Sinhala/Tamil clipping audit was performed. E2E coverage checks document scrolling and language switching on the public page plus role-shell overflow; individual route content still merits human review.
+- No separate screen-reader or keyboard-only audit was performed. E2E checks horizontal overflow and language switching; Sinhala/Tamil page copy still merits human review for naturalness and clipping.
 - Static UI copy catalog entries were added in English, Sinhala and Tamil and the i18n checks pass. Dynamic API and user-provided values remain unchanged; the test detects common static UI surfaces but is not a proof that every JSX text node in every route is localized.
 - This redesign did not create new agronomic facts or treatment advice. Existing seed data and verified/unverified source labels remain owned by the current data layer.
 

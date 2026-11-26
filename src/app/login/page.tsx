@@ -152,7 +152,7 @@ function LoginContent() {
   };
 
   return (
-    <div className="min-h-screen bg-surface-warm">
+    <main className="min-h-screen bg-surface-warm">
       <div className="mx-auto grid min-h-screen max-w-7xl items-center gap-10 px-4 py-8 sm:px-6 lg:grid-cols-[.9fr_1.1fr] lg:gap-16 lg:px-8">
         <aside className="relative hidden min-h-[42rem] flex-col justify-between overflow-hidden rounded-2xl bg-primary p-8 text-white shadow-float lg:flex xl:p-10">
           <div aria-hidden="true" className="absolute -right-20 -top-24 h-72 w-72 rounded-full border border-white/10" />
@@ -393,7 +393,7 @@ function LoginContent() {
         </Card>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
