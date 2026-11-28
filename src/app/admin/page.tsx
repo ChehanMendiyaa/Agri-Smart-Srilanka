@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import useSWR from "swr";
-import { Database, Users, RefreshCw, ArrowRight } from "lucide-react";
+import { Database, Users, RefreshCw, ArrowRight, Server, MapPinned, Sprout, Store } from "lucide-react";
 import { swrFetcher } from "@/lib/client/fetcher";
 import {
   Button,
@@ -73,6 +73,7 @@ export default function AdminPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        variant="photo"
         title="System Administration Console"
         description="Live infrastructure health checks, dataset management, and user access control."
         actions={
@@ -97,8 +98,10 @@ export default function AdminPage() {
         />
       ) : (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <StatCard
+              tone="green"
+              icon={<Server aria-hidden="true" />}
               label="MongoDB"
               value={health.mongodb.status === "ok" ? "Online" : "Error"}
               hint={
@@ -108,12 +111,16 @@ export default function AdminPage() {
               }
             />
             <StatCard
+              tone="blue"
+              icon={<MapPinned aria-hidden="true" />}
               label="Districts"
               value={datasets?.districts?.length ?? "—"}
               hint="Active in DB"
             />
-            <StatCard label="Crops" value={datasets?.crops?.length ?? "—"} hint="Active in DB" />
+            <StatCard tone="amber" icon={<Sprout aria-hidden="true" />} label="Crops" value={datasets?.crops?.length ?? "—"} hint="Active in DB" />
             <StatCard
+              tone="violet"
+              icon={<Store aria-hidden="true" />}
               label="Markets"
               value={datasets?.markets?.length ?? "—"}
               hint="Economic centres"

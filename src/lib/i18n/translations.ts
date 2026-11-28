@@ -165,6 +165,11 @@ export interface Translations {
   };
   common: {
     skipToContent: string;
+    photoCredit: string;
+    weatherForecast: string;
+    humidity: string;
+    wind: string;
+    rainChance: string;
     language: string;
     signOut: string;
     signingOut: string;
@@ -413,6 +418,11 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     common: {
       skipToContent: "Skip to main content",
+      photoCredit: "Photo: Jerry Kavan on Unsplash",
+      weatherForecast: "Weather forecast",
+      humidity: "Humidity",
+      wind: "Wind",
+      rainChance: "Rain chance",
       language: "Language",
       signOut: "Sign out",
       signingOut: "Signing out...",
@@ -659,6 +669,11 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     common: {
       skipToContent: "ප්‍රධාන අන්තර්ගතයට යන්න",
+      photoCredit: "ඡායාරූපය: Jerry Kavan, Unsplash",
+      weatherForecast: "කාලගුණ අනාවැකිය",
+      humidity: "ආර්ද්‍රතාවය",
+      wind: "සුළඟ",
+      rainChance: "වැසි සම්භාවිතාව",
       language: "භාෂාව",
       signOut: "ඉවත් වන්න",
       signingOut: "ඉවත් වෙමින්...",
@@ -905,6 +920,11 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     common: {
       skipToContent: "முதன்மை உள்ளடக்கத்திற்குச் செல்லவும்",
+      photoCredit: "புகைப்படம்: Jerry Kavan, Unsplash",
+      weatherForecast: "வானிலை முன்னறிவிப்பு",
+      humidity: "ஈரப்பதம்",
+      wind: "காற்று",
+      rainChance: "மழை வாய்ப்பு",
       language: "மொழி",
       signOut: "வெளியேறு",
       signingOut: "வெளியேறுகிறது...",

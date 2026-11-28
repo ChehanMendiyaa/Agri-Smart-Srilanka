@@ -28,6 +28,7 @@ import {
   Layers,
   Database,
 } from "lucide-react";
+import { motion } from "framer-motion";
 import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import { NotificationBell } from "@/components/ui/NotificationBell";
 import { useLanguage } from "@/components/shared/LanguageContext";
@@ -90,29 +91,29 @@ const ACCENT_STYLES: Record<
 > = {
   emerald: {
     badge: "bg-emerald-50 text-emerald-800 border border-emerald-200",
-    activeNav: "bg-emerald-50 text-emerald-800 font-semibold",
-    activeIcon: "text-emerald-700",
+    activeNav: "bg-[var(--accent-solid)] text-white font-semibold shadow-md shadow-emerald-900/15",
+    activeIcon: "text-emerald-700 [[aria-current=page]_&]:text-white",
     activeBottom: "text-emerald-700",
     dot: "bg-emerald-600",
   },
   blue: {
     badge: "bg-blue-50 text-blue-800 border border-blue-200",
-    activeNav: "bg-blue-50 text-blue-800 font-semibold",
-    activeIcon: "text-blue-700",
+    activeNav: "bg-[var(--accent-solid)] text-white font-semibold shadow-md shadow-blue-900/15",
+    activeIcon: "text-blue-700 [[aria-current=page]_&]:text-white",
     activeBottom: "text-blue-700",
     dot: "bg-blue-600",
   },
   amber: {
     badge: "bg-amber-50 text-amber-800 border border-amber-200",
-    activeNav: "bg-amber-50 text-amber-800 font-semibold",
-    activeIcon: "text-amber-700",
+    activeNav: "bg-[var(--accent-solid)] text-white font-semibold shadow-md shadow-amber-900/15",
+    activeIcon: "text-amber-700 [[aria-current=page]_&]:text-white",
     activeBottom: "text-amber-700",
     dot: "bg-amber-600",
   },
   violet: {
     badge: "bg-violet-50 text-violet-800 border border-violet-200",
-    activeNav: "bg-violet-50 text-violet-800 font-semibold",
-    activeIcon: "text-violet-700",
+    activeNav: "bg-[var(--accent-solid)] text-white font-semibold shadow-md shadow-violet-900/15",
+    activeIcon: "text-violet-700 [[aria-current=page]_&]:text-white",
     activeBottom: "text-violet-700",
     dot: "bg-violet-600",
   },
@@ -243,7 +244,7 @@ export function PortalShell({
       </a>
 
       {/* Mobile Header */}
-      <header className="xl:hidden sticky top-0 z-30 bg-white border-b border-slate-200 px-4 h-14 flex items-center justify-between">
+      <header className="xl:hidden sticky top-0 z-30 glass-header border-b border-slate-200 px-4 h-14 flex items-center justify-between">
         <Link href={homeHref} className="flex items-center gap-2">
           <BrandIcon className={`w-5 h-5 ${styles.activeIcon}`} aria-hidden="true" />
           <span className="font-semibold text-sm text-slate-900">AgriSmart</span>
@@ -270,7 +271,7 @@ export function PortalShell({
       {/* Mobile Drawer Backdrop */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-40 bg-slate-900/40 xl:hidden"
+          className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[2px] xl:hidden animate-in fade-in duration-200"
           onClick={() => setSidebarOpen(false)}
           aria-hidden="true"
         />
@@ -279,7 +280,7 @@ export function PortalShell({
       {/* Sidebar */}
       <aside
         aria-label={`${localizedBadge} · ${t.common.mobileNavigation}`}
-        className={`portal-sidebar fixed xl:sticky top-0 left-0 z-50 xl:z-20 h-screen w-64 bg-white border-r border-slate-200 flex flex-col justify-between transition-transform duration-200 ease-out xl:translate-x-0 ${
+        className={`portal-sidebar fixed xl:sticky top-0 left-0 z-50 xl:z-20 h-screen w-64 portal-sidebar-bg border-r border-slate-200 flex flex-col justify-between transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)] shadow-xl xl:shadow-none xl:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -287,11 +288,13 @@ export function PortalShell({
         <div className="p-4 border-b border-slate-100">
           <div className="flex items-center justify-between gap-2">
             <Link href="/" className="flex items-center gap-2 min-w-0">
-              <BrandIcon className={`w-5 h-5 shrink-0 ${styles.activeIcon}`} aria-hidden="true" />
-              <span className="font-semibold text-base text-slate-900 tracking-tight truncate">
+              <span className="icon-chip w-8 h-8 shrink-0 transition-transform duration-300 hover:rotate-6">
+                <BrandIcon className={`w-4 h-4 ${styles.activeIcon}`} aria-hidden="true" />
+              </span>
+              <span className="font-semibold text-base text-slate-900 tracking-tight shrink-0">
                 AgriSmart
               </span>
-              <span className={`px-2 py-0.5 rounded-full text-2xs font-medium shrink-0 ${styles.badge}`}>
+              <span className={`px-2 py-0.5 rounded-full text-2xs font-medium min-w-0 truncate ${styles.badge}`}>
                 {localizedBadge}
               </span>
             </Link>
@@ -331,16 +334,24 @@ export function PortalShell({
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
                 onClick={() => setSidebarOpen(false)}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                className={`group relative isolate flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   isActive
                     ? styles.activeNav
-                    : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+                    : "text-slate-700 hover:bg-white/80 hover:text-slate-900"
                 }`}
               >
+                {isActive && (
+                  <motion.span
+                    layoutId="portal-nav-indicator"
+                    aria-hidden="true"
+                    className="absolute inset-0 -z-10 rounded-lg bg-[var(--accent-solid)]"
+                    transition={{ type: "spring", stiffness: 420, damping: 36 }}
+                  />
+                )}
                 <ItemIcon
                   aria-hidden="true"
-                  className={`w-4 h-4 shrink-0 ${
-                    isActive ? styles.activeIcon : "text-slate-500"
+                  className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
+                    isActive ? "text-white" : "text-slate-500"
                   }`}
                 />
                 <span className="truncate">{getNavLabel(item.href, item.name)}</span>
@@ -373,7 +384,7 @@ export function PortalShell({
       {/* Main Content */}
       <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 pb-24 xl:pb-8 focus:outline-none">
         <div className="max-w-[88rem] mx-auto">
-          <div className="hidden xl:flex items-center justify-between gap-4 h-[4.75rem] mb-6 border-b border-slate-200/80">
+          <div className="hidden xl:flex items-center justify-between gap-4 h-[4.75rem] mb-6 border-b border-slate-200/80 sticky top-0 z-20 glass-header -mx-8 px-8">
             <div className="min-w-0">
               <p className="eyebrow">{localizedPortalName}</p>
               <p className="text-sm text-slate-500 truncate mt-0.5">
@@ -384,7 +395,7 @@ export function PortalShell({
               {showLanguageSwitcher && <LanguageSwitcher compact />}
               {notificationsHref && <NotificationBell unreadCount={liveUnread} href={notificationsHref} />}
               <div className="flex items-center gap-2.5 pl-3 border-l border-slate-200">
-                <span className={`w-9 h-9 rounded-xl flex items-center justify-center text-sm font-bold ${styles.badge}`} aria-hidden="true">
+                <span className={`w-9 h-9 rounded-xl flex items-center justify-center text-sm font-bold shadow-sm ring-2 ring-white ${styles.badge}`} aria-hidden="true">
                   {liveUserName.trim().slice(0, 1).toLocaleUpperCase()}
                 </span>
                 <div className="max-w-40">
@@ -394,14 +405,16 @@ export function PortalShell({
               </div>
             </div>
           </div>
-          {children}
+          <div key={pathname} className="portal-content">
+            {children}
+          </div>
         </div>
       </main>
 
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label={t.common.mobileNavigation}
-        className={`xl:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 px-1 py-1 grid ${
+        className={`xl:hidden fixed bottom-0 left-0 right-0 z-30 glass-header border-t border-slate-200 px-1 py-1 grid ${
           hasMoreItems ? "grid-cols-5" : "grid-cols-4"
         }`}
       >
@@ -415,10 +428,18 @@ export function PortalShell({
               key={item.href}
               href={item.href}
               aria-current={isActive ? "page" : undefined}
-              className={`flex flex-col items-center justify-center py-1.5 px-1 rounded-lg text-2xs font-medium transition-colors ${
+              className={`relative isolate flex flex-col items-center justify-center py-1.5 px-1 rounded-lg text-2xs font-medium transition-colors ${
                 isActive ? styles.activeBottom : "text-slate-600"
               }`}
             >
+              {isActive && (
+                <motion.span
+                  layoutId="portal-bottom-indicator"
+                  aria-hidden="true"
+                  className="absolute inset-x-2 inset-y-0.5 rounded-lg bg-[var(--accent-bg)] -z-10"
+                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                />
+              )}
               <ItemIcon className="w-4 h-4 mb-0.5" aria-hidden="true" />
               <span className="truncate max-w-full">{label.split(" ")[0]}</span>
             </Link>
