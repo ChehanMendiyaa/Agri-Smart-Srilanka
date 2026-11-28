@@ -233,8 +233,9 @@ export function PortalShell({
   return (
     <div
       data-portal={accent}
-      className="min-h-screen bg-surface-muted flex flex-col xl:flex-row portal-shell"
+      className="relative isolate min-h-screen bg-surface-muted flex flex-col xl:flex-row portal-shell"
     >
+      <div aria-hidden="true" className="portal-ambient pointer-events-none fixed inset-0 -z-10" />
       {/* Keyboard skip-to-content link */}
       <a
         href="#main-content"
@@ -244,7 +245,7 @@ export function PortalShell({
       </a>
 
       {/* Mobile Header */}
-      <header className="xl:hidden sticky top-0 z-30 glass-header border-b border-slate-200 px-4 h-14 flex items-center justify-between">
+      <header className="xl:hidden sticky top-2 z-30 mx-2 mt-2 glass-header border rounded-2xl px-4 h-14 flex items-center justify-between">
         <Link href={homeHref} className="flex items-center gap-2">
           <BrandIcon className={`w-5 h-5 ${styles.activeIcon}`} aria-hidden="true" />
           <span className="font-semibold text-sm text-slate-900">AgriSmart</span>
@@ -280,7 +281,7 @@ export function PortalShell({
       {/* Sidebar */}
       <aside
         aria-label={`${localizedBadge} · ${t.common.mobileNavigation}`}
-        className={`portal-sidebar fixed xl:sticky top-0 left-0 z-50 xl:z-20 h-screen w-64 portal-sidebar-bg border-r border-slate-200 flex flex-col justify-between transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)] shadow-xl xl:shadow-none xl:translate-x-0 ${
+        className={`portal-sidebar fixed xl:sticky top-0 left-0 z-50 xl:z-20 h-screen w-64 portal-sidebar-bg border-r flex flex-col justify-between transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)] shadow-xl xl:shadow-none xl:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -384,7 +385,7 @@ export function PortalShell({
       {/* Main Content */}
       <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 pb-24 xl:pb-8 focus:outline-none">
         <div className="max-w-[88rem] mx-auto">
-          <div className="hidden xl:flex items-center justify-between gap-4 h-[4.75rem] mb-6 border-b border-slate-200/80 sticky top-0 z-20 glass-header -mx-8 px-8">
+          <div className="hidden xl:flex items-center justify-between gap-4 h-16 mt-4 mb-6 border rounded-2xl sticky top-3 z-20 glass-header px-5">
             <div className="min-w-0">
               <p className="eyebrow">{localizedPortalName}</p>
               <p className="text-sm text-slate-500 truncate mt-0.5">
@@ -414,7 +415,7 @@ export function PortalShell({
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label={t.common.mobileNavigation}
-        className={`xl:hidden fixed bottom-0 left-0 right-0 z-30 glass-header border-t border-slate-200 px-1 py-1 grid ${
+        className={`xl:hidden fixed bottom-2 left-2 right-2 z-30 glass-header border rounded-2xl px-1 py-1 grid ${
           hasMoreItems ? "grid-cols-5" : "grid-cols-4"
         }`}
       >
