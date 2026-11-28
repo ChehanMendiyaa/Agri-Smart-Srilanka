@@ -60,7 +60,7 @@ export function DataTable<T>({
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
               {data.map((row, idx) => (
-                <tr key={rowKey(row, idx)} className="even:bg-surface-muted/50 hover:bg-surface-green transition-colors">
+                <tr key={rowKey(row, idx)} className="even:bg-surface-muted/50 hover:bg-[var(--accent-bg)] transition-colors duration-200">
                   {columns.map((col) => (
                     <td
                       key={col.key}

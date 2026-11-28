@@ -20,6 +20,7 @@ import {
   Tabs,
   LanguageSwitcher,
 } from "@/components/ui";
+import Image from "next/image";
 import { swrFetcher } from "@/lib/client/fetcher";
 import { sanitizeNextUrl } from "@/lib/auth/session";
 
@@ -152,20 +153,31 @@ function LoginContent() {
   };
 
   return (
-    <main className="min-h-screen bg-surface-warm">
-      <div className="mx-auto grid min-h-screen max-w-7xl items-center gap-10 px-4 py-8 sm:px-6 lg:grid-cols-[.9fr_1.1fr] lg:gap-16 lg:px-8">
-        <aside className="relative hidden min-h-[42rem] flex-col justify-between overflow-hidden rounded-2xl bg-primary p-8 text-white shadow-float lg:flex xl:p-10">
-          <div aria-hidden="true" className="absolute -right-20 -top-24 h-72 w-72 rounded-full border border-white/10" />
-          <div aria-hidden="true" className="absolute -bottom-36 -left-24 h-96 w-96 rounded-full border border-white/10" />
+    <main className="relative isolate min-h-screen overflow-hidden bg-[#0f2a1c]">
+      <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden">
+        <Image
+          src="/images/login-tea-hills.jpg"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="login-bg-zoom object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#0b2416]/90 via-[#0f3320]/65 to-[#0b2416]/45" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0b2416]/80 via-transparent to-[#0b2416]/30" />
+      </div>
+      <p className="absolute bottom-3 right-4 z-10 text-[0.68rem] text-white/60">{t.common.photoCredit}</p>
+      <div className="relative mx-auto grid min-h-screen max-w-7xl items-center gap-10 px-4 py-8 sm:px-6 lg:grid-cols-[.9fr_1.1fr] lg:gap-16 lg:px-8">
+        <aside className="relative hidden min-h-[42rem] flex-col justify-between overflow-hidden rounded-2xl bg-transparent p-8 text-white lg:flex xl:p-10 animate-in fade-in slide-in-from-left-4 duration-700">
           <div className="relative">
             <Link href="/" className="inline-flex items-center gap-2 text-white">
               <Sprout className="h-6 w-6" aria-hidden="true" />
               <span className="text-lg font-semibold tracking-tight">{t.appName}</span>
             </Link>
-            <h2 className="mt-16 max-w-md text-3xl font-semibold leading-tight xl:text-4xl">{t.hero.headline}</h2>
-            <p className="mt-5 max-w-md text-sm leading-7 text-white/80">{t.hero.description}</p>
+            <h2 className="mt-16 max-w-md text-4xl font-bold leading-tight tracking-tight drop-shadow-lg xl:text-5xl">{t.hero.headline}</h2>
+            <p className="mt-5 max-w-md text-base leading-7 text-white/85 drop-shadow">{t.hero.description}</p>
           </div>
-          <div className="relative rounded-xl border border-white/15 bg-white/5 p-5">
+          <div className="relative max-w-md rounded-xl border border-white/20 bg-white/10 p-5 backdrop-blur-md">
             <p className="text-xs font-semibold uppercase tracking-wide text-white/70">{t.landing.featuresTitle}</p>
             <ul className="mt-4 space-y-3 text-sm text-white/90">
               {t.landing.features.slice(0, 3).map((feature) => (
@@ -178,7 +190,7 @@ function LoginContent() {
           </div>
         </aside>
 
-        <div className="w-full max-w-md mx-auto space-y-5 py-4 lg:py-10">
+        <div className="w-full max-w-md mx-auto space-y-5 rounded-2xl bg-white/95 p-5 shadow-2xl backdrop-blur-md sm:p-7 my-4 lg:my-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
         <div className="flex items-center justify-between">
           <Link href="/" className="inline-flex items-center gap-2 text-slate-900">
             <Sprout className="w-6 h-6 text-emerald-600" aria-hidden="true" />

@@ -108,6 +108,7 @@ export default function BuyerMarketplacePage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        variant="photo"
         title="Harvest Marketplace"
         description="Browse active farmer harvest listings, compare against wholesale market benchmarks, and submit purchase offers."
       />

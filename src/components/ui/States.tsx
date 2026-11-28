@@ -1,12 +1,13 @@
 "use client";
 
 import React from "react";
-import { Inbox, AlertOctagon, RefreshCw } from "lucide-react";
+import { AlertOctagon, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "./Button";
 import { useLanguage } from "@/components/shared/LanguageContext";
 import { isPageCopy, translatePageCopy } from "@/lib/i18n/pageCopy";
 import { translateCommonLabel } from "@/lib/i18n/translations";
+import { SproutIllustration } from "./AgriIllustration";
 
 export interface EmptyStateProps {
   icon?: React.ReactNode;
@@ -25,13 +26,15 @@ export function EmptyState({ icon, title, description, action, className }: Empt
   return (
     <div
       className={cn(
-        "bg-white border border-slate-200 rounded-lg p-8 text-center flex flex-col items-center justify-center gap-2",
+        "bg-gradient-to-b from-white to-[var(--accent-bg)] border border-dashed border-[var(--accent-border)] rounded-xl p-8 text-center flex flex-col items-center justify-center gap-2 animate-in fade-in zoom-in-95 duration-500",
         className
       )}
     >
-      <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mb-1">
-        {icon || <Inbox className="w-5 h-5" aria-hidden="true" />}
-      </div>
+      {icon ? (
+        <div className="icon-chip w-11 h-11 mb-1">{icon}</div>
+      ) : (
+        <SproutIllustration className="w-28 h-24 mb-1" />
+      )}
       <h3 className="text-sm font-semibold text-slate-900">{localizedTitle}</h3>
       {localizedDescription && <p className="text-xs text-slate-600 max-w-sm">{localizedDescription}</p>}
       {action && <div className="mt-3">{action}</div>}
@@ -62,7 +65,7 @@ export function ErrorState({
     <div
       role="alert"
       className={cn(
-        "bg-status-dangerBg border border-status-dangerBorder text-status-dangerFg rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4",
+        "bg-status-dangerBg border border-status-dangerBorder text-status-dangerFg rounded-xl p-5 animate-in fade-in slide-in-from-top-1 duration-300 flex flex-col sm:flex-row sm:items-center justify-between gap-4",
         className
       )}
     >
@@ -95,7 +98,7 @@ export function Skeleton({ className }: SkeletonProps) {
   return (
     <div
       aria-hidden="true"
-      className={cn("animate-pulse rounded-md bg-slate-200/80", className)}
+      className={cn("shimmer rounded-md", className)}
     />
   );
 }
