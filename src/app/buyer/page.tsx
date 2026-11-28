@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import useSWR from "swr";
-import { ShoppingCart, Search, MapPin, Phone, Package } from "lucide-react";
+import { ShoppingCart, Search, MapPin, Phone } from "lucide-react";
 import { apiFetch, swrFetcher } from "@/lib/client/fetcher";
 import { formatKg } from "@/lib/utils";
 import type { DistrictOption } from "@/components/maps/FarmLocationPicker";
@@ -20,6 +20,7 @@ import {
   ErrorState,
   Skeleton,
   useToast,
+  CropImage,
 } from "@/components/ui";
 
 interface HarvestListingItem {
@@ -108,6 +109,7 @@ export default function BuyerMarketplacePage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        variant="photo"
         title="Harvest Marketplace"
         description="Browse active farmer harvest listings, compare against wholesale market benchmarks, and submit purchase offers."
       />
@@ -175,13 +177,11 @@ export default function BuyerMarketplacePage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {listings.map((item) => (
-            <Card key={item._id} className="flex flex-col justify-between space-y-4">
+            <Card key={item._id} className="flex flex-col justify-between space-y-4 group hover-lift">
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-start gap-2.5">
-                    <div className="w-9 h-9 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
-                      <Package className="w-4 h-4" aria-hidden="true" />
-                    </div>
+                    <CropImage cropId={item.cropId} alt={item.cropName} className="h-12 w-12" />
                     <div>
                       <h2 className="font-semibold text-base text-slate-900">{item.cropName}</h2>
                       <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">

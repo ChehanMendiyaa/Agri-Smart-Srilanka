@@ -20,6 +20,7 @@ import {
   ErrorState,
   Skeleton,
   useToast,
+  CropImage,
 } from "@/components/ui";
 
 interface CultivationItem {
@@ -223,8 +224,9 @@ export default function CultivationsPage() {
                         : "15%";
 
             return (
-              <Card key={crop._id} className="flex flex-col justify-between space-y-4">
+              <Card key={crop._id} className="flex flex-col justify-between space-y-4 group overflow-hidden hover-lift">
                 <div className="space-y-3">
+                  <CropImage variant="banner" cropId={crop.cropId} alt={crop.cropName} className="-mx-5 -mt-5 mb-1 w-auto h-40" />
                   <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
                     <div>
                       <span className="font-semibold text-sm text-slate-900 block">

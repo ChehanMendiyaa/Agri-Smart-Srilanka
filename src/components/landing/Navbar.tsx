@@ -17,7 +17,7 @@ export function Navbar() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-white/90 backdrop-blur-xl border-b border-slate-200/70 shadow-[0_4px_20px_rgba(15,23,42,0.035)]">
+    <header className="sticky top-0 z-40 w-full glass-header border-b">
       <div className="max-w-[88rem] mx-auto px-4 sm:px-6 lg:px-8 h-[4.5rem] flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2 text-slate-900">
           <span className="w-9 h-9 rounded-xl bg-emerald-950 text-emerald-50 grid place-items-center shadow-sm">

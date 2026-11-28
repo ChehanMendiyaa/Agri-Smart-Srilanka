@@ -22,6 +22,7 @@ import {
   ErrorState,
   Skeleton,
   useToast,
+  CropImage,
 } from "@/components/ui";
 
 interface FarmSummary {
@@ -278,8 +279,9 @@ export default function CropRecommendationsPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {filtered.map((item) => (
-            <Card key={item.crop.id} className="flex flex-col justify-between space-y-4">
+            <Card key={item.crop.id} className="flex flex-col justify-between space-y-4 group overflow-hidden hover-lift">
               <div className="space-y-3">
+                <CropImage variant="banner" cropId={item.crop.id} alt={item.crop.name} className="-mx-5 -mt-5 mb-1 w-auto h-40" />
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h3 className="font-semibold text-base text-slate-900">{item.crop.name}</h3>

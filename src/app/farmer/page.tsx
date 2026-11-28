@@ -12,7 +12,15 @@ import {
   MapPin,
   ArrowRight,
   ChevronRight,
+  Users,
+  Bell,
+  CloudSun,
+  Droplets,
+  Wind,
+  Umbrella,
 } from "lucide-react";
+import Image from "next/image";
+import { weatherIcon, weatherIconColor } from "@/lib/client/weatherIcon";
 import { swrFetcher } from "@/lib/client/fetcher";
 import { formatKg } from "@/lib/utils";
 import { SriLankaMap } from "@/components/maps/SriLankaMap";
@@ -25,6 +33,7 @@ import {
   EmptyState,
   ErrorState,
   Skeleton,
+  CropImage,
 } from "@/components/ui";
 import type { DistrictWeatherReport } from "@/lib/shared/weatherTypes";
 import type { RecommendationResult } from "@/lib/shared/cropTypes";
@@ -83,6 +92,7 @@ export default function FarmerDashboardPage() {
   const { data: riskRes } = useSWR<{
     items: Array<{
       diseaseRuleId: string;
+      cropId: string;
       cropName: string;
       diseaseName: string;
       riskLevel: "Low" | "Moderate" | "High";
@@ -100,8 +110,8 @@ export default function FarmerDashboardPage() {
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <Skeleton className="h-24 w-full rounded-xl" />
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        <Skeleton className="h-52 w-full rounded-2xl" />
+        <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3 sm:gap-4">
           {Array.from({ length: 6 }).map((_, i) => (
             <Skeleton key={i} className="h-24 w-full rounded-xl" />
           ))}
@@ -129,41 +139,56 @@ export default function FarmerDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={t.common.greeting.replace("{name}", data.user.name)}
-        description={
-          primaryFarm
-            ? `${primaryFarm.name} · ${primaryFarm.districtName} (${primaryFarm.agroZone}) · ${primaryFarm.elevationM}m`
-            : "No farm registered yet. Configure your farm profile to unlock tailored intelligence."
-        }
-        badge={
-          <StatusPill
-            status={primaryFarm ? "Maha 2026/27 Active" : "Setup Needed"}
-            tone={primaryFarm ? "success" : "warning"}
-          />
-        }
-        actions={
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Link href="/farmer/crop-recommendations" className="btn-primary text-xs sm:text-sm">
-              <Sprout className="w-4 h-4" aria-hidden="true" />
-              <span>Crop Recommendations</span>
-            </Link>
-            <Link href="/farmer/harvest" className="btn-secondary text-xs sm:text-sm">
-              <Package className="w-4 h-4" aria-hidden="true" />
-              <span>Register Harvest</span>
-            </Link>
+      <section className="relative isolate overflow-hidden rounded-2xl text-white shadow-[var(--shadow-float)]">
+        <Image
+          src="/images/login-tea-hills.jpg"
+          alt=""
+          fill
+          priority
+          sizes="(min-width: 1280px) 1100px, 100vw"
+          className="login-bg-zoom -z-20 object-cover"
+        />
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-[#0b2416]/90 via-[#0f3320]/70 to-[#0b2416]/25" />
+        <div className="flex flex-col gap-6 p-6 sm:p-8 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-2xl space-y-3">
+            <StatusPill
+              status={primaryFarm ? "Maha 2026/27 Active" : "Setup Needed"}
+              tone={primaryFarm ? "success" : "warning"}
+            />
+            <h1 className="text-3xl font-bold tracking-tight drop-shadow sm:text-4xl">
+              {t.common.greeting.replace("{name}", data.user.name)}
+            </h1>
+            <p className="text-sm text-white/85 sm:text-base">
+              {primaryFarm
+                ? `${primaryFarm.name} · ${primaryFarm.districtName} (${primaryFarm.agroZone}) · ${primaryFarm.elevationM}m`
+                : "No farm registered yet. Configure your farm profile to unlock tailored intelligence."}
+            </p>
+            <div className="flex flex-wrap items-center gap-2.5 pt-2">
+              <Link href="/farmer/crop-recommendations" className="btn bg-white px-4 py-2.5 text-xs text-emerald-900 shadow hover:bg-emerald-50 sm:text-sm">
+                <Sprout className="w-4 h-4" aria-hidden="true" />
+                <span>Crop Recommendations</span>
+              </Link>
+              <Link href="/farmer/harvest" className="btn border border-white/40 bg-white/10 px-4 py-2.5 text-xs text-white backdrop-blur hover:bg-white/20 sm:text-sm">
+                <Package className="w-4 h-4" aria-hidden="true" />
+                <span>Register Harvest</span>
+              </Link>
+            </div>
           </div>
-        }
-      />
+        </div>
+      </section>
 
       {/* 6 Key Metrics */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3 sm:gap-4">
         <StatCard
+          tone="green"
+          icon={<MapPin aria-hidden="true" />}
           label="Registered Land"
           value={primaryFarm ? `${primaryFarm.landSizeAcres} ac` : "0 ac"}
           hint={`${data.farmCount} farm(s)`}
         />
         <StatCard
+          tone="amber"
+          icon={<Sprout aria-hidden="true" />}
           label="Active Plots"
           value={cultivations.length}
           hint={
@@ -176,21 +201,29 @@ export default function FarmerDashboardPage() {
           }
         />
         <StatCard
+          tone="teal"
+          icon={<Package aria-hidden="true" />}
           label="Expected Harvest"
           value={formatKg(data.totalExpectedHarvestKg)}
           hint="Active cultivations"
         />
         <StatCard
+          tone="violet"
+          icon={<Users aria-hidden="true" />}
           label="Buyer Demands"
           value={data.openBuyerRequirementsCount}
           hint="Active requirements"
         />
         <StatCard
+          tone="blue"
+          icon={<CloudSun aria-hidden="true" />}
           label="Weather Outlook"
           value={weather.current.tempC !== null ? `${weather.current.tempC}°C` : "—"}
           hint={weather.current.condition}
         />
         <StatCard
+          tone="red"
+          icon={<Bell aria-hidden="true" />}
           label="Notifications"
           value={data.unreadNotifications}
           hint={topAlert ? topAlert.severity + " weather watch" : "All clear"}
@@ -255,7 +288,81 @@ export default function FarmerDashboardPage() {
           )}
         </Card>
 
-        <Card className="lg:col-span-5 flex flex-col justify-between space-y-4">
+        <Card className="lg:col-span-5 flex flex-col gap-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-semibold text-base text-slate-900 flex items-center gap-2">
+              <CloudSun className="w-4 h-4 text-sky-600" aria-hidden="true" />
+              <span>{t.common.weatherForecast}</span>
+            </h2>
+            <Link
+              href="/farmer/weather"
+              className="text-xs font-medium text-emerald-700 hover:underline inline-flex items-center gap-1"
+            >
+              <span>{t.common.viewAll}</span>
+              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="flex items-center gap-4 rounded-xl bg-gradient-to-br from-sky-50 via-white to-amber-50 p-4 ring-1 ring-sky-100">
+            {(() => {
+              const NowIcon = weatherIcon(weather.current.weatherCode);
+              return <NowIcon className="h-14 w-14 shrink-0 text-amber-500" aria-hidden="true" />;
+            })()}
+            <div className="min-w-0">
+              <p className="data-number text-4xl font-bold tracking-tight text-slate-950">
+                {weather.current.tempC !== null ? `${weather.current.tempC}°C` : "—"}
+              </p>
+              <p className="text-sm text-slate-600">{weather.current.condition}</p>
+              <p className="text-xs text-slate-500 flex items-center gap-1">
+                <MapPin className="w-3 h-3" aria-hidden="true" />
+                {weather.districtName}
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-2 text-center text-xs">
+            <div className="rounded-lg bg-slate-50 p-2">
+              <Droplets className="mx-auto mb-1 h-4 w-4 text-sky-600" aria-hidden="true" />
+              <p className="text-slate-500">{t.common.humidity}</p>
+              <p className="font-semibold text-slate-900">
+                {weather.current.humidityPct !== null ? `${weather.current.humidityPct}%` : "—"}
+              </p>
+            </div>
+            <div className="rounded-lg bg-slate-50 p-2">
+              <Wind className="mx-auto mb-1 h-4 w-4 text-teal-600" aria-hidden="true" />
+              <p className="text-slate-500">{t.common.wind}</p>
+              <p className="font-semibold text-slate-900">
+                {weather.current.windSpeedKmh !== null ? `${weather.current.windSpeedKmh} km/h` : "—"}
+              </p>
+            </div>
+            <div className="rounded-lg bg-slate-50 p-2">
+              <Umbrella className="mx-auto mb-1 h-4 w-4 text-indigo-600" aria-hidden="true" />
+              <p className="text-slate-500">{t.common.rainChance}</p>
+              <p className="font-semibold text-slate-900">
+                {weather.forecast7Days[0] ? `${weather.forecast7Days[0].precipitationProbability}%` : "—"}
+              </p>
+            </div>
+          </div>
+          {weather.forecast7Days.length > 0 ? (
+            <div className="grid grid-cols-5 gap-1.5">
+              {weather.forecast7Days.slice(0, 5).map((day) => {
+                const DayIcon = weatherIcon(day.weatherCode);
+                return (
+                  <div
+                    key={day.date}
+                    className="flex flex-col items-center gap-1 rounded-lg border border-slate-100 py-2.5 text-xs transition-colors hover:border-sky-200 hover:bg-sky-50/60"
+                  >
+                    <span className="font-medium text-slate-600">{day.dayName.slice(0, 3)}</span>
+                    <DayIcon className={`h-5 w-5 ${weatherIconColor(day.weatherCode)}`} aria-hidden="true" />
+                    <span className="data-number font-semibold text-slate-900">{Math.round(day.tempMaxC)}°</span>
+                    <span className="data-number text-slate-400">{Math.round(day.tempMinC)}°</span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
+          <SourceBadge source={weather.dataSource} />
+        </Card>
+
+        <Card className="lg:col-span-12 xl:col-span-4 flex flex-col justify-between space-y-4">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div>
@@ -282,8 +389,10 @@ export default function FarmerDashboardPage() {
               {recommendations.map((rec) => (
                 <div
                   key={rec.crop.id}
-                  className="p-3.5 rounded-lg bg-slate-50/70 border border-slate-200/80 space-y-1.5"
+                  className="group flex gap-3 p-3 rounded-xl bg-slate-50/70 border border-slate-200/80 transition-colors hover:border-emerald-200 hover:bg-emerald-50/40"
                 >
+                  <CropImage cropId={rec.crop.id} alt={rec.crop.name} />
+                  <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium text-sm text-slate-900">{rec.crop.name}</span>
                     <StatusPill
@@ -311,6 +420,7 @@ export default function FarmerDashboardPage() {
                       <span>Oversupply risk — see alternatives</span>
                     </div>
                   )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -321,11 +431,9 @@ export default function FarmerDashboardPage() {
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
           </Link>
         </Card>
-      </div>
 
       {/* Active Cultivations & Market Prices */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <Card className="lg:col-span-6 space-y-4">
+        <Card className="lg:col-span-6 xl:col-span-4 space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="font-semibold text-base text-slate-900 flex items-center gap-2">
@@ -368,8 +476,10 @@ export default function FarmerDashboardPage() {
                 return (
                   <div
                     key={crop._id}
-                    className="p-3.5 rounded-lg bg-slate-50/70 border border-slate-200/80 space-y-2"
+                    className="group flex gap-3 p-3 rounded-xl bg-slate-50/70 border border-slate-200/80 transition-colors hover:border-emerald-200 hover:bg-emerald-50/40"
                   >
+                    <CropImage cropId={crop.cropId} alt={crop.cropName} />
+                    <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium text-sm text-slate-900">
                         {crop.cropName}{" "}
@@ -378,7 +488,7 @@ export default function FarmerDashboardPage() {
                       <StatusPill status={crop.status} />
                     </div>
                     <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                      <div className="bg-emerald-600 h-full rounded-full" style={{ width: pct }} />
+                      <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-[width] duration-700" style={{ width: pct }} />
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                       <span>
@@ -389,6 +499,7 @@ export default function FarmerDashboardPage() {
                         {formatKg(crop.expectedYieldKg)}
                       </span>
                     </div>
+                    </div>
                   </div>
                 );
               })}
@@ -396,7 +507,7 @@ export default function FarmerDashboardPage() {
           )}
         </Card>
 
-        <Card className="lg:col-span-6 space-y-4">
+        <Card className="lg:col-span-6 xl:col-span-4 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="font-semibold text-base text-slate-900 flex items-center gap-2">
@@ -428,8 +539,9 @@ export default function FarmerDashboardPage() {
           ) : (
             <div className="divide-y divide-slate-100">
               {marketPrices.map((price, idx) => (
-                <div key={`${price.marketId}-${price.cropId}-${idx}`} className="py-3 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
+                <div key={`${price.marketId}-${price.cropId}-${idx}`} className="group py-3 flex items-center justify-between gap-3">
+                  <CropImage cropId={price.cropId} alt={price.cropName} className="h-10 w-10" />
+                  <div className="min-w-0 flex-1">
                     <div className="font-medium text-sm text-slate-900 truncate">{price.cropName}</div>
                     <div className="text-xs text-slate-500 truncate">{price.marketName}</div>
                   </div>
@@ -483,9 +595,11 @@ export default function FarmerDashboardPage() {
             {riskRes!.items.slice(0, 3).map((r) => (
               <div
                 key={r.diseaseRuleId}
-                className="p-3 rounded-lg bg-slate-50/80 border border-slate-200/80 space-y-1.5"
+                className="group flex gap-3 p-3 rounded-xl bg-slate-50/80 border border-slate-200/80 transition-colors hover:border-emerald-200 hover:bg-emerald-50/40"
               >
-                <div className="flex items-center justify-between gap-2">
+                <CropImage cropId={r.cropId} alt={r.cropName} className="h-12 w-12" />
+                <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex items-start justify-between gap-2">
                   <span className="font-medium text-sm text-slate-900">{r.diseaseName}</span>
                   <StatusPill
                     status={`${r.riskLevel} (${r.riskScore})`}
@@ -500,6 +614,7 @@ export default function FarmerDashboardPage() {
                 </div>
                 <div className="text-xs text-slate-600">{r.cropName}</div>
                 <p className="text-2xs text-slate-500 line-clamp-2">{r.drivers[0]}</p>
+                </div>
               </div>
             ))}
           </div>

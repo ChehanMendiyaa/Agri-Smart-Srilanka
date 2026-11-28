@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
-import { MapPin, ArrowRight } from "lucide-react";
+import { MapPin, ArrowRight, Map as MapIcon, Wheat, Warehouse, ShoppingBasket, Bug, Megaphone } from "lucide-react";
 import {
   BarChart,
   Bar,
@@ -119,6 +119,7 @@ export default function GovernmentOverviewPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        variant="photo"
         title="National Agricultural Command Overview"
         description={`Aggregated database telemetry for ${forecast.summary.season}.`}
         badge={<StatusPill status={`${counts.farms} Registered Farms`} tone="info" />}
@@ -134,13 +135,13 @@ export default function GovernmentOverviewPage() {
         }
       />
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-        <StatCard label="Registered Acres" value={`${forecast.summary.totalRegisteredAcres} ac`} />
-        <StatCard label="Baseline Supply" value={`${forecast.summary.totalBaselineSupplyMT.toLocaleString()} MT`} />
-        <StatCard label="Registered Supply" value={`${forecast.summary.totalRegisteredSupplyMT.toLocaleString()} MT`} />
-        <StatCard label="Baseline Demand" value={`${forecast.summary.totalProjectedDemandMT.toLocaleString()} MT`} />
-        <StatCard label="Disease Reports" value={counts.diseaseReports} />
-        <StatCard label="Directives Sent" value={counts.directives} />
+      <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3 sm:gap-4">
+        <StatCard tone="green" icon={<MapIcon aria-hidden="true" />} label="Registered Acres" value={`${forecast.summary.totalRegisteredAcres} ac`} />
+        <StatCard tone="amber" icon={<Wheat aria-hidden="true" />} label="Baseline Supply" value={`${forecast.summary.totalBaselineSupplyMT.toLocaleString()} MT`} />
+        <StatCard tone="teal" icon={<Warehouse aria-hidden="true" />} label="Registered Supply" value={`${forecast.summary.totalRegisteredSupplyMT.toLocaleString()} MT`} />
+        <StatCard tone="blue" icon={<ShoppingBasket aria-hidden="true" />} label="Baseline Demand" value={`${forecast.summary.totalProjectedDemandMT.toLocaleString()} MT`} />
+        <StatCard tone="red" icon={<Bug aria-hidden="true" />} label="Disease Reports" value={counts.diseaseReports} />
+        <StatCard tone="violet" icon={<Megaphone aria-hidden="true" />} label="Directives Sent" value={counts.directives} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
