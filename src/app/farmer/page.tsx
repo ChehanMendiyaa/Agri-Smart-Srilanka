@@ -38,6 +38,7 @@ import {
   EmptyState,
   ErrorState,
   Skeleton,
+  CropImage,
 } from "@/components/ui";
 import type { DistrictWeatherReport } from "@/lib/shared/weatherTypes";
 import type { RecommendationResult } from "@/lib/shared/cropTypes";
@@ -402,8 +403,10 @@ export default function FarmerDashboardPage() {
               {recommendations.map((rec) => (
                 <div
                   key={rec.crop.id}
-                  className="p-3.5 rounded-lg bg-slate-50/70 border border-slate-200/80 space-y-1.5"
+                  className="group flex gap-3 p-3 rounded-xl bg-slate-50/70 border border-slate-200/80 transition-colors hover:border-emerald-200 hover:bg-emerald-50/40"
                 >
+                  <CropImage cropId={rec.crop.id} alt={rec.crop.name} />
+                  <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium text-sm text-slate-900">{rec.crop.name}</span>
                     <StatusPill
@@ -431,6 +434,7 @@ export default function FarmerDashboardPage() {
                       <span>Oversupply risk — see alternatives</span>
                     </div>
                   )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -486,8 +490,10 @@ export default function FarmerDashboardPage() {
                 return (
                   <div
                     key={crop._id}
-                    className="p-3.5 rounded-lg bg-slate-50/70 border border-slate-200/80 space-y-2"
+                    className="group flex gap-3 p-3 rounded-xl bg-slate-50/70 border border-slate-200/80 transition-colors hover:border-emerald-200 hover:bg-emerald-50/40"
                   >
+                    <CropImage cropId={crop.cropId} alt={crop.cropName} />
+                    <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium text-sm text-slate-900">
                         {crop.cropName}{" "}
@@ -506,6 +512,7 @@ export default function FarmerDashboardPage() {
                       <span className="font-medium text-slate-900">
                         {formatKg(crop.expectedYieldKg)}
                       </span>
+                    </div>
                     </div>
                   </div>
                 );
@@ -546,8 +553,9 @@ export default function FarmerDashboardPage() {
           ) : (
             <div className="divide-y divide-slate-100">
               {marketPrices.map((price, idx) => (
-                <div key={`${price.marketId}-${price.cropId}-${idx}`} className="py-3 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
+                <div key={`${price.marketId}-${price.cropId}-${idx}`} className="group py-3 flex items-center justify-between gap-3">
+                  <CropImage cropId={price.cropId} alt={price.cropName} className="h-10 w-10" />
+                  <div className="min-w-0 flex-1">
                     <div className="font-medium text-sm text-slate-900 truncate">{price.cropName}</div>
                     <div className="text-xs text-slate-500 truncate">{price.marketName}</div>
                   </div>

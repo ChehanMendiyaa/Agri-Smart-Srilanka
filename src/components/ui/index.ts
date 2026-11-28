@@ -14,3 +14,4 @@ export * from "./ChartCard";
 export * from "./LanguageSwitcher";
 export * from "./NotificationBell";
 export * from "./SourceBadge";
+export { CropImage, cropPhotoSrc } from "./CropImage";
