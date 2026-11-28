@@ -14,18 +14,13 @@ import {
   ChevronRight,
   Users,
   Bell,
-  Sun,
-  Cloud,
   CloudSun,
-  CloudRain,
-  CloudFog,
-  CloudLightning,
   Droplets,
   Wind,
   Umbrella,
-  type LucideIcon,
 } from "lucide-react";
 import Image from "next/image";
+import { weatherIcon, weatherIconColor } from "@/lib/client/weatherIcon";
 import { swrFetcher } from "@/lib/client/fetcher";
 import { formatKg } from "@/lib/utils";
 import { SriLankaMap } from "@/components/maps/SriLankaMap";
@@ -87,16 +82,6 @@ interface FarmerDashboardData {
   }>;
 }
 
-function weatherIcon(code: number | undefined): LucideIcon {
-  if (code === undefined) return CloudSun;
-  if (code <= 1) return Sun;
-  if (code <= 3) return CloudSun;
-  if (code <= 48) return CloudFog;
-  if (code >= 95) return CloudLightning;
-  if (code >= 51) return CloudRain;
-  return Cloud;
-}
-
 export default function FarmerDashboardPage() {
   const { t } = useLanguage();
   const { data, error, isLoading, mutate } = useSWR<FarmerDashboardData>(
@@ -107,6 +92,7 @@ export default function FarmerDashboardPage() {
   const { data: riskRes } = useSWR<{
     items: Array<{
       diseaseRuleId: string;
+      cropId: string;
       cropName: string;
       diseaseName: string;
       riskLevel: "Low" | "Moderate" | "High";
@@ -365,7 +351,7 @@ export default function FarmerDashboardPage() {
                     className="flex flex-col items-center gap-1 rounded-lg border border-slate-100 py-2.5 text-xs transition-colors hover:border-sky-200 hover:bg-sky-50/60"
                   >
                     <span className="font-medium text-slate-600">{day.dayName.slice(0, 3)}</span>
-                    <DayIcon className="h-5 w-5 text-amber-500" aria-hidden="true" />
+                    <DayIcon className={`h-5 w-5 ${weatherIconColor(day.weatherCode)}`} aria-hidden="true" />
                     <span className="data-number font-semibold text-slate-900">{Math.round(day.tempMaxC)}°</span>
                     <span className="data-number text-slate-400">{Math.round(day.tempMinC)}°</span>
                   </div>
@@ -609,9 +595,11 @@ export default function FarmerDashboardPage() {
             {riskRes!.items.slice(0, 3).map((r) => (
               <div
                 key={r.diseaseRuleId}
-                className="p-3 rounded-lg bg-slate-50/80 border border-slate-200/80 space-y-1.5"
+                className="group flex gap-3 p-3 rounded-xl bg-slate-50/80 border border-slate-200/80 transition-colors hover:border-emerald-200 hover:bg-emerald-50/40"
               >
-                <div className="flex items-center justify-between gap-2">
+                <CropImage cropId={r.cropId} alt={r.cropName} className="h-12 w-12" />
+                <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex items-start justify-between gap-2">
                   <span className="font-medium text-sm text-slate-900">{r.diseaseName}</span>
                   <StatusPill
                     status={`${r.riskLevel} (${r.riskScore})`}
@@ -626,6 +614,7 @@ export default function FarmerDashboardPage() {
                 </div>
                 <div className="text-xs text-slate-600">{r.cropName}</div>
                 <p className="text-2xs text-slate-500 line-clamp-2">{r.drivers[0]}</p>
+                </div>
               </div>
             ))}
           </div>

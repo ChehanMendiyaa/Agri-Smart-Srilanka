@@ -18,6 +18,8 @@ import {
   ErrorState,
   Skeleton,
   useToast,
+  BuyerLogo,
+  CropImage,
 } from "@/components/ui";
 
 interface BuyerReqItem {
@@ -118,9 +120,18 @@ export default function FindBuyersPage() {
           {requirements.map((reqItem) => (
             <Card
               key={reqItem._id}
-              className="flex flex-col md:flex-row md:items-center justify-between gap-5"
+              className="group flex flex-col md:flex-row md:items-center justify-between gap-5 hover-lift"
             >
-              <div className="space-y-2">
+              <div className="flex items-start gap-4 min-w-0">
+              <div className="relative shrink-0">
+                <BuyerLogo name={reqItem.companyName} />
+                <CropImage
+                  cropId={reqItem.cropId}
+                  alt={reqItem.cropName}
+                  className="absolute -bottom-2.5 -right-2.5 h-6 w-6 rounded-lg ring-2 ring-white"
+                />
+              </div>
+              <div className="space-y-2 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusPill status={reqItem.companyName} tone="info" />
                   {reqItem.matchScore !== null && (
@@ -154,6 +165,7 @@ export default function FindBuyersPage() {
                     </strong>
                   </span>
                 </div>
+              </div>
               </div>
 
               <div className="flex flex-col sm:flex-row md:flex-col gap-2 shrink-0">

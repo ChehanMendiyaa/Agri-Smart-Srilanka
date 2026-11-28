@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -8,6 +8,7 @@ import {
   Menu,
   X,
   LogOut,
+  ChevronDown,
   Sprout,
   MoreHorizontal,
   LayoutDashboard,
@@ -220,6 +221,29 @@ export function PortalShell({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [sidebarOpen]);
 
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!accountOpen) return;
+    const onPointer = (e: MouseEvent) => {
+      if (accountRef.current && !accountRef.current.contains(e.target as Node)) setAccountOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAccountOpen(false);
+    };
+    document.addEventListener("mousedown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [accountOpen]);
+
+  useEffect(() => {
+    setAccountOpen(false);
+  }, [pathname]);
+
   const handleSignOut = async () => {
     setSigningOut(true);
     try {
@@ -362,7 +386,7 @@ export function PortalShell({
         </nav>
 
         {/* Footer */}
-        <div className="p-3 border-t border-slate-100 space-y-2.5">
+        <div className="xl:hidden p-3 border-t border-slate-100 space-y-2.5">
           {showLanguageSwitcher && (
             <div className="xl:hidden flex items-center justify-between px-1">
               <span className="text-xs font-medium text-slate-600">{t.common.language}</span>
@@ -395,14 +419,63 @@ export function PortalShell({
             <div className="flex items-center gap-3">
               {showLanguageSwitcher && <LanguageSwitcher compact />}
               {notificationsHref && <NotificationBell unreadCount={liveUnread} href={notificationsHref} />}
-              <div className="flex items-center gap-2.5 pl-3 border-l border-slate-200">
-                <span className={`w-9 h-9 rounded-xl flex items-center justify-center text-sm font-bold shadow-sm ring-2 ring-white ${styles.badge}`} aria-hidden="true">
-                  {liveUserName.trim().slice(0, 1).toLocaleUpperCase()}
-                </span>
-                <div className="max-w-40">
-                  <p className="text-xs font-semibold text-slate-900 truncate">{liveUserName}</p>
-                  <p className="text-[0.68rem] text-slate-500 truncate">{liveUserMeta}</p>
-                </div>
+              <div ref={accountRef} className="relative pl-3 border-l border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setAccountOpen((v) => !v)}
+                  aria-haspopup="menu"
+                  aria-expanded={accountOpen}
+                  className="flex items-center gap-2.5 rounded-xl py-1 pl-1 pr-2 text-left transition-colors hover:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <span className={`w-9 h-9 rounded-xl flex items-center justify-center text-sm font-bold shadow-sm ring-2 ring-white ${styles.badge}`} aria-hidden="true">
+                    {liveUserName.trim().slice(0, 1).toLocaleUpperCase()}
+                  </span>
+                  <span className="max-w-40">
+                    <span className="block text-xs font-semibold text-slate-900 truncate">{liveUserName}</span>
+                    <span className="block text-[0.68rem] text-slate-500 truncate">{liveUserMeta}</span>
+                  </span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-slate-500 transition-transform duration-200 ${accountOpen ? "rotate-180" : ""}`}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                {accountOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 top-[calc(100%+0.75rem)] z-40 w-60 overflow-hidden rounded-2xl border border-white/80 bg-white/95 backdrop-blur-xl p-2 shadow-2xl ring-1 ring-slate-900/5 animate-in fade-in zoom-in-95 slide-in-from-top-2 duration-200"
+                  >
+                    <Link
+                      role="menuitem"
+                      href={homeHref}
+                      className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-700 transition-colors hover:bg-white/80 hover:text-slate-900"
+                    >
+                      <LayoutDashboard className="w-4 h-4 text-slate-500" aria-hidden="true" />
+                      <span>{getNavLabel(homeHref, localizedBadge)}</span>
+                    </Link>
+                    {notificationsHref && (
+                      <Link
+                        role="menuitem"
+                        href={notificationsHref}
+                        className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-700 transition-colors hover:bg-white/80 hover:text-slate-900"
+                      >
+                        <Bell className="w-4 h-4 text-slate-500" aria-hidden="true" />
+                        <span>{getNavLabel(notificationsHref, "Notifications")}</span>
+                      </Link>
+                    )}
+                    <div className="my-1 border-t border-slate-200/70" />
+                    <button
+                      role="menuitem"
+                      type="button"
+                      disabled={signingOut}
+                      onClick={handleSignOut}
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-50"
+                    >
+                      <LogOut className="w-4 h-4" aria-hidden="true" />
+                      <span>{signingOut ? t.common.signingOut : t.common.signOut}</span>
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>
