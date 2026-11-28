@@ -28,6 +28,7 @@ import {
   ErrorState,
   EmptyState,
   useToast,
+  CropImage,
 } from "@/components/ui";
 
 interface MyReportItem {
@@ -474,9 +475,11 @@ export default function DiseaseDetectionPage() {
             {seasonalRisks.map((item) => (
               <div
                 key={`${item.districtId}-${item.diseaseRuleId}`}
-                className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-1.5 text-xs"
+                className="group flex gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/70 text-xs transition-colors hover:border-emerald-200 hover:bg-emerald-50/40"
               >
-                <div className="flex items-center justify-between gap-2">
+                <CropImage cropId={item.cropId} alt={item.cropName} className="h-12 w-12" />
+                <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex items-start justify-between gap-2">
                   <span className="font-semibold text-slate-900">{item.diseaseName}</span>
                   <StatusPill
                     status={`${item.riskLevel} (${item.riskScore}%)`}
@@ -495,6 +498,7 @@ export default function DiseaseDetectionPage() {
                 >
                   {item.citationTitle}
                 </a>
+                </div>
               </div>
             ))}
           </div>

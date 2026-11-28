@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
-import { Plus, MapPin, Package, Check, X as XIcon } from "lucide-react";
+import { Plus, MapPin, Check, X as XIcon } from "lucide-react";
 import { apiFetch, swrFetcher } from "@/lib/client/fetcher";
 import { formatCurrencyLKR, formatKg } from "@/lib/utils";
 import { useLanguage } from "@/components/shared/LanguageContext";
@@ -21,6 +21,7 @@ import {
   ErrorState,
   Skeleton,
   useToast,
+  CropImage,
 } from "@/components/ui";
 
 interface CultivationOption {
@@ -256,12 +257,10 @@ export default function HarvestManagementPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
             {listings.map((item) => (
-              <Card key={item._id} className="space-y-4">
+              <Card key={item._id} className="space-y-4 group hover-lift">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
-                      <Package className="w-5 h-5" aria-hidden="true" />
-                    </div>
+                    <CropImage cropId={item.cropId} alt={item.cropName} className="h-14 w-14" />
                     <div>
                       <h3 className="font-semibold text-base text-slate-900">{item.cropName}</h3>
                       <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
