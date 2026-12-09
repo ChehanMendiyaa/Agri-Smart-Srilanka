@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
     const limit = checkRateLimit(`register:ip:${ip}`, 10, 60 * 60 * 1000);
     if (!limit.allowed) {
       return NextResponse.json(
-        { success: false, error: "Too many registration attempts. Try again later." },
+        { success: false, code: "ERR_RATE_LIMITED", message: "Too many registration attempts. Try again later.", error: "Too many registration attempts. Try again later." },
         { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
       );
     }
@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
     const parsed = registerSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "Please check all required registration fields." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Please check all required registration fields.", error: "Please check all required registration fields." },
         { status: 400 }
       );
     }
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
     const existing = await userRepo.findByEmail(email);
     if (existing) {
       return NextResponse.json(
-        { success: false, error: "An account with this email already exists." },
+        { success: false, code: "ERR_CONFLICT", message: "An account with this email already exists.", error: "An account with this email already exists." },
         { status: 409 }
       );
     }
@@ -60,13 +60,13 @@ export async function POST(req: NextRequest) {
     const role = parsed.data.role;
     if ((role === "government" || role === "admin") && !parsed.data.invitationCode) {
       return NextResponse.json(
-        { success: false, error: "An administrator-issued invitation is required." },
+        { success: false, code: "ERR_FORBIDDEN", message: "An administrator-issued invitation is required.", error: "An administrator-issued invitation is required." },
         { status: 403 }
       );
     }
     if ((role === "farmer" || role === "buyer") && parsed.data.invitationCode) {
       return NextResponse.json(
-        { success: false, error: "Invitation codes are only valid for privileged roles." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Invitation codes are only valid for privileged roles.", error: "Invitation codes are only valid for privileged roles." },
         { status: 400 }
       );
     }
@@ -92,7 +92,7 @@ export async function POST(req: NextRequest) {
       );
       if (!invite) {
         return NextResponse.json(
-          { success: false, error: "The invitation is invalid, expired, or already used." },
+          { success: false, code: "ERR_INVALID_INPUT", message: "The invitation is invalid, expired, or already used.", error: "The invitation is invalid, expired, or already used." },
           { status: 400 }
         );
       }
@@ -127,7 +127,7 @@ export async function POST(req: NextRequest) {
         error.code === 11000
       ) {
         return NextResponse.json(
-          { success: false, error: "An account with this email already exists." },
+          { success: false, code: "ERR_CONFLICT", message: "An account with this email already exists.", error: "An account with this email already exists." },
           { status: 409 }
         );
       }
@@ -172,7 +172,7 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error("POST /api/auth/register error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to complete registration." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to complete registration.", error: "Unable to complete registration." },
       { status: 500 }
     );
   }

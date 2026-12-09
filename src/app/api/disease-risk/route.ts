@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "Invalid disease risk query parameters." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Invalid disease risk query parameters.", error: "Invalid disease risk query parameters." },
         { status: 400 }
       );
     }
@@ -43,7 +43,7 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     console.error("GET /api/disease-risk error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to load disease risk indices." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to load disease risk indices.", error: "Unable to load disease risk indices." },
       { status: 500 }
     );
   }

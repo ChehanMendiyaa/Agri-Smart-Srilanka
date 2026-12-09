@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     console.error("GET /api/admin/pipeline error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to load pipeline governance summary." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to load pipeline governance summary.", error: "Unable to load pipeline governance summary." },
       { status: 500 }
     );
   }
@@ -38,7 +38,7 @@ export async function PATCH(req: NextRequest) {
     const parsed = reviewSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "Invalid quarantine review request." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Invalid quarantine review request.", error: "Invalid quarantine review request." },
         { status: 400 }
       );
     }
@@ -64,7 +64,7 @@ export async function PATCH(req: NextRequest) {
     console.error("PATCH /api/admin/pipeline error:", err);
     return NextResponse.json(
       {
-        success: false,
+        success: false, code: "ERR_INVALID_INPUT", message: err instanceof Error ? err.message : "Unable to update quarantine row.",
         error: err instanceof Error ? err.message : "Unable to update quarantine row.",
       },
       { status: 400 }
@@ -87,7 +87,7 @@ export async function POST(req: NextRequest) {
     const parsed = manualImportSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "Invalid manual source import payload." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Invalid manual source import payload.", error: "Invalid manual source import payload." },
         { status: 400 }
       );
     }
@@ -112,7 +112,7 @@ export async function POST(req: NextRequest) {
     console.error("POST /api/admin/pipeline error:", err);
     return NextResponse.json(
       {
-        success: false,
+        success: false, code: "ERR_INVALID_INPUT", message: err instanceof Error ? err.message : "Manual import failed.",
         error: err instanceof Error ? err.message : "Manual import failed.",
       },
       { status: 400 }

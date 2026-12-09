@@ -3,6 +3,8 @@
 import React from "react";
 import { MapPin } from "lucide-react";
 import { Field, Input, Select } from "@/components/ui";
+import { useLanguage } from "@/components/shared/LanguageContext";
+import { translatePageCopy } from "@/lib/i18n/pageCopy";
 
 export interface DistrictOption {
   id: string;
@@ -47,6 +49,7 @@ export function FarmLocationPicker({
   longitude,
   onLocationChange,
 }: FarmLocationPickerProps) {
+  const { language } = useLanguage();
   const currentDistrict = districts.find((d) => d.id === selectedDistrictId);
 
   const handleDistrictChange = (distId: string) => {
@@ -66,7 +69,7 @@ export function FarmLocationPicker({
     <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-4">
       <div className="flex items-center gap-2 text-slate-900 font-semibold text-sm">
         <MapPin className="w-4 h-4 text-emerald-600" aria-hidden="true" />
-        <span>Farm Location & Agro-Ecological Profile</span>
+        <span>{translatePageCopy(language, "Farm Location & Agro-Ecological Profile")}</span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

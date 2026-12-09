@@ -24,7 +24,7 @@ import {
   DEMO_HARVEST_LISTINGS,
   DEMO_BUYER_REQUIREMENTS,
   DEMO_USERS,
-  VERIFIED_DISEASE_DATABASE,
+  DISEASE_KNOWLEDGE_SEED,
   SEED_MARKETS,
   CROP_BASELINES,
   buildSeedMarketPrices,
@@ -123,12 +123,24 @@ export async function runSeed(options?: {
   );
 
   // 4. Disease Knowledge Base (natural key: id)
+  // Unverified seed entries without published source dates stay out of MongoDB until reviewed.
   await Promise.all(
-    VERIFIED_DISEASE_DATABASE.map((entry) =>
+    DISEASE_KNOWLEDGE_SEED.filter(
+      (entry) => Boolean(entry.source && entry.sourceUrl && entry.retrievedAt && entry.asOfDate)
+    ).map((entry) =>
       DiseaseKnowledge.updateOne(
         { id: entry.id },
-        { $set: { ...entry, source: "demo" } },
-        { upsert: true }
+        {
+          $set: {
+            ...entry,
+            source: entry.source,
+            sourceUrl: entry.sourceUrl,
+            retrievedAt: new Date(entry.retrievedAt!),
+            asOfDate: new Date(entry.asOfDate!),
+            verified: entry.verified === true,
+          },
+        },
+        { upsert: true, runValidators: true }
       )
     )
   );
@@ -326,7 +338,7 @@ export async function runSeed(options?: {
           cropId: "potato",
           diseaseName: "Late Blight (Phytophthora infestans)",
           pathogenType: "Fungal",
-          confidence: 91,
+          screeningScore: 91,
           source: "kb",
         },
       },

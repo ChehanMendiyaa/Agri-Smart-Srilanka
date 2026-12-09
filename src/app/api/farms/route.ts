@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     console.error("GET /api/farms error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to load farms." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to load farms.", error: "Unable to load farms." },
       { status: 500 }
     );
   }
@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) {
       return NextResponse.json(
         {
-          success: false,
+          success: false, code: "ERR_INVALID_INPUT", message: "Invalid farm details.",
           error: "Invalid farm details.",
           details: parsed.error.flatten().fieldErrors,
         },
@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
     const district = await referenceRepo.getDistrictById(parsed.data.districtId);
     if (!district) {
       return NextResponse.json(
-        { success: false, error: "Selected district was not found." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Selected district was not found.", error: "Selected district was not found." },
         { status: 400 }
       );
     }
@@ -72,7 +72,7 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error("POST /api/farms error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to create farm." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to create farm.", error: "Unable to create farm." },
       { status: 500 }
     );
   }

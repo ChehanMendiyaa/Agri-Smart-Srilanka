@@ -15,26 +15,27 @@ const actionSchema = z.object({
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   const auth = await requireApiRole(req, ["farmer", "buyer"]);
   if (auth.response) return auth.response;
 
   try {
-    const offer = await marketplaceRepo.getOfferById(params.id);
+    const offer = await marketplaceRepo.getOfferById(id);
     if (!offer) {
-      return NextResponse.json({ success: false, error: "Offer not found." }, { status: 404 });
+      return NextResponse.json({ success: false, code: "ERR_NOT_FOUND", message: "Offer not found.", error: "Offer not found." }, { status: 404 });
     }
 
     const isSender = String(offer.fromUserId) === auth.user.id;
     const isRecipient = String(offer.toUserId) === auth.user.id;
     if (!isSender && !isRecipient) {
-      return NextResponse.json({ success: false, error: "Forbidden." }, { status: 403 });
+      return NextResponse.json({ success: false, code: "ERR_FORBIDDEN", message: "Forbidden.", error: "Forbidden." }, { status: 403 });
     }
 
     if (offer.status !== "pending") {
       return NextResponse.json(
-        { success: false, error: `Offer is already ${offer.status}.` },
+        { success: false, code: "ERR_INVALID_INPUT", message: `Offer is already ${offer.status}.`, error: `Offer is already ${offer.status}.` },
         { status: 400 }
       );
     }
@@ -43,7 +44,7 @@ export async function PATCH(
     const parsed = actionSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "Invalid offer action." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Invalid offer action.", error: "Invalid offer action." },
         { status: 400 }
       );
     }
@@ -53,11 +54,11 @@ export async function PATCH(
     if (action === "withdraw") {
       if (!isSender) {
         return NextResponse.json(
-          { success: false, error: "Only the offer sender can withdraw." },
+          { success: false, code: "ERR_FORBIDDEN", message: "Only the offer sender can withdraw.", error: "Only the offer sender can withdraw." },
           { status: 403 }
         );
       }
-      const updated = await marketplaceRepo.updateOffer(params.id, { status: "withdrawn" });
+      const updated = await marketplaceRepo.updateOffer(id, { status: "withdrawn" });
       await notify({
         audience: { userId: String(offer.toUserId) },
         type: "marketplace",
@@ -69,13 +70,13 @@ export async function PATCH(
 
     if (!isRecipient) {
       return NextResponse.json(
-        { success: false, error: "Only the offer recipient can accept, reject, or counter." },
+        { success: false, code: "ERR_FORBIDDEN", message: "Only the offer recipient can accept, reject, or counter.", error: "Only the offer recipient can accept, reject, or counter." },
         { status: 403 }
       );
     }
 
     if (action === "reject") {
-      const updated = await marketplaceRepo.updateOffer(params.id, { status: "rejected" });
+      const updated = await marketplaceRepo.updateOffer(id, { status: "rejected" });
       await notify({
         audience: { userId: String(offer.fromUserId) },
         type: "marketplace",
@@ -89,7 +90,7 @@ export async function PATCH(
     if (action === "counter") {
       const nextQty = quantityKg ?? offer.quantityKg;
       const nextPrice = pricePerKg ?? offer.pricePerKg;
-      const updated = await marketplaceRepo.updateOffer(params.id, {
+      const updated = await marketplaceRepo.updateOffer(id, {
         fromUserId: offer.toUserId,
         toUserId: offer.fromUserId,
         quantityKg: nextQty,
@@ -116,13 +117,13 @@ export async function PATCH(
       const listing = await marketplaceRepo.getHarvestListingById(String(offer.listingId));
       if (!listing || listing.status === "Withdrawn" || listing.status === "Sold Out") {
         return NextResponse.json(
-          { success: false, error: "Harvest listing is no longer available." },
+          { success: false, code: "ERR_INVALID_INPUT", message: "Harvest listing is no longer available.", error: "Harvest listing is no longer available." },
           { status: 400 }
         );
       }
       if (offer.quantityKg > listing.remainingKg + 0.01) {
         return NextResponse.json(
-          { success: false, error: "Listing does not have enough remaining quantity." },
+          { success: false, code: "ERR_INVALID_INPUT", message: "Listing does not have enough remaining quantity.", error: "Listing does not have enough remaining quantity." },
           { status: 400 }
         );
       }
@@ -151,7 +152,7 @@ export async function PATCH(
       const reqDoc = await marketplaceRepo.getBuyerRequirementById(String(offer.requirementId));
       if (!reqDoc || reqDoc.status === "Closed") {
         return NextResponse.json(
-          { success: false, error: "Buyer requirement is closed." },
+          { success: false, code: "ERR_INVALID_INPUT", message: "Buyer requirement is closed.", error: "Buyer requirement is closed." },
           { status: 400 }
         );
       }
@@ -169,7 +170,7 @@ export async function PATCH(
       grade = reqDoc.quality;
     }
 
-    const updatedOffer = await marketplaceRepo.updateOffer(params.id, { status: "accepted" });
+    const updatedOffer = await marketplaceRepo.updateOffer(id, { status: "accepted" });
     const order = await marketplaceRepo.createOrder({
       offerId: offer._id,
       listingId: offer.listingId,
@@ -201,7 +202,7 @@ export async function PATCH(
   } catch (err) {
     console.error("PATCH /api/offers/[id] error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to process offer action." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to process offer action.", error: "Unable to process offer action." },
       { status: 500 }
     );
   }

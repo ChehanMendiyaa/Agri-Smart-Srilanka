@@ -8,7 +8,7 @@ import {
   DEMO_USERS,
 } from "@/lib/data/demoFarms";
 import { DEMO_MARKET_PRICES } from "@/lib/data/demoMarketPrices";
-import { VERIFIED_DISEASE_DATABASE } from "@/lib/data/demoDiseaseKnowledge";
+import { DISEASE_KNOWLEDGE_SEED } from "@/lib/data/demoDiseaseKnowledge";
 
 export interface SeedMarketInput {
   id: string;
@@ -204,5 +204,5 @@ export {
   DEMO_HARVEST_LISTINGS,
   DEMO_BUYER_REQUIREMENTS,
   DEMO_USERS,
-  VERIFIED_DISEASE_DATABASE,
+  DISEASE_KNOWLEDGE_SEED,
 };

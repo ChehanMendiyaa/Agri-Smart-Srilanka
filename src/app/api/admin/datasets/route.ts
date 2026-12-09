@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     console.error("GET /api/admin/datasets error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to load admin datasets." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to load admin datasets.", error: "Unable to load admin datasets." },
       { status: 500 }
     );
   }
@@ -108,7 +108,7 @@ export async function POST(req: NextRequest) {
       const parsed = csvImportSchema.safeParse(body);
       if (!parsed.success) {
         return NextResponse.json(
-          { success: false, error: "Invalid CSV import request." },
+          { success: false, code: "ERR_INVALID_INPUT", message: "Invalid CSV import request.", error: "Invalid CSV import request." },
           { status: 400 }
         );
       }
@@ -144,7 +144,7 @@ export async function POST(req: NextRequest) {
       const parsed = cropSchema.safeParse(body.payload);
       if (!parsed.success) {
         return NextResponse.json(
-          { success: false, error: "Invalid crop record." },
+          { success: false, code: "ERR_INVALID_INPUT", message: "Invalid crop record.", error: "Invalid crop record." },
           { status: 400 }
         );
       }
@@ -165,7 +165,7 @@ export async function POST(req: NextRequest) {
       const parsed = districtSchema.safeParse(body.payload);
       if (!parsed.success) {
         return NextResponse.json(
-          { success: false, error: "Invalid district record." },
+          { success: false, code: "ERR_INVALID_INPUT", message: "Invalid district record.", error: "Invalid district record." },
           { status: 400 }
         );
       }
@@ -183,7 +183,7 @@ export async function POST(req: NextRequest) {
       const parsed = marketSchema.safeParse(body.payload);
       if (!parsed.success) {
         return NextResponse.json(
-          { success: false, error: "Invalid market record." },
+          { success: false, code: "ERR_INVALID_INPUT", message: "Invalid market record.", error: "Invalid market record." },
           { status: 400 }
         );
       }
@@ -197,11 +197,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, data: { market } }, { status: 201 });
     }
 
-    return NextResponse.json({ success: false, error: "Unknown dataset entity." }, { status: 400 });
+    return NextResponse.json({ success: false, code: "ERR_INVALID_INPUT", message: "Unknown dataset entity.", error: "Unknown dataset entity." }, { status: 400 });
   } catch (err) {
     console.error("POST /api/admin/datasets error:", err);
     return NextResponse.json(
-      { success: false, error: "Dataset operation failed." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Dataset operation failed.", error: "Dataset operation failed." },
       { status: 500 }
     );
   }
@@ -210,7 +210,7 @@ export async function POST(req: NextRequest) {
 const patchSchema = z.object({
   entity: z.enum(["crop", "district", "market"]),
   id: z.string().trim().min(1),
-  updates: z.record(z.unknown()),
+  updates: z.record(z.string(), z.unknown()),
 });
 
 export async function PATCH(req: NextRequest) {
@@ -222,7 +222,7 @@ export async function PATCH(req: NextRequest) {
     const parsed = patchSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "Invalid dataset update request." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Invalid dataset update request.", error: "Invalid dataset update request." },
         { status: 400 }
       );
     }
@@ -249,7 +249,7 @@ export async function PATCH(req: NextRequest) {
   } catch (err) {
     console.error("PATCH /api/admin/datasets error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to update dataset record." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to update dataset record.", error: "Unable to update dataset record." },
       { status: 500 }
     );
   }

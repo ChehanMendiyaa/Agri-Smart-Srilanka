@@ -15,6 +15,7 @@ import {
 } from "recharts";
 import { swrFetcher } from "@/lib/client/fetcher";
 import { downloadCsv } from "@/lib/client/csv";
+import { useLanguage } from "@/components/shared/LanguageContext";
 import {
   Button,
   PageHeader,
@@ -51,6 +52,8 @@ interface CropForecastRow {
 }
 
 export default function GovernmentDemandForecastingPage() {
+  const { t } = useLanguage();
+  const copy = t.governmentDemandForecasting;
   const [filterCategory, setFilterCategory] = useState("ALL");
 
   const { data, error, isLoading, mutate } = useSWR<{
@@ -66,25 +69,25 @@ export default function GovernmentDemandForecastingPage() {
 
   const chartData = filtered.map((c) => ({
     name: c.cropName.split(" ")[0],
-    Demand: c.baselineDemandMT,
-    BaselineSupply: c.baselineSupplyMT,
-    RegisteredSupply: c.registeredSupplyMT,
+    [copy.baselineDemand]: c.baselineDemandMT,
+    [copy.baselineSupply]: c.baselineSupplyMT,
+    [copy.registeredSupply]: c.registeredSupplyMT,
   }));
 
   const handleExport = () => {
     downloadCsv(
       `agrismart-demand-forecast-${new Date().toISOString().slice(0, 10)}.csv`,
       [
-        "Crop",
-        "Category",
-        "Baseline Demand (MT)",
-        "Baseline Supply (MT)",
-        "Registered Farmer Supply (MT)",
-        "Total Projected Supply (MT)",
-        "Gap (%)",
-        "Status",
-        "Baseline Source",
-        "As Of",
+        copy.crop,
+        copy.category,
+        `${copy.baselineDemand} (MT)`,
+        `${copy.baselineSupply} (MT)`,
+        `${copy.registeredSupply} (MT)`,
+        `${copy.totalProjectedSupply} (MT)`,
+        `${copy.gap} (%)`,
+        copy.outlook,
+        copy.sourceVerification,
+        copy.asOf,
       ],
       filtered.map((r) => [
         r.cropName,
@@ -104,24 +107,24 @@ export default function GovernmentDemandForecastingPage() {
   const columns: ColumnDef<CropForecastRow>[] = [
     {
       key: "cropName",
-      header: "Crop",
+      header: copy.crop,
       render: (r) => <span className="font-medium text-slate-900">{r.cropName}</span>,
     },
     {
       key: "demand",
-      header: "Baseline Demand",
+      header: copy.baselineDemand,
       align: "right",
       render: (r) => <span>{r.baselineDemandMT.toLocaleString()} MT</span>,
     },
     {
       key: "baseline",
-      header: "Baseline Supply",
+      header: copy.baselineSupply,
       align: "right",
       render: (r) => <span>{r.baselineSupplyMT.toLocaleString()} MT</span>,
     },
     {
       key: "registered",
-      header: "Registered Supply",
+      header: copy.registeredSupply,
       align: "right",
       render: (r) => (
         <span className="font-semibold text-blue-700">{r.registeredSupplyMT.toLocaleString()} MT</span>
@@ -129,12 +132,12 @@ export default function GovernmentDemandForecastingPage() {
     },
     {
       key: "status",
-      header: "Outlook",
+      header: copy.outlook,
       render: (r) => <StatusPill status={`${r.status} (${r.gapPercentage > 0 ? "+" : ""}${r.gapPercentage}%)`} />,
     },
     {
       key: "source",
-      header: "Source & Verification",
+      header: copy.sourceVerification,
       render: (r) => (
         <div className="space-y-1">
           <SourceBadge
@@ -143,14 +146,16 @@ export default function GovernmentDemandForecastingPage() {
                 ? r.verifiedYieldKgPerHa
                   ? `${r.baselineSource} (${r.verifiedYieldKgPerHa} kg/ha)`
                   : r.baselineSource
-                : "Unverified crop baseline"
+                : t.common.unverified
             }
             asOfDate={r.baselineAsOf}
             verified={Boolean(r.productionStatVerified && r.demandBaselineVerified)}
           />
-          {r.unverifiedNotes && r.unverifiedNotes.length > 0 && (
-            <div className="text-2xs text-amber-700">{r.unverifiedNotes[0]}</div>
-          )}
+          {r.unverifiedNotes?.map((note) => (
+            <div key={note} className="text-2xs text-amber-700">
+              {note.includes("production baseline") ? copy.productionBaselineUnverified : copy.consumptionBaselineUnverified}
+            </div>
+          ))}
         </div>
       ),
     },
@@ -159,10 +164,9 @@ export default function GovernmentDemandForecastingPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="National Demand & Supply Forecasting"
+        title={copy.title}
         description={
-          data?.dataCoverage ||
-          "Separates admin-managed crop baselines from live farmer cultivation registrations."
+          copy.dataCoverage
         }
         badge={data ? <StatusPill status={data.season} tone="info" /> : undefined}
         actions={
@@ -171,7 +175,7 @@ export default function GovernmentDemandForecastingPage() {
             disabled={filtered.length === 0}
             leftIcon={<Download className="w-4 h-4" aria-hidden="true" />}
           >
-            Export CSV
+            {copy.exportCsv}
           </Button>
         }
       />
@@ -187,20 +191,20 @@ export default function GovernmentDemandForecastingPage() {
       ) : (
         <>
           <ChartCard
-            title="Supply vs. Demand (MT)"
-            description="Registered farmer cultivations stack separately from documented baseline supply"
+            title={copy.chartTitle}
+            description={copy.chartDescription}
             headerAction={
               <Select
-                aria-label="Filter category"
+                aria-label={copy.filterCategory}
                 value={filterCategory}
                 onChange={(e) => setFilterCategory(e.target.value)}
                 className="sm:w-56"
               >
-                <option value="ALL">All Categories</option>
-                <option value="Paddy">Paddy / Rice</option>
-                <option value="Up-Country Vegetable">Up-Country Vegetables</option>
-                <option value="Low-Country Vegetable">Low-Country Vegetables</option>
-                <option value="Grain & Legume">Grains & Legumes</option>
+                <option value="ALL">{copy.allCategories}</option>
+                <option value="Paddy">{copy.paddyRice}</option>
+                <option value="Up-Country Vegetable">{copy.upCountryVegetables}</option>
+                <option value="Low-Country Vegetable">{copy.lowCountryVegetables}</option>
+                <option value="Grain & Legume">{copy.grainsLegumes}</option>
               </Select>
             }
           >
@@ -212,16 +216,16 @@ export default function GovernmentDemandForecastingPage() {
                   <YAxis stroke="var(--chart-neutral)" fontSize={11} />
                   <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
                   <Legend wrapperStyle={{ fontSize: "12px" }} />
-                  <Bar dataKey="Demand" name="Baseline Demand (MT)" fill="var(--chart-secondary)" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey={copy.baselineDemand} name={`${copy.baselineDemand} (MT)`} fill="var(--chart-secondary)" radius={[4, 4, 0, 0]} />
                   <Bar
-                    dataKey="BaselineSupply"
-                    name="Baseline Supply (MT)"
+                    dataKey={copy.baselineSupply}
+                    name={`${copy.baselineSupply} (MT)`}
                     stackId="sup"
                     fill="var(--chart-primary)"
                   />
                   <Bar
-                    dataKey="RegisteredSupply"
-                    name="Registered Supply (MT)"
+                    dataKey={copy.registeredSupply}
+                    name={`${copy.registeredSupply} (MT)`}
                     stackId="sup"
                     fill="var(--chart-tertiary)"
                     radius={[4, 4, 0, 0]}
@@ -233,8 +237,8 @@ export default function GovernmentDemandForecastingPage() {
 
           {filtered.length === 0 ? (
             <EmptyState
-              title="No crops in selected category"
-              description="Choose another crop category above."
+              title={copy.noCropsTitle}
+              description={copy.noCropsDescription}
             />
           ) : (
             <DataTable<CropForecastRow>

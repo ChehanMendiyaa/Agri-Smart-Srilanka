@@ -11,6 +11,8 @@ import {
   EyeOff,
 } from "lucide-react";
 import { useLanguage } from "@/components/shared/LanguageContext";
+import { apiErrorCodeForStatus } from "@/lib/client/fetcher";
+import { translateApiError } from "@/lib/i18n/translations";
 import {
   Button,
   Card,
@@ -134,7 +136,7 @@ function LoginContent() {
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
-        throw new Error(json.error || "Unable to authenticate.");
+        throw new Error(translateApiError(language, typeof json.code === "string" ? json.code : apiErrorCodeForStatus(res.status)));
       }
 
       const redirectTarget = json.data?.redirectUrl || json.redirectUrl || "/farmer";
@@ -147,7 +149,7 @@ function LoginContent() {
       router.replace(target);
       router.refresh();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Authentication failed.");
+      setFormError(err instanceof TypeError ? translateApiError(language, "ERR_REQUEST_FAILED") : err instanceof Error ? err.message : translateApiError(language, "ERR_REQUEST_FAILED"));
       setLoading(false);
     }
   };

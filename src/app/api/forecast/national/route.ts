@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     console.error("GET /api/forecast/national error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to compute national supply/demand forecast." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to compute national supply/demand forecast.", error: "Unable to compute national supply/demand forecast." },
       { status: 500 }
     );
   }

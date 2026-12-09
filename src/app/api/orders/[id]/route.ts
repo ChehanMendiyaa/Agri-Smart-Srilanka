@@ -20,28 +20,29 @@ const patchSchema = z.object({
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   const auth = await requireApiRole(req, ["farmer", "buyer"]);
   if (auth.response) return auth.response;
 
   try {
-    const order = await marketplaceRepo.getOrderById(params.id);
+    const order = await marketplaceRepo.getOrderById(id);
     if (!order) {
-      return NextResponse.json({ success: false, error: "Order not found." }, { status: 404 });
+      return NextResponse.json({ success: false, code: "ERR_NOT_FOUND", message: "Order not found.", error: "Order not found." }, { status: 404 });
     }
 
     const isBuyer = String(order.buyerId) === auth.user.id;
     const isFarmer = String(order.farmerId) === auth.user.id;
     if (!isBuyer && !isFarmer) {
-      return NextResponse.json({ success: false, error: "Forbidden." }, { status: 403 });
+      return NextResponse.json({ success: false, code: "ERR_FORBIDDEN", message: "Forbidden.", error: "Forbidden." }, { status: 403 });
     }
 
     const body = await req.json();
     const parsed = patchSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "Invalid order status." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Invalid order status.", error: "Invalid order status." },
         { status: 400 }
       );
     }
@@ -49,12 +50,12 @@ export async function PATCH(
     const allowed = ALLOWED_TRANSITIONS[order.status] ?? [];
     if (!allowed.includes(parsed.data.status)) {
       return NextResponse.json(
-        { success: false, error: `Cannot transition order from ${order.status} to ${parsed.data.status}.` },
+        { success: false, code: "ERR_INVALID_INPUT", message: `Cannot transition order from ${order.status} to ${parsed.data.status}.`, error: `Cannot transition order from ${order.status} to ${parsed.data.status}.` },
         { status: 400 }
       );
     }
 
-    const updated = await marketplaceRepo.updateOrder(params.id, { status: parsed.data.status });
+    const updated = await marketplaceRepo.updateOrder(id, { status: parsed.data.status });
     const counterpartyId = isBuyer ? String(order.farmerId) : String(order.buyerId);
 
     await notify({
@@ -68,7 +69,7 @@ export async function PATCH(
   } catch (err) {
     console.error("PATCH /api/orders/[id] error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to update order." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to update order.", error: "Unable to update order." },
       { status: 500 }
     );
   }

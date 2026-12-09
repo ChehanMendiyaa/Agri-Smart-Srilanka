@@ -139,10 +139,49 @@ export const diseaseReportInputSchema = z.object({
   cropId: z.string().trim().min(1),
   diseaseName: z.string().trim().min(1).max(160),
   pathogenType: z.string().trim().min(1).max(80),
-  confidence: z.number().min(0).max(100),
+  screeningScore: z.number().min(0).max(100).optional(),
+  /** @deprecated Use screeningScore. */
+  confidence: z.number().min(0).max(100).optional(),
   source: z.enum(["ai", "kb"]),
   imageRef: z.string().trim().max(500).optional(),
+}).refine((value) => value.screeningScore !== undefined || value.confidence !== undefined, {
+  message: "screeningScore is required.",
+  path: ["screeningScore"],
 });
+
+export const diseaseKnowledgeInputSchema = z.object({
+  id: z.string().trim().min(1).max(120),
+  cropId: z.string().trim().min(1).max(80),
+  cropName: z.string().trim().min(1).max(120),
+  cropNameTamil: z.string().trim().max(120).optional(),
+  diseaseName: z.string().trim().min(1).max(180),
+  sinhalaName: z.string().trim().min(1).max(180),
+  tamilName: z.string().trim().max(180).nullable().default(null),
+  pathogenType: z.enum(["Fungal", "Bacterial", "Viral", "Nematode", "Physiological"]),
+  confidenceScore: z.number().finite().nullable().default(null),
+  symptoms: z.array(z.string().trim().min(1)).default([]),
+  symptomsSinhala: z.array(z.string().trim().min(1)).default([]),
+  symptomsTamil: z.array(z.string().trim().min(1)).default([]),
+  causesAndFavoredConditions: z.string().default(""),
+  preventionMethods: z.array(z.string().trim().min(1)).default([]),
+  verifiedTreatments: z.array(z.string().trim().min(1)).default([]),
+  preventionMethodsSinhala: z.array(z.string().trim().min(1)).optional(),
+  preventionMethodsTamil: z.array(z.string().trim().min(1)).optional(),
+  verifiedTreatmentsSinhala: z.array(z.string().trim().min(1)).optional(),
+  verifiedTreatmentsTamil: z.array(z.string().trim().min(1)).optional(),
+  urgencyLevel: z.enum(["Critical", "High", "Moderate", "Low"]).nullable().default(null),
+  officerContactAdvice: z.string().default(""),
+  sampleImage: z.string().trim().max(500).optional(),
+  source: z.string().trim().min(1).max(240),
+  sourceUrl: z.string().trim().url(),
+  retrievedAt: z.coerce.date(),
+  asOfDate: z.coerce.date(),
+  verified: z.boolean().default(false),
+  verifiedBy: z.string().regex(/^[a-f\d]{24}$/i).optional(),
+  verifiedAt: z.coerce.date().optional(),
+});
+
+export const diseaseKnowledgeUpdateSchema = diseaseKnowledgeInputSchema.omit({ id: true });
 
 export const notificationTypeSchema = z.enum([
   "weather",

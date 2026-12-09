@@ -1,5 +1,7 @@
 # Technical Decisions
 
+> Historical decision log. The n8n outbox described below has since been removed from the current project.
+
 ## Optional n8n outbox (2026-11-26)
 
 - **Problem:** production startup required n8n credentials even when the integration was intentionally unused. Outbound delivery used fire-and-forget fetch, ignored HTTP error status, and had no persistent retry state.

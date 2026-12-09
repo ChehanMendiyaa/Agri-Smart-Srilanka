@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     console.error("GET /api/admin/users error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to load users." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to load users.", error: "Unable to load users." },
       { status: 500 }
     );
   }
@@ -46,13 +46,13 @@ export async function POST(req: NextRequest) {
     const parsed = userCreateSchema.safeParse(body);
     if (!parsed.success || !parsed.data.password) {
       return NextResponse.json(
-        { success: false, error: "Provide valid user details and a password (min 8 chars)." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Provide valid user details and a password (min 8 chars).", error: "Provide valid user details and a password (min 8 chars)." },
         { status: 400 }
       );
     }
     if (parsed.data.role !== "farmer" && parsed.data.role !== "buyer") {
       return NextResponse.json(
-        { success: false, error: "Government and administrator accounts must use an invitation." },
+        { success: false, code: "ERR_FORBIDDEN", message: "Government and administrator accounts must use an invitation.", error: "Government and administrator accounts must use an invitation." },
         { status: 403 }
       );
     }
@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
     const existing = await userRepo.findByEmail(parsed.data.email);
     if (existing) {
       return NextResponse.json(
-        { success: false, error: "A user with this email already exists." },
+        { success: false, code: "ERR_CONFLICT", message: "A user with this email already exists.", error: "A user with this email already exists." },
         { status: 409 }
       );
     }
@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error("POST /api/admin/users error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to create user." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to create user.", error: "Unable to create user." },
       { status: 500 }
     );
   }
@@ -109,7 +109,7 @@ export async function PATCH(req: NextRequest) {
     const parsed = adminPatchSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "Invalid user update payload." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Invalid user update payload.", error: "Invalid user update payload." },
         { status: 400 }
       );
     }
@@ -124,12 +124,12 @@ export async function PATCH(req: NextRequest) {
 
     const target = await userRepo.findById(parsed.data.userId);
     if (!target) {
-      return NextResponse.json({ success: false, error: "User not found." }, { status: 404 });
+      return NextResponse.json({ success: false, code: "ERR_NOT_FOUND", message: "User not found.", error: "User not found." }, { status: 404 });
     }
 
     if (parsed.data.userId === auth.user.id && parsed.data.active === false) {
       return NextResponse.json(
-        { success: false, error: "You cannot deactivate your own account." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "You cannot deactivate your own account.", error: "You cannot deactivate your own account." },
         { status: 400 }
       );
     }
@@ -140,14 +140,14 @@ export async function PATCH(req: NextRequest) {
       (parsed.data.active === false || (parsed.data.role && parsed.data.role !== "admin"));
     if (removesActiveAdmin && (await userRepo.countActiveAdmins()) <= 1) {
       return NextResponse.json(
-        { success: false, error: "The last active administrator cannot be removed." },
+        { success: false, code: "ERR_CONFLICT", message: "The last active administrator cannot be removed.", error: "The last active administrator cannot be removed." },
         { status: 409 }
       );
     }
 
     const updated = await userRepo.updateUserAdmin(parsed.data.userId, updates);
     if (!updated) {
-      return NextResponse.json({ success: false, error: "User not found." }, { status: 404 });
+      return NextResponse.json({ success: false, code: "ERR_NOT_FOUND", message: "User not found.", error: "User not found." }, { status: 404 });
     }
 
     await referenceRepo.logAudit({
@@ -171,7 +171,7 @@ export async function PATCH(req: NextRequest) {
   } catch (err) {
     console.error("PATCH /api/admin/users error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to update user." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to update user.", error: "Unable to update user." },
       { status: 500 }
     );
   }

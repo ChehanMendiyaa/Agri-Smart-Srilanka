@@ -72,9 +72,9 @@ vi.mock("@/lib/server/repositories", () => ({
   },
   intelligenceRepo: {
     listDiseaseReports: vi.fn(async () => [
-      { _id: new Types.ObjectId(), districtId: "anuradhapura", cropId: "paddy-bg352", diseaseName: "Rice Blast", pathogenType: "Fungal", confidence: 82, source: "ai", createdAt: new Date() },
-      { _id: new Types.ObjectId(), districtId: "anuradhapura", cropId: "paddy-bg352", diseaseName: "Rice Blast", pathogenType: "Fungal", confidence: 85, source: "ai", createdAt: new Date() },
-      { _id: new Types.ObjectId(), districtId: "anuradhapura", cropId: "paddy-bg352", diseaseName: "Rice Blast", pathogenType: "Fungal", confidence: 78, source: "kb", createdAt: new Date() },
+      { _id: new Types.ObjectId(), districtId: "anuradhapura", cropId: "paddy-bg352", diseaseName: "Rice Blast", pathogenType: "Fungal", screeningScore: 82, source: "ai", createdAt: new Date() },
+      { _id: new Types.ObjectId(), districtId: "anuradhapura", cropId: "paddy-bg352", diseaseName: "Rice Blast", pathogenType: "Fungal", screeningScore: 85, source: "ai", createdAt: new Date() },
+      { _id: new Types.ObjectId(), districtId: "anuradhapura", cropId: "paddy-bg352", diseaseName: "Rice Blast", pathogenType: "Fungal", screeningScore: 78, source: "kb", createdAt: new Date() },
     ]),
     createDirective: vi.fn(async (d: Record<string, unknown>) => {
       const created = { _id: new Types.ObjectId(), createdAt: new Date(), ...d };
@@ -91,18 +91,6 @@ vi.mock("@/lib/server/repositories", () => ({
     list: vi.fn(async () => [
       { _id: new Types.ObjectId(), role: "farmer", district: "Anuradhapura", active: true },
     ]),
-  },
-}));
-
-vi.mock("@/lib/server/repositories/webhookDeliveryRepo", () => ({
-  webhookDeliveryRepo: {
-    enqueue: vi.fn(async () => ({ status: "not_configured", eventId: "test-event" })),
-    claimDue: vi.fn(async () => null),
-    claimEvent: vi.fn(async () => null),
-    markNotConfigured: vi.fn(async () => undefined),
-    markEventNotConfigured: vi.fn(async () => undefined),
-    markDelivered: vi.fn(async () => undefined),
-    markFailed: vi.fn(async () => undefined),
   },
 }));
 

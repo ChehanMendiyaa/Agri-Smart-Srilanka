@@ -52,7 +52,7 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     console.error("GET /api/cultivations error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to load cultivations." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to load cultivations.", error: "Unable to load cultivations." },
       { status: 500 }
     );
   }
@@ -68,7 +68,7 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) {
       return NextResponse.json(
         {
-          success: false,
+          success: false, code: "ERR_INVALID_INPUT", message: parsed.error.issues[0]?.message || "Invalid cultivation input.",
           error: parsed.error.issues[0]?.message || "Invalid cultivation input.",
           details: parsed.error.flatten().fieldErrors,
         },
@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
     const farm = await farmRepo.getById(farmId);
     if (!farm || String(farm.ownerId) !== auth.user.id) {
       return NextResponse.json(
-        { success: false, error: "Farm not found for your account." },
+        { success: false, code: "ERR_NOT_FOUND", message: "Farm not found for your account.", error: "Farm not found for your account." },
         { status: 404 }
       );
     }
@@ -90,7 +90,7 @@ export async function POST(req: NextRequest) {
     const crop = await referenceRepo.getCropById(cropId);
     if (!crop) {
       return NextResponse.json(
-        { success: false, error: "Selected crop was not found." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Selected crop was not found.", error: "Selected crop was not found." },
         { status: 400 }
       );
     }
@@ -104,7 +104,7 @@ export async function POST(req: NextRequest) {
       const remaining = Math.max(0, Math.round((farm.landSizeAcres - activeUsedAcres) * 100) / 100);
       return NextResponse.json(
         {
-          success: false,
+          success: false, code: "ERR_INVALID_INPUT", message: `Plot size exceeds remaining farm acreage (${remaining} acres available of ${farm.landSizeAcres} acres).`,
           error: `Plot size exceeds remaining farm acreage (${remaining} acres available of ${farm.landSizeAcres} acres).`,
         },
         { status: 400 }
@@ -148,7 +148,7 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error("POST /api/cultivations error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to create cultivation." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to create cultivation.", error: "Unable to create cultivation." },
       { status: 500 }
     );
   }

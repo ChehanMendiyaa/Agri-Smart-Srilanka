@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     console.error("GET /api/notifications error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to load notifications." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to load notifications.", error: "Unable to load notifications." },
       { status: 500 }
     );
   }

@@ -17,20 +17,33 @@ export async function POST(req: NextRequest) {
   const auth = await requireApiRole(req, ["farmer"]);
   if (auth.response) return auth.response;
   const limit = checkRateLimit(`disease-chat:${auth.user.id}`, 20, 10 * 60 * 1000);
-  if (!limit.allowed) return NextResponse.json({ success: false, error: "Too many questions. Please wait a little." }, { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } });
+  if (!limit.allowed) return NextResponse.json({ success: false, code: "ERR_RATE_LIMITED", message: "Too many questions. Please wait a little.", error: "Too many questions. Please wait a little." }, { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } });
   try {
     const parsed = schema.safeParse(await req.json());
-    if (!parsed.success) return NextResponse.json({ success: false, error: "Invalid question." }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ success: false, code: "ERR_INVALID_INPUT", message: "Invalid question.", error: "Invalid question." }, { status: 400 });
     const report = await intelligenceRepo.findConfirmedDiseaseReportForUser(parsed.data.reportId, auth.user.id);
-    if (!report) return NextResponse.json({ success: false, error: "Confirm your diagnosis before asking questions." }, { status: 403 });
+    if (!report) return NextResponse.json({ success: false, code: "ERR_FORBIDDEN", message: "Confirm your diagnosis before asking questions.", error: "Confirm your diagnosis before asking questions." }, { status: 403 });
     const entry = (await intelligenceRepo.listDiseaseKnowledge()).find((item) => item.id === parsed.data.knowledgeEntryId);
-    if (!entry || entry.cropId !== report.cropId || itemDisease(entry.diseaseName) !== itemDisease(report.diseaseName)) {
-      return NextResponse.json({ success: false, error: "Verified disease record does not match this report." }, { status: 404 });
+    if (!entry || !entry.verified || !entry.source || !entry.sourceUrl || !entry.retrievedAt || !entry.asOfDate || entry.cropId !== report.cropId || itemDisease(entry.diseaseName) !== itemDisease(report.diseaseName)) {
+      return NextResponse.json({ success: false, code: "ERR_NOT_FOUND", message: "Verified disease record does not match this report.", error: "Verified disease record does not match this report." }, { status: 404 });
     }
-    const answer = await answerDiseaseQuestion({ question: parsed.data.question, entry, language: parsed.data.language });
+    const answer = await answerDiseaseQuestion({
+      question: parsed.data.question,
+      entry,
+      language: parsed.data.language,
+      prediction: {
+        modelName: report.modelName || "Gemini/Groq vision",
+        predictedClass: report.predictedClass || report.diseaseName,
+        cropName: entry.cropName,
+        diseaseName: report.diseaseName,
+        screeningScore: report.screeningScore ?? report.confidence ?? 0,
+        screeningScoreType: report.screeningScoreType || "provisional_operational_score",
+        healthStatus: report.healthStatus || "uncertain",
+      },
+    });
     return NextResponse.json({ success: true, data: answer });
   } catch {
-    return NextResponse.json({ success: false, error: "Could not answer that question." }, { status: 500 });
+    return NextResponse.json({ success: false, code: "ERR_SERVER_ERROR", message: "Could not answer that question.", error: "Could not answer that question." }, { status: 500 });
   }
 }
 

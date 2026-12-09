@@ -7,7 +7,7 @@ export async function POST(req: NextRequest) {
     const parsed = languageSchema.safeParse(body?.language);
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "Unsupported language code." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Unsupported language code.", error: "Unsupported language code." },
         { status: 400 }
       );
     }
@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
     return res;
   } catch {
     return NextResponse.json(
-      { success: false, error: "Invalid request." },
+      { success: false, code: "ERR_INVALID_INPUT", message: "Invalid request.", error: "Invalid request." },
       { status: 400 }
     );
   }

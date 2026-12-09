@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
     });
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "Invalid origin, destination, or cargo weight." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Invalid origin, destination, or cargo weight.", error: "Invalid origin, destination, or cargo weight." },
         { status: 400 }
       );
     }
@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
 
     if (!estimate) {
       return NextResponse.json(
-        { success: false, error: "Origin district or destination market not found." },
+        { success: false, code: "ERR_NOT_FOUND", message: "Origin district or destination market not found.", error: "Origin district or destination market not found." },
         { status: 404 }
       );
     }
@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     console.error("GET /api/transport-estimate error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to estimate transport cost." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to estimate transport cost.", error: "Unable to estimate transport cost." },
       { status: 500 }
     );
   }

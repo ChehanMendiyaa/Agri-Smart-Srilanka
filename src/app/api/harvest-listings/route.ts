@@ -97,7 +97,7 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     console.error("GET /api/harvest-listings error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to load harvest listings." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to load harvest listings.", error: "Unable to load harvest listings." },
       { status: 500 }
     );
   }
@@ -112,7 +112,7 @@ export async function POST(req: NextRequest) {
     const parsed = harvestListingInputSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: parsed.error.issues[0]?.message || "Invalid listing fields." },
+        { success: false, code: "ERR_INVALID_INPUT", message: parsed.error.issues[0]?.message || "Invalid listing fields.", error: parsed.error.issues[0]?.message || "Invalid listing fields." },
         { status: 400 }
       );
     }
@@ -121,7 +121,7 @@ export async function POST(req: NextRequest) {
     const cultivation = await cultivationRepo.getById(cultivationId);
     if (!cultivation || String(cultivation.ownerId) !== auth.user.id) {
       return NextResponse.json(
-        { success: false, error: "Cultivation plot not found for your account." },
+        { success: false, code: "ERR_NOT_FOUND", message: "Cultivation plot not found for your account.", error: "Cultivation plot not found for your account." },
         { status: 404 }
       );
     }
@@ -139,7 +139,7 @@ export async function POST(req: NextRequest) {
     if (quantityKg > maxAvailable + 0.01) {
       return NextResponse.json(
         {
-          success: false,
+          success: false, code: "ERR_INVALID_INPUT", message: `Requested quantity exceeds remaining uncontracted plot yield (${Math.round(maxAvailable)} kg remaining).`,
           error: `Requested quantity exceeds remaining uncontracted plot yield (${Math.round(maxAvailable)} kg remaining).`,
         },
         { status: 400 }
@@ -169,7 +169,7 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error("POST /api/harvest-listings error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to publish harvest listing." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to publish harvest listing.", error: "Unable to publish harvest listing." },
       { status: 500 }
     );
   }

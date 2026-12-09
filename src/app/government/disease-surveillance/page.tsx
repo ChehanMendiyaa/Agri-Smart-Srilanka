@@ -30,7 +30,7 @@ interface ClusterItem {
   isCluster: boolean;
   severity: string;
   latestReportAt: string;
-  avgConfidence: number;
+  avgScreeningScore: number;
 }
 
 interface RiskIndexItem {
@@ -70,7 +70,7 @@ export default function DiseaseSurveillancePage() {
   const handleExport = () => {
     downloadCsv(
       `agrismart-disease-surveillance-${new Date().toISOString().slice(0, 10)}.csv`,
-      ["District", "Crop", "Disease", "Pathogen", "Reports", "Cluster", "Avg Confidence", "Latest"],
+      ["District", "Crop", "Disease", "Pathogen", "Reports", "Cluster", "Avg Screening Score", "Latest"],
       clusters.map((c) => [
         c.districtName,
         c.cropName,
@@ -78,7 +78,7 @@ export default function DiseaseSurveillancePage() {
         c.pathogenType,
         c.count,
         c.isCluster ? "Yes" : "No",
-        c.avgConfidence,
+        c.avgScreeningScore,
         c.latestReportAt,
       ])
     );
@@ -256,8 +256,8 @@ export default function DiseaseSurveillancePage() {
                       District: <strong className="text-slate-900">{ob.districtName}</strong>
                     </div>
                     <div className="text-slate-500">
-                      Latest: {new Date(ob.latestReportAt).toLocaleString("en-LK")} · Avg confidence{" "}
-                      {ob.avgConfidence}%
+                      Latest: {new Date(ob.latestReportAt).toLocaleString("en-LK")} · Avg screening score{" "}
+                      {ob.avgScreeningScore}%
                     </div>
                   </div>
                 </Card>

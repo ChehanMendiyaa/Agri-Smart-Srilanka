@@ -118,5 +118,15 @@ describe("Phase 1 seed idempotency & reference datasets", () => {
     expect(first.counts.users).toBe(4);
     expect(first.counts.farms).toBe(6);
     expect(second.counts).toEqual(first.counts);
+
+    const diseaseKnowledge = Array.from(getCollection("DiseaseKnowledge").values());
+    expect(diseaseKnowledge).toHaveLength(1);
+    expect(diseaseKnowledge[0]).toMatchObject({
+      source: "Sri Lanka Department of Agriculture — RRDI",
+      sourceUrl: expect.stringMatching(/^https:\/\//),
+      retrievedAt: expect.any(Date),
+      asOfDate: expect.any(Date),
+      verified: true,
+    });
   });
 });

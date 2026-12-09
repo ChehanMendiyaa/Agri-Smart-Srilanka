@@ -3,6 +3,8 @@
 import React, { createContext, useCallback, useContext, useState } from "react";
 import { CheckCircle2, AlertTriangle, AlertOctagon, Info, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/components/shared/LanguageContext";
+import { translateUiCopy } from "@/lib/i18n/pageCopy";
 
 export type ToastTone = "success" | "warning" | "danger" | "info";
 
@@ -38,6 +40,7 @@ const TONE_ICONS: Record<ToastTone, React.ElementType> = {
 };
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const { language, t } = useLanguage();
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const dismissToast = useCallback((id: string) => {
@@ -76,13 +79,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             >
               <Icon className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <div className="flex-1 min-w-0">
-                <p className="font-semibold">{toast.title}</p>
-                {toast.description && <p className="mt-0.5 opacity-90">{toast.description}</p>}
+                <p className="font-semibold">{translateUiCopy(language, toast.title)}</p>
+                {toast.description && <p className="mt-0.5 opacity-90">{translateUiCopy(language, toast.description)}</p>}
               </div>
               <button
                 type="button"
                 onClick={() => dismissToast(toast.id)}
-                aria-label="Dismiss notification"
+                aria-label={t.common.dismiss}
                 className="p-0.5 rounded hover:bg-black/5 shrink-0"
               >
                 <X className="w-3.5 h-3.5" />

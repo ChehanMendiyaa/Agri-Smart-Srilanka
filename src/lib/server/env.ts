@@ -35,25 +35,6 @@ export function validateProductionEnv(): void {
     );
   }
 
-  const webhookUrl = process.env.N8N_WEBHOOK_URL?.trim();
-  const webhookSecret = process.env.N8N_WEBHOOK_SECRET?.trim();
-  if (webhookSecret && !isValidSecret(webhookSecret)) {
-    errors.push("N8N_WEBHOOK_SECRET must be at least 32 characters when configured.");
-  }
-  if (webhookUrl && !webhookSecret) {
-    errors.push("N8N_WEBHOOK_SECRET is required when N8N_WEBHOOK_URL is configured.");
-  }
-  if (webhookUrl) {
-    try {
-      const parsed = new URL(webhookUrl);
-      if (parsed.protocol !== "https:") {
-        errors.push("N8N_WEBHOOK_URL must use HTTPS in production.");
-      }
-    } catch {
-      errors.push("N8N_WEBHOOK_URL must be a valid URL when configured.");
-    }
-  }
-
   if (errors.length > 0) {
     throw new Error(`Invalid production environment configuration:\n- ${errors.join("\n- ")}`);
   }

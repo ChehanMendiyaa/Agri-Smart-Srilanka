@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
   const limit = checkRateLimit(`invite:${auth.user.id}:${getClientIp(req)}`, 20, 60 * 60 * 1000);
   if (!limit.allowed) {
     return NextResponse.json(
-      { success: false, error: "Too many invitation requests. Try again later." },
+      { success: false, code: "ERR_RATE_LIMITED", message: "Too many invitation requests. Try again later.", error: "Too many invitation requests. Try again later." },
       { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
     );
   }
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     const parsed = invitationSchema.safeParse(await req.json());
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "Provide a valid email address and role." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Provide a valid email address and role.", error: "Provide a valid email address and role." },
         { status: 400 }
       );
     }
@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
     const email = parsed.data.email.toLowerCase();
     if (await userRepo.findByEmail(email)) {
       return NextResponse.json(
-        { success: false, error: "An account with this email already exists." },
+        { success: false, code: "ERR_CONFLICT", message: "An account with this email already exists.", error: "An account with this email already exists." },
         { status: 409 }
       );
     }
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error("POST /api/admin/invitations error:", error);
     return NextResponse.json(
-      { success: false, error: "Unable to create the invitation." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to create the invitation.", error: "Unable to create the invitation." },
       { status: 500 }
     );
   }

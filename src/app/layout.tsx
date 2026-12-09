@@ -29,12 +29,12 @@ export const viewport: Viewport = {
   themeColor: "#059669",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const cookieLang = cookies().get("agrismart_lang")?.value;
+  const cookieLang = (await cookies()).get("agrismart_lang")?.value;
   const initialLang: Language =
     cookieLang === "si" || cookieLang === "ta" ? cookieLang : "en";
 

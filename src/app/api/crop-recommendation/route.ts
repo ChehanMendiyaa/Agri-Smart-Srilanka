@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
       const limit = checkRateLimit(`crop-rec:public:${ip}`, 15, 10 * 60 * 1000);
       if (!limit.allowed) {
         return NextResponse.json(
-          { success: false, error: "Demo rate limit exceeded. Sign in for unlimited access." },
+          { success: false, code: "ERR_RATE_LIMITED", message: "Demo rate limit exceeded. Sign in for unlimited access.", error: "Demo rate limit exceeded. Sign in for unlimited access." },
           { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
         );
       }
@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
 
     if (!validation.success) {
       return NextResponse.json(
-        { success: false, error: "Invalid farm parameters." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Invalid farm parameters.", error: "Invalid farm parameters." },
         { status: 400 }
       );
     }
@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error("POST /api/crop-recommendation error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to evaluate crop recommendations." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to evaluate crop recommendations.", error: "Unable to evaluate crop recommendations." },
       { status: 500 }
     );
   }

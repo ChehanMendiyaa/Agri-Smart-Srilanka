@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { TRANSLATIONS, translateCommonLabel } from "@/lib/i18n/translations";
+import { TRANSLATIONS, translateApiError, translateCommonLabel } from "@/lib/i18n/translations";
 import { PAGE_COPY_KEYS, translatePageCopy } from "@/lib/i18n/pageCopy";
 import {
   formatLkrIntl,
@@ -34,6 +34,56 @@ function getAtPath(obj: unknown, path: string): unknown {
 }
 
 describe("Phase 9 i18n key parity and Intl formatters", () => {
+  it("localizes API error codes and falls back to English for unknown codes", () => {
+    expect(translateApiError("si", "ERR_UNAUTHORIZED")).not.toBe(TRANSLATIONS.en.apiErrors.unauthorized);
+    expect(translateApiError("ta", "ERR_RATE_LIMITED")).not.toBe(TRANSLATIONS.en.apiErrors.rateLimited);
+    expect(translateApiError("si", "ERR_NOT_DEFINED")).toBe(TRANSLATIONS.en.apiErrors.requestFailed);
+  });
+
+  it("returns error codes and messages from every API failure response", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const ts = await import("typescript");
+    const apiRoot = path.join(process.cwd(), "src", "app", "api");
+    let failureCount = 0;
+    const visitDir = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const filePath = path.join(dir, entry.name);
+        if (entry.isDirectory()) visitDir(filePath);
+        else if (entry.name === "route.ts") {
+          const source = fs.readFileSync(filePath, "utf8");
+          const tree = ts.createSourceFile(filePath, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+          const visit = (node: import("typescript").Node) => {
+            if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) &&
+              node.expression.expression.getText(tree) === "NextResponse" && node.expression.name.text === "json") {
+              const body = node.arguments[0];
+              if (body && ts.isObjectLiteralExpression(body)) {
+                const props = body.properties.filter(ts.isPropertyAssignment);
+                const hasFalseSuccess = props.some((p) => p.name.getText(tree).replace(/[\"']/g, "") === "success" && p.initializer.kind === ts.SyntaxKind.FalseKeyword);
+                if (hasFalseSuccess) {
+                  failureCount += 1;
+                  const names = new Set(props.map((p) => p.name.getText(tree).replace(/[\"']/g, "")));
+                  expect(names.has("code"), `${filePath} has an API failure without a code`).toBe(true);
+                  expect(names.has("message"), `${filePath} has an API failure without a message`).toBe(true);
+                }
+              }
+            }
+            ts.forEachChild(node, visit);
+          };
+          visit(tree);
+        }
+      }
+    };
+    visitDir(apiRoot);
+    expect(failureCount).toBeGreaterThan(0);
+  });
+
+  it("translates the demand forecast and disease screening notices in all supported locales", () => {
+    expect(TRANSLATIONS.en.disease.screeningNotice).toBe("Preliminary screening — not a diagnosis. Requires expert verification.");
+    expect(TRANSLATIONS.si.governmentDemandForecasting.title).not.toBe(TRANSLATIONS.en.governmentDemandForecasting.title);
+    expect(TRANSLATIONS.ta.governmentDemandForecasting.chartTitle).not.toBe(TRANSLATIONS.en.governmentDemandForecasting.chartTitle);
+  });
+
   it("has complete non-empty key parity across en, si, and ta", () => {
     const enKeys = collectLeafKeys(TRANSLATIONS.en);
     expect(enKeys.length).toBeGreaterThan(50);

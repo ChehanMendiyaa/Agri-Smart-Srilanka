@@ -15,16 +15,17 @@ const patchSchema = z.object({
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   const auth = await requireApiRole(req, ["farmer"]);
   if (auth.response) return auth.response;
 
   try {
-    const listing = await marketplaceRepo.getHarvestListingById(params.id);
+    const listing = await marketplaceRepo.getHarvestListingById(id);
     if (!listing || String(listing.ownerId) !== auth.user.id) {
       return NextResponse.json(
-        { success: false, error: "Harvest listing not found." },
+        { success: false, code: "ERR_NOT_FOUND", message: "Harvest listing not found.", error: "Harvest listing not found." },
         { status: 404 }
       );
     }
@@ -33,7 +34,7 @@ export async function PATCH(
     const parsed = patchSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "Invalid listing update payload." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Invalid listing update payload.", error: "Invalid listing update payload." },
         { status: 400 }
       );
     }
@@ -43,19 +44,19 @@ export async function PATCH(
       const contracted = listing.quantityKg - listing.remainingKg;
       if (parsed.data.quantityKg < contracted) {
         return NextResponse.json(
-          { success: false, error: `Quantity cannot be below already contracted ${contracted} kg.` },
+          { success: false, code: "ERR_INVALID_INPUT", message: `Quantity cannot be below already contracted ${contracted} kg.`, error: `Quantity cannot be below already contracted ${contracted} kg.` },
           { status: 400 }
         );
       }
       updates.remainingKg = parsed.data.quantityKg - contracted;
     }
 
-    const updated = await marketplaceRepo.updateHarvestListing(params.id, updates);
+    const updated = await marketplaceRepo.updateHarvestListing(id, updates);
     return NextResponse.json({ success: true, data: { listing: updated } });
   } catch (err) {
     console.error("PATCH /api/harvest-listings/[id] error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to update listing." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to update listing.", error: "Unable to update listing." },
       { status: 500 }
     );
   }

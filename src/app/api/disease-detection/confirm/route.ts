@@ -11,11 +11,11 @@ export async function POST(req: NextRequest) {
   if (auth.response) return auth.response;
   try {
     const parsed = schema.safeParse(await req.json());
-    if (!parsed.success) return NextResponse.json({ success: false, error: "Invalid confirmation request." }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ success: false, code: "ERR_INVALID_INPUT", message: "Invalid confirmation request.", error: "Invalid confirmation request." }, { status: 400 });
     const report = await intelligenceRepo.confirmDiseaseReport(parsed.data.reportId, auth.user.id);
-    if (!report) return NextResponse.json({ success: false, error: "Diagnosis report not found." }, { status: 404 });
+    if (!report) return NextResponse.json({ success: false, code: "ERR_NOT_FOUND", message: "Diagnosis report not found.", error: "Diagnosis report not found." }, { status: 404 });
     return NextResponse.json({ success: true, data: { farmerConfirmed: true } });
   } catch {
-    return NextResponse.json({ success: false, error: "Could not confirm diagnosis." }, { status: 500 });
+    return NextResponse.json({ success: false, code: "ERR_SERVER_ERROR", message: "Could not confirm diagnosis.", error: "Could not confirm diagnosis." }, { status: 500 });
   }
 }

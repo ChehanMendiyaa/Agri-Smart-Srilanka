@@ -408,7 +408,7 @@ export default function FarmerDashboardPage() {
                       Farmgate:{" "}
                       <strong className="text-slate-800">
                         {rec.expectedMarketPriceLKR === null
-                          ? "Unverified"
+                          ? t.common.unverified
                           : `Rs. ${rec.expectedMarketPriceLKR}/kg`}
                       </strong>
                     </span>

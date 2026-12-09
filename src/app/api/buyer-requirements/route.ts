@@ -87,7 +87,7 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     console.error("GET /api/buyer-requirements error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to load buyer requirements." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to load buyer requirements.", error: "Unable to load buyer requirements." },
       { status: 500 }
     );
   }
@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
     const parsed = buyerRequirementInputSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: parsed.error.issues[0]?.message || "Invalid requirement input." },
+        { success: false, code: "ERR_INVALID_INPUT", message: parsed.error.issues[0]?.message || "Invalid requirement input.", error: parsed.error.issues[0]?.message || "Invalid requirement input." },
         { status: 400 }
       );
     }
@@ -110,7 +110,7 @@ export async function POST(req: NextRequest) {
     const crop = await referenceRepo.getCropById(parsed.data.cropId);
     if (!crop) {
       return NextResponse.json(
-        { success: false, error: "Selected crop was not found." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Selected crop was not found.", error: "Selected crop was not found." },
         { status: 400 }
       );
     }
@@ -135,7 +135,6 @@ export async function POST(req: NextRequest) {
       title: `New Buyer Demand: ${crop.name}`,
       body: `${auth.user.organization || auth.user.name} is seeking ${parsed.data.targetQuantityKg.toLocaleString()} kg at up to Rs. ${parsed.data.maxPricePerKg}/kg.`,
       link: "/farmer/buyers",
-      dispatchN8nWorkflow: "HARVEST_NOTIFICATION",
     });
 
     return NextResponse.json(
@@ -145,7 +144,7 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error("POST /api/buyer-requirements error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to publish buyer requirement." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to publish buyer requirement.", error: "Unable to publish buyer requirement." },
       { status: 500 }
     );
   }

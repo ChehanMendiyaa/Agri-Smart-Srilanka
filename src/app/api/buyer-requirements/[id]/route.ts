@@ -14,16 +14,17 @@ const patchSchema = z.object({
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   const auth = await requireApiRole(req, ["buyer"]);
   if (auth.response) return auth.response;
 
   try {
-    const existing = await marketplaceRepo.getBuyerRequirementById(params.id);
+    const existing = await marketplaceRepo.getBuyerRequirementById(id);
     if (!existing || String(existing.buyerId) !== auth.user.id) {
       return NextResponse.json(
-        { success: false, error: "Requirement not found." },
+        { success: false, code: "ERR_NOT_FOUND", message: "Requirement not found.", error: "Requirement not found." },
         { status: 404 }
       );
     }
@@ -32,17 +33,17 @@ export async function PATCH(
     const parsed = patchSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "Invalid requirement update." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Invalid requirement update.", error: "Invalid requirement update." },
         { status: 400 }
       );
     }
 
-    const updated = await marketplaceRepo.updateBuyerRequirement(params.id, parsed.data);
+    const updated = await marketplaceRepo.updateBuyerRequirement(id, parsed.data);
     return NextResponse.json({ success: true, data: { requirement: updated } });
   } catch (err) {
     console.error("PATCH /api/buyer-requirements/[id] error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to update requirement." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to update requirement.", error: "Unable to update requirement." },
       { status: 500 }
     );
   }

@@ -47,18 +47,6 @@ export async function GET(req: NextRequest) {
         model: process.env.GEMINI_MODEL?.trim() || null,
       },
       openMeteo: { status: openMeteoStatus },
-      n8n: {
-        webhookUrlConfigured: Boolean(process.env.N8N_WEBHOOK_URL?.trim()),
-        secretConfigured: Boolean(process.env.N8N_WEBHOOK_SECRET?.trim()),
-        externalDeliveryEnabled: Boolean(
-          process.env.N8N_WEBHOOK_URL?.trim() &&
-            process.env.N8N_WEBHOOK_SECRET &&
-            process.env.N8N_WEBHOOK_SECRET.trim().length >= 32
-        ),
-        cronRetryConfigured: Boolean(
-          process.env.CRON_SECRET && process.env.CRON_SECRET.trim().length >= 32
-        ),
-      },
     },
   });
 }

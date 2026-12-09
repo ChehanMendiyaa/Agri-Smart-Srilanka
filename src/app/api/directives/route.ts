@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     console.error("GET /api/directives error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to load directives." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to load directives.", error: "Unable to load directives." },
       { status: 500 }
     );
   }
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
     const parsed = directiveInputSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: parsed.error.issues[0]?.message || "Invalid directive payload." },
+        { success: false, code: "ERR_INVALID_INPUT", message: parsed.error.issues[0]?.message || "Invalid directive payload.", error: parsed.error.issues[0]?.message || "Invalid directive payload." },
         { status: 400 }
       );
     }
@@ -76,7 +76,6 @@ export async function POST(req: NextRequest) {
         body: parsed.data.body,
         link: role === "farmer" ? "/farmer/notifications" : undefined,
         source: "directive",
-        dispatchN8nWorkflow: "DISEASE_MONITORING",
       });
       totalRecipients += res.recipientCount;
     }
@@ -91,7 +90,7 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error("POST /api/directives error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to publish directive." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to publish directive.", error: "Unable to publish directive." },
       { status: 500 }
     );
   }

@@ -1,5 +1,7 @@
 AGRISMART SRI LANKA - MASTER BUILD PROMPT (SINGLE, SELF-CONTAINED)
 
+> Historical planning snapshot. Its n8n workflow plan is obsolete; the n8n integration and workflow files have been removed from the current project.
+
 You are a senior full-stack engineer working in the repo "Agri-Smart-Srilanka" (Next.js 14 App Router, TypeScript strict, Tailwind, Mongoose, Zod, Recharts, Leaflet, framer-motion). Your job is to turn this front-end demo into a complete, working, integrated, persistent platform with real sourced data, working predictions, working disease risk and trends, and a consistent, polished design.
 
 HOW TO WORK (READ FIRST)
@@ -83,7 +85,7 @@ DATA MODEL (Mongoose collections)
 - BuyerRequirement: buyerId, cropId, targetQuantityKg, deadline, preferredDistricts, maxPricePerKg, quality, status
 - Offer: listingId or requirementId, fromUserId, toUserId, quantityKg, pricePerKg, message, status (pending, accepted, rejected, withdrawn)
 - Order: offerId, buyerId, farmerId, cropId, quantityKg, pricePerKg, deliveryDate, status
-- DiseaseReport: userId, farmId, districtId, cropId, diseaseName, pathogenType, confidence, source (ai or kb), createdAt
+- DiseaseReport: userId, farmId, districtId, cropId, diseaseName, pathogenType, screeningScore (provisional operational score), source (ai or kb), createdAt
 - Notification: audience {userId, role, districtIds}, type, severity, title, body, link, readBy[], createdAt
 - Directive: authorId, title, body, targetDistricts, targetRoles, validUntil
 - Market: id, code, name, districtId, coordinates, aliases
@@ -339,7 +341,7 @@ Part A, weather-based risk index:
 - Every rule needs a citation. If thresholds cannot be sourced, mark the rule unverified and exclude it from the index by default (admin can opt in).
 - Compute a daily risk level (Low, Moderate, High) per district and active crop stage from forecast and recent weather. Show it on the farmer dashboard and weather page and feed government surveillance. Explain drivers in plain language ("humidity above X for Y days").
 - Validate by backtesting against any documented historical outbreak periods you can cite. If none can be found, say so and label the index "rule-based, not statistically validated".
-Part B, image diagnosis: as defined in Phase 8, plus every diagnosis stored as a DiseaseReport (district, crop, disease, confidence, source, createdAt). Do not store the image unless the user opts in.
+Part B, image screening: as defined in Phase 8, plus every screening stored as a DiseaseReport (district, crop, disease, screeningScore, source, createdAt). The score is provisional and is not an accuracy estimate. Do not store the image unless the user opts in.
 Part C, disease trends:
 - Government surveillance computes counts by district, crop and disease per week, week-over-week change, and cluster detection (at least N reports in one district in 14 days, N configurable). Show the sample size on every chart and a clear note that this reflects reports from app users, not a national census.
 - Combine Part A and Part C on one map: risk index (forecast) next to reported cases (observed). Offer CSV export.

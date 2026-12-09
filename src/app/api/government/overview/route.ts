@@ -114,7 +114,7 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     console.error("GET /api/government/overview error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to load government overview." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to load government overview.", error: "Unable to load government overview." },
       { status: 500 }
     );
   }

@@ -29,7 +29,7 @@ export async function PATCH(req: NextRequest) {
     const parsed = patchSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "Invalid language preference." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Invalid language preference.", error: "Invalid language preference." },
         { status: 400 }
       );
     }
@@ -37,7 +37,7 @@ export async function PATCH(req: NextRequest) {
     const updated = await userRepo.updateLanguage(auth.user.id, parsed.data.language);
     if (!updated) {
       return NextResponse.json(
-        { success: false, error: "User not found." },
+        { success: false, code: "ERR_NOT_FOUND", message: "User not found.", error: "User not found." },
         { status: 404 }
       );
     }
@@ -56,7 +56,7 @@ export async function PATCH(req: NextRequest) {
   } catch (err) {
     console.error("PATCH /api/auth/me error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to update profile preferences." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to update profile preferences.", error: "Unable to update profile preferences." },
       { status: 500 }
     );
   }

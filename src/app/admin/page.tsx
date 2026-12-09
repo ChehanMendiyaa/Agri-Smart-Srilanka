@@ -20,7 +20,6 @@ interface HealthResponse {
   mongodb: { status: "ok" | "error"; latencyMs: number | null };
   gemini: { configured: boolean; model: string | null };
   openMeteo: { status: "ok" | "error" };
-  n8n: { webhookUrlConfigured: boolean; secretConfigured: boolean };
 }
 
 export default function AdminPage() {
@@ -60,12 +59,6 @@ export default function AdminPage() {
           status: health.openMeteo.status === "ok" ? "Reachable" : "Offline",
           tone: health.openMeteo.status === "ok" ? ("success" as const) : ("warning" as const),
           meta: "Live forecast feed",
-        },
-        {
-          name: "n8n Webhook Secret & Outbound URL",
-          status: health.n8n.secretConfigured ? "Secret Configured" : "Secret Missing/Short",
-          tone: health.n8n.secretConfigured ? ("success" as const) : ("warning" as const),
-          meta: health.n8n.webhookUrlConfigured ? "Outbound URL set" : "Inbound only",
         },
       ]
     : [];

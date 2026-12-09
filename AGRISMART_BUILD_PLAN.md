@@ -1,5 +1,7 @@
 # AgriSmart Sri Lanka — Complete Build Plan
 
+> Historical planning snapshot. Its n8n workflow plan is obsolete; the n8n integration and workflow files have been removed from the current project.
+
 Audience: you, and the coding agent (Antigravity) that will execute this.
 Goal: turn the current front-end demo into a working, integrated, persistent platform with a consistent design.
 
@@ -109,7 +111,7 @@ Decisions (change them only with a reason):
 | `BuyerRequirement` | buyerId, cropId, targetQuantityKg, deadline, preferredDistricts, maxPricePerKg, quality, status | buyer, farmer |
 | `Offer` | listingId or requirementId, fromUserId, toUserId, quantityKg, pricePerKg, message, status (pending/accepted/rejected/withdrawn) | marketplace |
 | `Order` | offerId, buyerId, farmerId, cropId, quantityKg, pricePerKg, deliveryDate, status | buyer, farmer, gov |
-| `DiseaseReport` | userId, farmId, districtId, cropId, diseaseName, pathogenType, confidence, source (ai/kb), imageRef (optional), createdAt | farmer, surveillance |
+| `DiseaseReport` | userId, farmId, districtId, cropId, diseaseName, pathogenType, screeningScore (provisional operational score), source (ai/kb), imageRef (optional), createdAt | farmer, surveillance |
 | `Notification` | audience {userId? role? districtIds?}, type, severity, title, body, link, readBy[], createdAt | all portals |
 | `Directive` | authorId, title, body, targetDistricts, targetRoles, validUntil | gov, notifications |
 | `MarketPrice` | marketId, cropId, date, farmgate, wholesale, retail, source, asOf | farmer, buyer, forecasting |

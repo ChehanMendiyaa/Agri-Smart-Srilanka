@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     console.error("GET /api/demand-forecasting error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to load national demand forecast." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to load national demand forecast.", error: "Unable to load national demand forecast." },
       { status: 500 }
     );
   }

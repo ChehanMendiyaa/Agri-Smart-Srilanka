@@ -3,6 +3,8 @@
 import React from "react";
 import { Card } from "./Card";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/components/shared/LanguageContext";
+import { translateUiCopy } from "@/lib/i18n/pageCopy";
 
 export const CHART_COLORS = {
   primary: "var(--chart-primary)",
@@ -41,22 +43,23 @@ export function ChartCard({
   className,
   children,
 }: ChartCardProps) {
+  const { language } = useLanguage();
   return (
     <Card className={cn("space-y-4", className)}>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h3 className="text-base font-semibold text-slate-900">{title}</h3>
-          {description && <p className="text-xs text-slate-600 mt-0.5">{description}</p>}
+          <h3 className="text-base font-semibold text-slate-900">{translateUiCopy(language, title)}</h3>
+          {description && <p className="text-xs text-slate-600 mt-0.5">{translateUiCopy(language, description)}</p>}
         </div>
         {headerAction && <div className="shrink-0">{headerAction}</div>}
       </div>
 
-      {accessibleSummary && <p className="sr-only">{accessibleSummary}</p>}
+      {accessibleSummary && <p className="sr-only">{translateUiCopy(language, accessibleSummary)}</p>}
 
       <div className="w-full min-w-0">{children}</div>
 
       {footer && (
-        <div className="pt-3 border-t border-slate-100 text-xs text-slate-600">{footer}</div>
+        <div className="pt-3 border-t border-slate-100 text-xs text-slate-600">{typeof footer === "string" ? translateUiCopy(language, footer) : footer}</div>
       )}
     </Card>
   );

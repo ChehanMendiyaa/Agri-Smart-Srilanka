@@ -177,7 +177,7 @@ export function DevUiShowcase() {
             </Field>
           </div>
           <Checkbox
-            label="Receive SMS & n8n weather alerts"
+            label="Receive weather alerts"
             hint="Notifies you before heavy monsoonal rain or oversupply gluts."
             checked={checked}
             onChange={(e) => setChecked(e.target.checked)}

@@ -2,23 +2,96 @@ export interface DiseaseKnowledgeEntry {
   id: string;
   cropId: string;
   cropName: string;
+  cropNameTamil?: string;
   diseaseName: string;
   sinhalaName: string;
-  tamilName: string;
+  tamilName: string | null;
   pathogenType: "Fungal" | "Bacterial" | "Viral" | "Nematode" | "Physiological";
-  confidenceScore: number;
+  confidenceScore: number | null;
   symptoms: string[];
   symptomsSinhala: string[];
   symptomsTamil: string[];
   causesAndFavoredConditions: string;
   preventionMethods: string[];
   verifiedTreatments: string[];
-  urgencyLevel: "Critical" | "High" | "Moderate" | "Low";
+  preventionMethodsSinhala?: string[];
+  preventionMethodsTamil?: string[];
+  verifiedTreatmentsSinhala?: string[];
+  verifiedTreatmentsTamil?: string[];
+  urgencyLevel: "Critical" | "High" | "Moderate" | "Low" | null;
   officerContactAdvice: string;
-  sampleImage: string;
+  sampleImage?: string;
+  source: string | null;
+  sourceUrl: string | null;
+  retrievedAt: string | null;
+  asOfDate: string | null;
+  verified: boolean;
 }
 
-export const VERIFIED_DISEASE_DATABASE: DiseaseKnowledgeEntry[] = [
+export const DISEASE_KNOWLEDGE_SEED: DiseaseKnowledgeEntry[] = [
+  {
+    id: "rice-sheath-blight",
+    cropId: "paddy-bg352",
+    cropName: "Paddy (Rice)",
+    diseaseName: "Rice Sheath Blight (Rhizoctonia solani)",
+    sinhalaName: "වී කොපු අංගමාරය",
+    tamilName: "நெல் இலையுறை கருகல் நோய்",
+    cropNameTamil: "நெல்",
+    pathogenType: "Fungal",
+    confidenceScore: null,
+    symptoms: [
+      "Lesions begin on the leaf sheath near the waterline or soil and may enlarge and become irregular.",
+      "White-centred lesions with green, brown, and orange bands may appear on leaves and sheaths.",
+    ],
+    symptomsSinhala: [
+      "ජල මට්ටමට හෝ පසට ආසන්න පත්‍ර කොපුවල මුලින් ලප හටගෙන පසුව විශාල වී අක්‍රමවත් විය හැකිය.",
+      "කොළ හෝ කොපු මත සුදු මැදක් සහ කොළ, දුඹුරු හා තැඹිලි පැහැති වළලු සහිත ලප පෙනිය හැකිය.",
+    ],
+    symptomsTamil: [],
+    causesAndFavoredConditions: "The Department of Agriculture identifies the fungus Thanatephorus cucumeris (Rhizoctonia solani) as the cause. Its page lists high temperature and humidity, excess nitrogen fertilizer, shade, foggy conditions, and dense planting as favourable conditions.",
+    preventionMethods: [
+      "For the next season, do not spread straw from an affected field; destroy it.",
+      "Use clean seed paddy, plant without delaying the season, and maintain a balanced fertilizer mixture.",
+      "Control weeds and maintain an optimum plant population.",
+      "The RRDI Sinhala guidance also lists adding burnt rice husk to the soil for the next season.",
+    ],
+    preventionMethodsSinhala: [
+      "ඊළඟ කන්නයේදී, මෙම කන්නයේ රෝගය පැතිරුණු කුඹුරේ පිදුරු නැවත කුඹුරට එක් නොකර විනාශ කරන්න.",
+      "පිරිසිදු බිත්තර වී භාවිතා කර කන්නය අනවශ්‍ය ලෙස ප්‍රමාද නොකර වගා කරන්න.",
+      "සමතුලිත පොහොර මිශ්‍රණයක් භාවිතා කරන්න; නයිට්‍රජන් පොහොර නිර්දේශිත ආකාරයට පමණක් යොදන්න.",
+      "වල් පැළෑටි පාලනය කර සුදුසු පැළ ගහණයක් පවත්වා ගන්න.",
+      "RRDI මඟපෙන්වීමේ ඊළඟ කන්නය සඳහා පිළිස්සූ වී ලෙලි පසට එක් කිරීම ද සඳහන් වේ.",
+    ],
+    preventionMethodsTamil: [
+      "அடுத்த பருவத்தில், இந்தப் பருவத்தில் நோய் ஏற்பட்ட வயலின் வைக்கோலை மீண்டும் வயலில் பரப்பாமல் அழிக்கவும்.",
+      "சுத்தமான விதை நெல்லைப் பயன்படுத்தி, பருவத்தைத் தேவையின்றி தாமதிக்காமல் பயிரிடவும்.",
+      "சமநிலையான உரக் கலவையைப் பயன்படுத்தி, நைட்ரஜன் உரத்தைப் பரிந்துரைக்கப்பட்ட முறையில் மட்டும் இடவும்.",
+      "களைகளைக் கட்டுப்படுத்தி, ஏற்ற தாவர எண்ணிக்கையைப் பராமரிக்கவும்.",
+      "அடுத்த பருவத்திற்காக எரிக்கப்பட்ட நெல் உமியை மண்ணில் சேர்ப்பதையும் RRDI வழிகாட்டல் குறிப்பிடுகிறது.",
+    ],
+    verifiedTreatments: [
+      "At first observation, the RRDI Sinhala guidance says to cut off water supply.",
+      "If using a fungicide, wet the symptomatic area well and use a DOA-recommended product at its prescribed rate; spot application is also listed as an option.",
+      "RRDI lists these fungicide dilution options per 10 L of water: Pencycuron 25% WP — 20 g; Hexaconazole 50 g/L EC — 20 mL; Thiophanate-methyl 70% WP — 10 g; Propiconazole 250 g/L EC — 10 mL; Flutolanil 50% WP — 20 g. Confirm the product and current label directions with an Agricultural Instructor.",
+    ],
+    verifiedTreatmentsSinhala: [
+      "රෝගය දුටු විගස ජලය කපා හැරීමට RRDI මඟපෙන්වීමේ සඳහන් වේ.",
+      "දිලීර නාශකයක් භාවිතා කරන්නේ නම්, රෝග ලක්ෂණ ඇති කොටස හොඳින් තෙමෙන සේ DOA නිර්දේශිත නිෂ්පාදනය ලේබලයේ නිර්දේශිත මාත්‍රාවෙන් යොදන්න. ස්ථානීයව යෙදීමද මඟපෙන්වීමේ සඳහන් වේ.",
+      "RRDI සිංහල නිර්දේශයේ ජලය ලීටර් 10කට විකල්ප මාත්‍රා ලෙස Pencycuron 25% WP ග්‍රෑම් 20ක්; Hexaconazole 50 g/L EC මි.ලී. 20ක්; Thiophanate-methyl 70% WP ග්‍රෑම් 10ක්; Propiconazole 250 g/L EC මි.ලී. 10ක්; හෝ Flutolanil 50% WP ග්‍රෑම් 20ක් සඳහන් වේ. භාවිතයට පෙර නිෂ්පාදනය සහ වත්මන් ලේබල් උපදෙස් කෘෂිකර්ම උපදේශකවරයාගෙන් තහවුරු කරන්න.",
+    ],
+    verifiedTreatmentsTamil: [
+      "நோய் தென்பட்டவுடன் நீர் வழங்கலை நிறுத்துமாறு RRDI வழிகாட்டல் கூறுகிறது.",
+      "பூஞ்சைக்கொல்லி பயன்படுத்தினால், நோய் அறிகுறிகள் உள்ள பகுதி நன்கு நனையுமாறு DOA பரிந்துரைத்த தயாரிப்பை அதன் லேபிளில் குறிப்பிடப்பட்ட அளவில் பயன்படுத்தவும். குறிப்பிட்ட இடத்தில் மட்டும் தெளிப்பதும் வழிகாட்டலில் குறிப்பிடப்பட்டுள்ளது.",
+      "RRDI தமிழ் வழிகாட்டலில் 10 லிட்டர் நீருக்கான மாற்று அளவுகள்: Pencycuron 25% WP — 20 g; Hexaconazole 50 g/L EC — 20 mL; Thiophanate-methyl 70% WP — 10 g; Propiconazole 250 g/L EC — 10 mL; அல்லது Flutolanil 50% WP — 20 g. பயன்படுத்துவதற்கு முன் தயாரிப்பையும் தற்போதைய லேபிள் வழிமுறைகளையும் விவசாயப் பயிற்றுவிப்பாளரிடம் உறுதிப்படுத்தவும்.",
+    ],
+    urgencyLevel: null,
+    officerContactAdvice: "Confirm the diagnosis and current pesticide label directions with your local Agricultural Instructor before applying fungicide.",
+    source: "Sri Lanka Department of Agriculture — RRDI",
+    sourceUrl: "https://doa.gov.lk/rrdi_rd_kopuangamaraya_si/",
+    retrievedAt: "2026-11-29T00:00:00.000Z",
+    asOfDate: "2026-11-29T00:00:00.000Z",
+    verified: true,
+  },
   {
     id: "paddy-blast",
     cropId: "paddy-bg352",
@@ -27,7 +100,7 @@ export const VERIFIED_DISEASE_DATABASE: DiseaseKnowledgeEntry[] = [
     sinhalaName: "වී කොළ පාළුව (බ්ලාස්ට්)",
     tamilName: "நெல் குலை நோய்",
     pathogenType: "Fungal",
-    confidenceScore: 94,
+    confidenceScore: null,
     symptoms: [
       "Spindle-shaped elliptical lesions with gray or whitish centers and dark brown margins on leaves",
       "Rotting or blackening of the neck node (neck blast) causing whole panicle to whiten and drop",
@@ -59,6 +132,11 @@ export const VERIFIED_DISEASE_DATABASE: DiseaseKnowledgeEntry[] = [
     officerContactAdvice:
       "Contact your local Agrarian Service Centre Agricultural Instructor (AI) immediately if neck blast symptoms appear during booting stage.",
     sampleImage: "https://images.unsplash.com/photo-1599420186946-7b6fb4e297f0?auto=format&fit=crop&w=800&q=80",
+    source: null,
+    sourceUrl: null,
+    retrievedAt: null,
+    asOfDate: null,
+    verified: false,
   },
   {
     id: "tomato-early-blight",
@@ -68,7 +146,7 @@ export const VERIFIED_DISEASE_DATABASE: DiseaseKnowledgeEntry[] = [
     sinhalaName: "තක්කාලි අංගමාරය",
     tamilName: "தக்காளி இலை கருகல் நோய்",
     pathogenType: "Fungal",
-    confidenceScore: 92,
+    confidenceScore: null,
     symptoms: [
       "Concentric ring dark brown spots ('target-board' pattern) on older lower leaves",
       "Yellow halos surrounding necrotic leaf spots leading to defoliation",
@@ -99,6 +177,11 @@ export const VERIFIED_DISEASE_DATABASE: DiseaseKnowledgeEntry[] = [
     officerContactAdvice:
       "Consult the Gannoruwa Horticultural Research and Development Institute (HORDI) helpline if blight persists despite fungicide spray.",
     sampleImage: "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=800&q=80",
+    source: null,
+    sourceUrl: null,
+    retrievedAt: null,
+    asOfDate: null,
+    verified: false,
   },
   {
     id: "chilli-leaf-curl",
@@ -108,7 +191,7 @@ export const VERIFIED_DISEASE_DATABASE: DiseaseKnowledgeEntry[] = [
     sinhalaName: "මිරිස් කොළ කොඩවීම",
     tamilName: "மிளகாய் இலை சுருட்டை நோய்",
     pathogenType: "Viral",
-    confidenceScore: 91,
+    confidenceScore: null,
     symptoms: [
       "Upward curling and boat-shaping of leaves (thrip damage / begomovirus)",
       "Downward curling and thickening of leaf lamina with inverted cup shape (mite damage)",
@@ -139,6 +222,11 @@ export const VERIFIED_DISEASE_DATABASE: DiseaseKnowledgeEntry[] = [
     officerContactAdvice:
       "Verify with the local Agricultural Instructor to distinguish between thrips, yellow mite and geminivirus symptoms before spraying.",
     sampleImage: "https://images.unsplash.com/photo-1588252303782-cb80119abd6d?auto=format&fit=crop&w=800&q=80",
+    source: null,
+    sourceUrl: null,
+    retrievedAt: null,
+    asOfDate: null,
+    verified: false,
   },
   {
     id: "potato-late-blight",
@@ -148,7 +236,7 @@ export const VERIFIED_DISEASE_DATABASE: DiseaseKnowledgeEntry[] = [
     sinhalaName: "අර්තාපල් අංගමාරය (පසු අංගමාරය)",
     tamilName: "உருளைக்கிழங்கு பின்கருகல் நோய்",
     pathogenType: "Fungal",
-    confidenceScore: 96,
+    confidenceScore: null,
     symptoms: [
       "Water-soaked dark green to purplish-black lesions appearing rapidly on leaf edges and stems",
       "Delicate white fungal downy mildew growth visible on the underside of leaves during humid morning hours",
@@ -179,18 +267,27 @@ export const VERIFIED_DISEASE_DATABASE: DiseaseKnowledgeEntry[] = [
     officerContactAdvice:
       "Late blight can devastate an entire field in 5 days. Report to the Sita Eliya Research Station hotline (052-2222275) promptly.",
     sampleImage: "https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&w=800&q=80",
+    source: null,
+    sourceUrl: null,
+    retrievedAt: null,
+    asOfDate: null,
+    verified: false,
   },
 ];
 
 export function findDiseaseInKnowledgeBase(queryOrCropId: string): DiseaseKnowledgeEntry | undefined {
   const q = queryOrCropId.toLowerCase();
   return (
-    VERIFIED_DISEASE_DATABASE.find(
-      (d) =>
-        d.id.toLowerCase() === q ||
-        d.cropId.toLowerCase() === q ||
-        d.cropName.toLowerCase().includes(q) ||
-        d.diseaseName.toLowerCase().includes(q)
+    DISEASE_KNOWLEDGE_SEED.find(
+      (d) => {
+        const verified = d.verified === true && Boolean(d.source && d.sourceUrl && d.retrievedAt && d.asOfDate);
+        return verified && (
+          d.id.toLowerCase() === q ||
+          d.cropId.toLowerCase() === q ||
+          d.cropName.toLowerCase().includes(q) ||
+          d.diseaseName.toLowerCase().includes(q)
+        );
+      }
     )
   );
 }

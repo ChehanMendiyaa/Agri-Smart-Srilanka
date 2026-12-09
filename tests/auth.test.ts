@@ -202,4 +202,39 @@ describe("Phase 3 authentication and authorization", () => {
     const unauthApi = await middleware(new NextRequest("http://localhost:3000/api/weather"));
     expect(unauthApi.status).toBe(401);
   });
+
+  it("middleware forwards verified identity headers and rejects caller-supplied identity", async () => {
+    const farmerToken = await createSessionToken({
+      id: "65f000000000000000000001",
+      email: "farmer@agrismart.lk",
+      role: "farmer",
+    });
+    const response = await middleware(
+      new NextRequest("http://localhost:3000/api/weather", {
+        headers: {
+          authorization: `Bearer ${farmerToken}`,
+          "x-user-id": "attacker-id",
+          "x-user-role": "admin",
+        },
+      })
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-middleware-request-x-user-id")).toBe("65f000000000000000000001");
+    expect(response.headers.get("x-middleware-request-x-user-role")).toBe("farmer");
+    expect(response.headers.get("x-middleware-override-headers")).toContain("x-user-id");
+  });
+
+  it("middleware preserves unauthenticated secret-protected public endpoints", async () => {
+    const response = await middleware(
+      new NextRequest("http://localhost:3000/api/cron/pipeline", { method: "POST" })
+    );
+
+    expect(response.status).toBe(200);
+
+    const nestedRoute = await middleware(
+      new NextRequest("http://localhost:3000/api/reference/import")
+    );
+    expect(nestedRoute.status).toBe(401);
+  });
 });

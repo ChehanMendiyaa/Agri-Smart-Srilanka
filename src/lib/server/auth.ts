@@ -57,12 +57,15 @@ async function resolveActiveUser(token: string | undefined): Promise<SafeUser | 
 }
 
 export async function getSessionUserFromRequest(req: NextRequest): Promise<SafeUser | null> {
-  const token = req.cookies.get(SESSION_COOKIE)?.value;
+  const cookieToken = req.cookies.get(SESSION_COOKIE)?.value;
+  const authorization = req.headers.get("authorization");
+  const bearerToken = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
+  const token = cookieToken || bearerToken;
   return resolveActiveUser(token);
 }
 
 export async function getSessionUserFromCookies(): Promise<SafeUser | null> {
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
   return resolveActiveUser(token);
 }
@@ -76,7 +79,7 @@ export async function requireApiRole(
     if (!user) {
       return {
         response: NextResponse.json(
-          { success: false, error: "Authentication required." },
+          { success: false, code: "ERR_UNAUTHORIZED", message: "Authentication required.", error: "Authentication required." },
           { status: 401 }
         ),
       };
@@ -85,7 +88,7 @@ export async function requireApiRole(
     if (allowedRoles && !allowedRoles.includes(user.role)) {
       return {
         response: NextResponse.json(
-          { success: false, error: "You do not have permission to access this resource." },
+          { success: false, code: "ERR_FORBIDDEN", message: "You do not have permission to access this resource.", error: "You do not have permission to access this resource." },
           { status: 403 }
         ),
       };
@@ -96,7 +99,7 @@ export async function requireApiRole(
     console.error("Auth check error:", err);
     return {
       response: NextResponse.json(
-        { success: false, error: "Authentication service unavailable." },
+        { success: false, code: "ERR_SERVICE_UNAVAILABLE", message: "Authentication service unavailable.", error: "Authentication service unavailable." },
         { status: 503 }
       ),
     };

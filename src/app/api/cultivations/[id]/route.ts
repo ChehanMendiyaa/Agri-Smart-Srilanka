@@ -16,16 +16,17 @@ const patchSchema = z.object({
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   const auth = await requireApiRole(req, ["farmer"]);
   if (auth.response) return auth.response;
 
   try {
-    const existing = await cultivationRepo.getById(params.id);
+    const existing = await cultivationRepo.getById(id);
     if (!existing || String(existing.ownerId) !== auth.user.id) {
       return NextResponse.json(
-        { success: false, error: "Cultivation not found." },
+        { success: false, code: "ERR_NOT_FOUND", message: "Cultivation not found.", error: "Cultivation not found." },
         { status: 404 }
       );
     }
@@ -34,7 +35,7 @@ export async function PATCH(
     const parsed = patchSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "Invalid cultivation update." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Invalid cultivation update.", error: "Invalid cultivation update." },
         { status: 400 }
       );
     }
@@ -48,7 +49,7 @@ export async function PATCH(
 
     if (nextPlanted.getTime() > nextHarvest.getTime()) {
       return NextResponse.json(
-        { success: false, error: "Planted date must be before expected harvest date." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Planted date must be before expected harvest date.", error: "Planted date must be before expected harvest date." },
         { status: 400 }
       );
     }
@@ -62,14 +63,14 @@ export async function PATCH(
           .reduce((sum, c) => sum + c.acres, 0);
         if (otherAcres + parsed.data.acres > farm.landSizeAcres + 0.0001) {
           return NextResponse.json(
-            { success: false, error: "Updated acreage exceeds farm total land size." },
+            { success: false, code: "ERR_INVALID_INPUT", message: "Updated acreage exceeds farm total land size.", error: "Updated acreage exceeds farm total land size." },
             { status: 400 }
           );
         }
       }
     }
 
-    const updated = await cultivationRepo.updateOwned(params.id, auth.user.id, {
+    const updated = await cultivationRepo.updateOwned(id, auth.user.id, {
       ...(typeof parsed.data.acres === "number" ? { acres: parsed.data.acres } : {}),
       ...(parsed.data.plantedDate ? { plantedDate: nextPlanted } : {}),
       ...(parsed.data.expectedHarvestDate ? { expectedHarvestDate: nextHarvest } : {}),
@@ -83,7 +84,7 @@ export async function PATCH(
   } catch (err) {
     console.error("PATCH /api/cultivations/[id] error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to update cultivation." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to update cultivation.", error: "Unable to update cultivation." },
       { status: 500 }
     );
   }
@@ -91,16 +92,17 @@ export async function PATCH(
 
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   const auth = await requireApiRole(req, ["farmer"]);
   if (auth.response) return auth.response;
 
   try {
-    const deleted = await cultivationRepo.removeOwned(params.id, auth.user.id);
+    const deleted = await cultivationRepo.removeOwned(id, auth.user.id);
     if (!deleted) {
       return NextResponse.json(
-        { success: false, error: "Cultivation not found." },
+        { success: false, code: "ERR_NOT_FOUND", message: "Cultivation not found.", error: "Cultivation not found." },
         { status: 404 }
       );
     }
@@ -108,7 +110,7 @@ export async function DELETE(
   } catch (err) {
     console.error("DELETE /api/cultivations/[id] error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to delete cultivation." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to delete cultivation.", error: "Unable to delete cultivation." },
       { status: 500 }
     );
   }

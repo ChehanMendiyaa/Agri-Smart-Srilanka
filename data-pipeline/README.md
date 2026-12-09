@@ -35,7 +35,7 @@ python -m pipeline run-all
 
 ## Scheduler Setup
 
-- **Daily** (CBSL manual upload / Open-Meteo disease risk): `01:00 UTC` via `.github/workflows/data-pipeline.yml` or n8n (`POST /api/cron/pipeline` + `python -m pipeline compute-disease-risk`).
+- **Daily** (CBSL manual upload / Open-Meteo disease risk): `01:00 UTC` via `.github/workflows/data-pipeline.yml` or another protected scheduler (`POST /api/cron/pipeline` + `python -m pipeline compute-disease-risk`).
 - **Weekly** (forecast refit & HARTI bulletin check): Mondays `02:00 UTC` -> `python -m pipeline train-forecasts`.
 - **Monthly** (HDX WFP & World Bank RTFP refresh): 1st of month `03:00 UTC` -> `python -m pipeline ingest-hdx && python -m pipeline ingest-worldbank-rtfp && python -m pipeline train-forecasts`.
 

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { requireApiRole } from "@/lib/server/auth";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { farmRepo, intelligenceRepo, referenceRepo } from "@/lib/server/repositories";
-import { analyzeCropDisease } from "@/lib/server/services/diseaseDetectionService";
+import { analyzeCropDisease, DiseaseProvidersUnavailableError } from "@/lib/server/services/diseaseDetectionService";
 
 export const dynamic = "force-dynamic";
 
@@ -42,28 +42,65 @@ export async function GET(req: NextRequest) {
       .map((r) => ({
         _id: String(r._id),
         cropId: r.cropId,
-        cropName: cropMap.get(r.cropId)?.name ?? r.cropId,
+        cropName: cropMap.get(r.cropId)?.name ?? r.predictedCrop ?? r.cropId,
         districtId: r.districtId,
         districtName: districtMap.get(r.districtId)?.name ?? r.districtId,
         diseaseName: r.diseaseName,
         pathogenType: r.pathogenType,
-        confidence: r.confidence,
+        screeningScore: r.screeningScore ?? r.confidence ?? 0,
+        /** @deprecated Use screeningScore. */
+        confidence: r.screeningScore ?? r.confidence ?? 0,
         source: r.source,
         farmerConfirmed: r.farmerConfirmed === true,
         createdAt: r.createdAt,
       }));
 
+    const safeKnowledge = knowledge.map((entry) => {
+      const verified = Boolean(
+        entry.verified === true && entry.source && entry.sourceUrl && entry.retrievedAt && entry.asOfDate
+      );
+      return {
+        id: entry.id,
+        cropId: entry.cropId,
+        cropName: entry.cropName,
+        cropNameTamil: entry.cropNameTamil,
+        diseaseName: entry.diseaseName,
+        sinhalaName: entry.sinhalaName,
+        tamilName: entry.tamilName,
+        pathogenType: entry.pathogenType,
+        confidenceScore: verified ? entry.confidenceScore : null,
+        symptoms: entry.symptoms,
+        symptomsSinhala: entry.symptomsSinhala,
+        symptomsTamil: entry.symptomsTamil,
+        causesAndFavoredConditions: entry.causesAndFavoredConditions,
+        urgencyLevel: entry.urgencyLevel,
+        officerContactAdvice: entry.officerContactAdvice,
+        sampleImage: entry.sampleImage,
+        source: entry.source ?? null,
+        sourceUrl: entry.sourceUrl ?? null,
+        retrievedAt: entry.retrievedAt ?? null,
+        asOfDate: entry.asOfDate ?? null,
+        verified,
+        preventionMethods: verified ? entry.preventionMethods : [],
+        preventionMethodsSinhala: verified ? entry.preventionMethodsSinhala : [],
+        preventionMethodsTamil: verified ? entry.preventionMethodsTamil : [],
+        verifiedTreatments: verified ? entry.verifiedTreatments : [],
+        verifiedTreatmentsSinhala: verified ? entry.verifiedTreatmentsSinhala : [],
+        verifiedTreatmentsTamil: verified ? entry.verifiedTreatmentsTamil : [],
+      };
+    });
+
     return NextResponse.json({
       success: true,
       data: {
-        knowledge,
+        knowledge: safeKnowledge,
         myReports,
       },
     });
   } catch (err) {
     console.error("GET /api/disease-detection error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to load disease knowledge base." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to load disease knowledge base.", error: "Unable to load disease knowledge base." },
       { status: 500 }
     );
   }
@@ -76,7 +113,7 @@ export async function POST(req: NextRequest) {
   const limit = checkRateLimit(`disease:user:${auth.user.id}`, 15, 10 * 60 * 1000);
   if (!limit.allowed) {
     return NextResponse.json(
-      { success: false, error: "Too many disease analysis requests. Wait a few minutes." },
+      { success: false, code: "ERR_RATE_LIMITED", message: "Too many disease analysis requests. Wait a few minutes.", error: "Too many disease analysis requests. Wait a few minutes." },
       { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
     );
   }
@@ -85,7 +122,7 @@ export async function POST(req: NextRequest) {
     const contentLength = Number(req.headers.get("content-length") || 0);
     if (contentLength > 3_500_000) {
       return NextResponse.json(
-        { success: false, error: "Image request exceeds the 2.5 MB limit." },
+        { success: false, code: "ERR_PAYLOAD_TOO_LARGE", message: "Image request exceeds the 2.5 MB limit.", error: "Image request exceeds the 2.5 MB limit." },
         { status: 413 }
       );
     }
@@ -94,7 +131,7 @@ export async function POST(req: NextRequest) {
     const parsed = diseaseSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "Invalid image format or crop input." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Invalid image format or crop input.", error: "Invalid image format or crop input." },
         { status: 400 }
       );
     }
@@ -107,12 +144,8 @@ export async function POST(req: NextRequest) {
       (auth.user.district || "unknown").toLowerCase().replace(/\s+/g, "-");
 
     const diagnosis = await analyzeCropDisease({
-      cropId: parsed.data.cropId,
-      cropName: parsed.data.cropName,
       districtId: resolvedDistrict,
       imageDataUrl: parsed.data.imageBase64OrUrl,
-      presetDiseaseId: parsed.data.presetDiseaseId,
-      notes: parsed.data.notes,
       language: parsed.data.language,
     });
 
@@ -121,25 +154,49 @@ export async function POST(req: NextRequest) {
       userId: new Types.ObjectId(auth.user.id),
       farmId: primaryFarm?._id,
       districtId: resolvedDistrict,
-      cropId: parsed.data.cropId || diagnosis.cropId || "unknown",
+      cropId: diagnosis.cropId || "unverified",
+      predictedCrop: diagnosis.cropName,
       diseaseName: diagnosis.diseaseName,
       pathogenType: diagnosis.pathogenType,
-      confidence: diagnosis.confidenceScore,
+      screeningScore: diagnosis.screeningScore,
+      /** @deprecated Use screeningScore. */
+      confidence: diagnosis.screeningScore,
       source: diagnosis.isAIPowered ? "ai" : "kb",
+      modelName: diagnosis.modelName,
+      predictedClass: diagnosis.predictedClass,
+      healthStatus: diagnosis.healthStatus,
+      screeningScoreType: diagnosis.screeningScoreType,
+      confidenceType: "uncalibrated_model_score",
+      modelVersion: diagnosis.modelVersion,
+      topPredictions: diagnosis.topPredictions.map(({ className, screeningScore }) => ({ className, screeningScore, /** @deprecated Use screeningScore. */ confidence: screeningScore })),
+      knowledgeEntryId: diagnosis.knowledgeEntryId,
       farmerConfirmed: false,
     });
 
     diagnosis.reportId = String(report._id);
+    // Keep the old response names for existing clients while marking them deprecated.
+    const legacyDiagnosis = {
+      ...diagnosis,
+      /** @deprecated Use screeningScore. */ confidenceScore: diagnosis.screeningScore,
+      /** @deprecated Use screeningScoreType. */ confidenceType: "uncalibrated_model_score" as const,
+      topPredictions: diagnosis.topPredictions.map((item) => ({ ...item, /** @deprecated Use screeningScore. */ confidence: item.screeningScore / 100 })),
+    };
 
     return NextResponse.json({
       success: true,
-      data: { diagnosis },
-      diagnosis,
+      data: { diagnosis: legacyDiagnosis },
+      diagnosis: legacyDiagnosis,
     });
   } catch (err) {
+    if (err instanceof DiseaseProvidersUnavailableError) {
+      return NextResponse.json(
+        { success: false, code: "ERR_SERVICE_UNAVAILABLE", message: "Disease image recognition is unavailable. Check the Gemini or Groq server configuration and try again.", error: "Disease image recognition is unavailable. Check the Gemini or Groq server configuration and try again." },
+        { status: 503 }
+      );
+    }
     console.error("POST /api/disease-detection error:", err);
     return NextResponse.json(
-      { success: false, error: "Disease analysis failed. Please retry." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Disease analysis failed. Please retry.", error: "Disease analysis failed. Please retry." },
       { status: 500 }
     );
   }

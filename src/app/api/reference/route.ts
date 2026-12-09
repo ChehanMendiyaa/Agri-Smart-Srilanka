@@ -9,7 +9,7 @@ export async function GET(req: NextRequest) {
   const limit = checkRateLimit(`ref:ip:${ip}`, 60, 60 * 1000);
   if (!limit.allowed) {
     return NextResponse.json(
-      { success: false, error: "Rate limit exceeded." },
+      { success: false, code: "ERR_RATE_LIMITED", message: "Rate limit exceeded.", error: "Rate limit exceeded." },
       { status: 429 }
     );
   }
@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     console.error("GET /api/reference error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to load reference datasets." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to load reference datasets.", error: "Unable to load reference datasets." },
       { status: 500 }
     );
   }

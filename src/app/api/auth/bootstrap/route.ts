@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
   const limit = checkRateLimit(`bootstrap:ip:${ip}`, 3, 60 * 60 * 1000);
   if (!limit.allowed) {
     return NextResponse.json(
-      { success: false, error: "Too many setup attempts. Try again later." },
+      { success: false, code: "ERR_RATE_LIMITED", message: "Too many setup attempts. Try again later.", error: "Too many setup attempts. Try again later." },
       { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
     );
   }
@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
   const configuredSecret = process.env.ADMIN_BOOTSTRAP_SECRET?.trim();
   if (!configuredSecret || Buffer.byteLength(configuredSecret, "utf8") < 32) {
     return NextResponse.json(
-      { success: false, error: "Initial administrator setup is not configured." },
+      { success: false, code: "ERR_SERVICE_UNAVAILABLE", message: "Initial administrator setup is not configured.", error: "Initial administrator setup is not configured." },
       { status: 503 }
     );
   }
@@ -56,17 +56,17 @@ export async function POST(req: NextRequest) {
     const parsed = bootstrapSchema.safeParse(await req.json());
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "Please check all required setup fields." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Please check all required setup fields.", error: "Please check all required setup fields." },
         { status: 400 }
       );
     }
 
     if (!constantTimeSecretMatch(parsed.data.bootstrapSecret, configuredSecret)) {
-      return NextResponse.json({ success: false, error: "Invalid setup credentials." }, { status: 401 });
+      return NextResponse.json({ success: false, code: "ERR_UNAUTHORIZED", message: "Invalid setup credentials.", error: "Invalid setup credentials." }, { status: 401 });
     }
     if (await userRepo.countAdmins() > 0) {
       return NextResponse.json(
-        { success: false, error: "Administrator setup has already been completed." },
+        { success: false, code: "ERR_CONFLICT", message: "Administrator setup has already been completed.", error: "Administrator setup has already been completed." },
         { status: 409 }
       );
     }
@@ -124,13 +124,13 @@ export async function POST(req: NextRequest) {
       error.code === 11000
     ) {
       return NextResponse.json(
-        { success: false, error: "Administrator setup has already been completed." },
+        { success: false, code: "ERR_CONFLICT", message: "Administrator setup has already been completed.", error: "Administrator setup has already been completed." },
         { status: 409 }
       );
     }
     console.error("POST /api/auth/bootstrap error:", error);
     return NextResponse.json(
-      { success: false, error: "Unable to complete administrator setup." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to complete administrator setup.", error: "Unable to complete administrator setup." },
       { status: 500 }
     );
   }

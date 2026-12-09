@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Sprout, Menu, X, ArrowRight } from "lucide-react";
 import { useLanguage } from "../shared/LanguageContext";
@@ -8,6 +8,14 @@ import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 
 export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   const { t } = useLanguage();
 
   const navLinks = [
@@ -17,21 +25,21 @@ export function Navbar() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 w-full glass-header border-b">
-      <div className="max-w-[88rem] mx-auto px-4 sm:px-6 lg:px-8 h-[4.5rem] flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2 text-slate-900">
+    <header className={`sticky top-0 z-40 w-full border-b border-slate-200 bg-white/90 backdrop-blur-md transition-shadow duration-300 ${scrolled ? "shadow-md shadow-slate-900/5" : ""}`}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <Link href="/" className="flex min-w-0 items-center gap-2 text-slate-900">
           <span className="w-9 h-9 rounded-xl bg-emerald-950 text-emerald-50 grid place-items-center shadow-sm">
             <Sprout className="w-5 h-5" aria-hidden="true" />
           </span>
-          <span className="font-bold text-base tracking-tight">{t.appName}</span>
+          <span className="truncate font-bold text-sm sm:text-base tracking-tight">{t.appName}</span>
         </Link>
 
-        <nav className="hidden xl:flex items-center gap-3 2xl:gap-6 text-xs 2xl:text-sm text-slate-600">
+        <nav className="hidden xl:flex items-center gap-6 text-sm font-medium text-slate-600">
           {navLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="hover:text-slate-900 transition-colors"
+              className="hover:text-emerald-800 transition-colors"
             >
               {link.label}
             </Link>
@@ -62,7 +70,7 @@ export function Navbar() {
       </div>
 
       {mobileMenuOpen && (
-        <div className="xl:hidden fixed inset-x-0 top-16 bottom-0 bg-white z-50 px-4 py-6 flex flex-col justify-between border-t border-slate-100 overflow-y-auto">
+        <div className="xl:hidden absolute inset-x-0 top-full z-50 flex max-h-[calc(100dvh-4rem)] flex-col gap-6 overflow-y-auto border-b border-t border-slate-100 bg-white px-4 py-5 shadow-xl">
           <nav className="space-y-1">
             {navLinks.map((link) => (
               <Link

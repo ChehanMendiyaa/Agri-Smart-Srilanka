@@ -18,11 +18,6 @@ export default defineConfig({
         timeout: 120_000,
         env: {
           NEXT_DIST_DIR: ".next-e2e",
-          N8N_WEBHOOK_URL: "",
-          N8N_WEBHOOK_SECRET:
-            process.env.N8N_WEBHOOK_SECRET && process.env.N8N_WEBHOOK_SECRET.length >= 32
-              ? process.env.N8N_WEBHOOK_SECRET
-              : "agrismart_e2e_local_webhook_secret_key_32plus_chars",
         },
       },
 });

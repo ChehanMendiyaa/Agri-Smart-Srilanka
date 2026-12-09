@@ -6,6 +6,7 @@ import useSWR from "swr";
 import { AlertTriangle, ArrowRight, Sprout } from "lucide-react";
 import { apiFetch, swrFetcher } from "@/lib/client/fetcher";
 import { formatCurrencyLKR, formatKg } from "@/lib/utils";
+import { useLanguage } from "@/components/shared/LanguageContext";
 import type { RecommendationResult } from "@/lib/shared/cropTypes";
 import type { DistrictOption } from "@/components/maps/FarmLocationPicker";
 import {
@@ -40,6 +41,7 @@ interface FarmSummary {
 
 export default function CropRecommendationsPage() {
   const router = useRouter();
+  const { t } = useLanguage();
   const { pushToast } = useToast();
 
   const { data: refData } = useSWR<{ districts: DistrictOption[] }>("/api/reference", swrFetcher);
@@ -291,7 +293,7 @@ export default function CropRecommendationsPage() {
                   </div>
                   <StatusPill
                     status={
-                      item.suitabilityScore !== null ? `${item.suitabilityScore}/100` : "Unverified"
+                      item.suitabilityScore !== null ? `${item.suitabilityScore}/100` : t.common.unverified
                     }
                   />
                 </div>
@@ -323,14 +325,14 @@ export default function CropRecommendationsPage() {
                   <div>
                     <span className="text-slate-500 block">Est. Harvest ({landSize} ac)</span>
                     <span className="font-medium text-slate-900">
-                      {item.estimatedHarvestKg === null ? "Unverified" : formatKg(item.estimatedHarvestKg)}
+                      {item.estimatedHarvestKg === null ? t.common.unverified : formatKg(item.estimatedHarvestKg)}
                     </span>
                   </div>
                   <div>
                     <span className="text-slate-500 block">Est. Revenue</span>
                     <span className="font-medium text-emerald-700">
                       {item.estimatedRevenueLKR === null
-                        ? "Unverified"
+                        ? t.common.unverified
                         : formatCurrencyLKR(item.estimatedRevenueLKR)}
                     </span>
                   </div>

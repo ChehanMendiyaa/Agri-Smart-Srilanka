@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
     const district = await referenceRepo.getDistrictById(requestedDistrict);
     if (!district) {
       return NextResponse.json(
-        { success: false, error: "Unknown Sri Lankan district." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Unknown Sri Lankan district.", error: "Unknown Sri Lankan district." },
         { status: 400 }
       );
     }
@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     console.error("GET /api/weather error:", err);
     return NextResponse.json(
-      { success: false, error: "Weather service is temporarily unavailable." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Weather service is temporarily unavailable.", error: "Weather service is temporarily unavailable." },
       { status: 500 }
     );
   }

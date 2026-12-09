@@ -100,7 +100,7 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     console.error("GET /api/farmer/dashboard error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to load farmer dashboard." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to load farmer dashboard.", error: "Unable to load farmer dashboard." },
       { status: 500 }
     );
   }

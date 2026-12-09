@@ -1,16 +1,14 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import NextImage from "next/image";
 import useSWR from "swr";
 import {
   Bug,
-  AlertTriangle,
   ShieldCheck,
   CheckCircle2,
-  PhoneCall,
   UploadCloud,
   History,
-  RefreshCw,
   X,
 } from "lucide-react";
 import { apiFetch, swrFetcher } from "@/lib/client/fetcher";
@@ -37,7 +35,7 @@ interface MyReportItem {
   districtName: string;
   diseaseName: string;
   pathogenType: string;
-  confidence: number;
+  screeningScore: number;
   source: "ai" | "kb";
   createdAt: string;
   farmerConfirmed?: boolean;
@@ -113,36 +111,31 @@ export default function DiseaseDetectionPage() {
   const [requestFailed, setRequestFailed] = useState<string | null>(null);
   const [chatQuestion, setChatQuestion] = useState("");
   const [chatAnswer, setChatAnswer] = useState<string | null>(null);
-  const [chatEvidence, setChatEvidence] = useState<string[]>([]);
   const [chatBusy, setChatBusy] = useState(false);
-  const displayedSymptoms = diagnosis
-    ? (language === "si" ? diagnosis.symptomsSinhala : language === "ta" ? diagnosis.symptomsTamil : undefined)?.length
-      ? (language === "si" ? diagnosis.symptomsSinhala : diagnosis.symptomsTamil) || []
-      : diagnosis.symptoms
-    : [];
+  const previousLanguage = useRef(language);
+  const displayedSymptoms = diagnosis?.localizedSymptoms || [];
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      pushToast({ title: "Choose a JPG, PNG, or WebP leaf photo.", tone: "warning" });
+      pushToast({ title: t.disease.invalidPhotoType, tone: "warning" });
       e.target.value = "";
       return;
     }
     try {
       const resized = await resizeImageToJpegDataUrl(file);
       if (resized.length > 2_200_000) {
-        pushToast({ title: "Image remains too large after compression.", tone: "warning" });
+        pushToast({ title: t.disease.photoTooLarge, tone: "warning" });
         return;
       }
       setImageDataUrl(resized);
       setImageName(file.name);
       setDiagnosis(null);
       setChatAnswer(null);
-      setChatEvidence([]);
       setRequestFailed(null);
     } catch {
-      pushToast({ title: "Could not read image file.", tone: "danger" });
+      pushToast({ title: t.disease.readPhotoFailed, tone: "danger" });
     }
   };
 
@@ -167,18 +160,26 @@ export default function DiseaseDetectionPage() {
       await mutate();
       pushToast({
         title: res.diagnosis.isAIPowered
-          ? "AI screening complete and logged"
-          : "Offline KB screening logged",
-        tone: res.diagnosis.aiFailed ? "warning" : "success",
+          ? t.disease.aiScreeningLogged
+          : t.disease.offlineScreeningLogged,
+        tone: res.diagnosis.aiExplanationFailed ? "warning" : "success",
       });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "AI analysis failed.";
+      const msg = err instanceof Error ? err.message : t.disease.analysisFailed;
       setRequestFailed(msg);
-      pushToast({ title: "Diagnosis request failed", description: msg, tone: "danger" });
+      pushToast({ title: t.disease.diagnosisRequestFailed, description: msg, tone: "danger" });
     } finally {
       setAnalyzing(false);
     }
   };
+
+  useEffect(() => {
+    if (previousLanguage.current === language) return;
+    previousLanguage.current = language;
+    if (diagnosis && imageDataUrl) void runDiagnosis();
+    // Re-run only when the selected language changes so the server generates the full result in that language.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [language]);
 
   const confirmDiagnosis = async () => {
     if (!diagnosis?.reportId) return;
@@ -187,7 +188,7 @@ export default function DiseaseDetectionPage() {
       setDiagnosis({ ...diagnosis, farmerConfirmed: true });
       await mutate();
     } catch (err) {
-      pushToast({ title: err instanceof Error ? err.message : "Could not confirm diagnosis", tone: "danger" });
+      pushToast({ title: err instanceof Error ? err.message : t.disease.confirmationFailed, tone: "danger" });
     }
   };
 
@@ -197,11 +198,9 @@ export default function DiseaseDetectionPage() {
     try {
       const result = await apiFetch<{ answer: string; evidence: string[] }>("/api/disease-detection/chat", { method: "POST", body: JSON.stringify({ reportId: diagnosis.reportId, knowledgeEntryId: diagnosis.knowledgeEntryId, question: chatQuestion.trim(), language }) });
       setChatAnswer(result.answer);
-      setChatEvidence(result.evidence);
       setChatQuestion("");
     } catch (err) {
       setChatAnswer(err instanceof Error ? err.message : t.disease.aiUnavailableNote);
-      setChatEvidence([]);
     } finally { setChatBusy(false); }
   };
 
@@ -316,54 +315,87 @@ export default function DiseaseDetectionPage() {
               />
             ) : diagnosis ? (
               <div className="space-y-4">
-                {diagnosis.aiFailed && (
-                  <div className="p-3 rounded-lg bg-status-warningBg border border-status-warningBorder text-status-warningFg text-xs flex items-center justify-between gap-2">
-                    <span>{diagnosis.aiErrorMessage || t.disease.aiUnavailableNote}</span>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={runDiagnosis}
-                      leftIcon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
-                    >
-                      Retry AI
-                    </Button>
-                  </div>
-                )}
-
-                <div className="p-4 rounded-lg bg-emerald-50/70 border border-emerald-200 space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <StatusPill
-                      status={diagnosis.isAIPowered ? t.disease.aiMode : t.disease.offlineMode}
-                      tone={diagnosis.isAIPowered ? "info" : "warning"}
-                    />
-                    <StatusPill
-                      status={
-                        diagnosis.uncertain
-                          ? `${translatePageCopy(language, "Uncertain screening")} (${diagnosis.confidenceScore}%)`
-                          : `${diagnosis.confidenceScore}% · ${translatePageCopy(language, "Likely screening match")}`
-                      }
-                      tone={diagnosis.uncertain ? "warning" : "success"}
-                    />
-                  </div>
-                  {diagnosis.uncertain && (
-                    <p className="rounded-lg border border-amber-300 bg-amber-100/70 px-3 py-2 text-xs font-semibold text-amber-950" role="status">
-                      {translatePageCopy(language, "Possible result — not a confirmed diagnosis")}
-                    </p>
+                <div className="p-4 rounded-lg bg-emerald-50/70 border border-emerald-200 space-y-3">
+                  {imageDataUrl && (
+                    <div className="relative aspect-[16/9] overflow-hidden rounded-lg bg-slate-100">
+                      <NextImage
+                        src={imageDataUrl}
+                        alt={t.disease.uploadPhoto}
+                        fill
+                        unoptimized
+                        className="object-contain"
+                        sizes="(max-width: 1024px) 100vw, 60vw"
+                      />
+                    </div>
                   )}
-                  <p className="text-xs text-slate-600"><strong className="text-slate-800">{diagnosis.cropName}</strong></p>
-                  <h2 className="text-lg font-semibold text-slate-900">{diagnosis.diseaseName}</h2>
-                  <div className="flex flex-wrap gap-2 text-xs text-slate-600"><span>EN: {diagnosis.diseaseName || t.disease.notVerified}</span><span>SI: {diagnosis.sinhalaName || t.disease.notVerified}</span><span>TA: {diagnosis.tamilName || t.disease.notVerified}</span></div>
-                  <p className="text-xs text-slate-600">{diagnosis.pathogenType}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <StatusPill status={diagnosis.provider === "gemini" ? t.disease.geminiProviderLabel : t.disease.groqProviderLabel} tone="info" />
+                    <StatusPill
+                      status={diagnosis.healthStatus === "healthy" ? t.disease.healthHealthy : diagnosis.healthStatus === "diseased" ? t.disease.healthDiseased : t.disease.healthUncertain}
+                      tone={diagnosis.healthStatus === "healthy" ? "success" : diagnosis.healthStatus === "diseased" && !diagnosis.uncertain ? "warning" : "warning"}
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusPill
+                      status={diagnosis.knowledgeMatchStatus === "available" ? t.disease.knowledgeAvailable : t.disease.knowledgeUnavailable}
+                      tone={diagnosis.knowledgeMatchStatus === "available" ? "success" : "warning"}
+                    />
+                    <p className="text-xs text-slate-700">
+                      {t.disease.modelName}: {diagnosis.modelName}
+                    </p>
+                  </div>
+                  <p className="text-xs text-slate-600"><strong className="text-slate-800">{diagnosis.localizedCropName}</strong></p>
+                  <h2 className="text-lg font-semibold text-slate-900" lang={language}>{diagnosis.localizedDiseaseName}</h2>
+                  <p className="text-sm font-semibold text-slate-800">
+                    {t.disease.screeningScoreLabel}: {diagnosis.screeningScore}%
+                  </p>
+                  <p className="text-xs font-medium text-amber-800">{t.disease.screeningNotice}</p>
+                  {language === "en" && <div className="flex flex-wrap gap-2 text-xs text-slate-600"><span>EN: {diagnosis.diseaseName || t.disease.notVerified}</span><span>SI: {diagnosis.sinhalaName || t.disease.notVerified}</span><span>TA: {diagnosis.tamilName || t.disease.notVerified}</span></div>}
                   <SourceBadge
                     source={diagnosis.kbSource}
-                    asOfDate={diagnosis.analysisDate}
-                    verified={diagnosis.verifiedTreatments.length > 0}
+                    asOfDate={diagnosis.kbAsOfDate}
+                    verified={Boolean(diagnosis.knowledgeEntryId)}
                   />
                 </div>
+
+                {language === "en" && diagnosis.topPredictions.length > 0 && (
+                  <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-3">
+                    <h3 className="text-sm font-semibold text-slate-900">{t.disease.topPredictions}</h3>
+                    <ol className="space-y-3">
+                      {diagnosis.topPredictions.map((item, index) => {
+                        const score = item.screeningScore;
+                        const label = `${item.cropName || t.disease.unknownCrop} · ${item.diseaseName}`;
+                        return (
+                          <li key={`${item.className}-${index}`} className="space-y-1">
+                            <div className="flex items-start justify-between gap-3 text-xs">
+                              <span className="text-slate-700">{label}</span>
+                              <span className="shrink-0 font-semibold text-slate-900">{score}%</span>
+                            </div>
+                            <div
+                              className="h-2 overflow-hidden rounded-full bg-slate-100"
+                              role="progressbar"
+                              aria-label={`${t.disease.screeningScoreLabel}: ${score}%`}
+                              aria-valuemin={0}
+                              aria-valuemax={100}
+                              aria-valuenow={score}
+                            >
+                              <div className="h-full rounded-full bg-emerald-600" style={{ width: `${score}%` }} />
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </div>
+                )}
 
                 {language !== "en" && !diagnosis.isAIPowered && (
                   <p className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900" role="note">
                     {t.disease.knowledgeBaseLanguageNote}
+                  </p>
+                )}
+                {language !== "en" && diagnosis.knowledgeMatchStatus === "unavailable" && (
+                  <p className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900" role="note">
+                    {t.disease.modelNamesEnglishNote}
                   </p>
                 )}
 
@@ -383,10 +415,34 @@ export default function DiseaseDetectionPage() {
 
                 {diagnosis.aiNotes && (
                   <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600">
-                    <strong className="text-slate-800 block mb-0.5">{translatePageCopy(language, "AI Screening Notes")}</strong>
-                    {diagnosis.aiNotes}
+                    <strong className="text-slate-800 block mb-0.5">
+                      {diagnosis.provider === "gemini" ? t.disease.geminiProviderLabel : t.disease.groqProviderLabel}
+                    </strong>
+                    {diagnosis.localizedAiNotes}
                   </div>
                 )}
+
+                <section className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-4 space-y-3" aria-labelledby="disease-care-guidance">
+                  <h3 id="disease-care-guidance" className="text-sm font-semibold text-slate-900">{t.disease.guidanceTitle}</h3>
+                  <h4 className="text-xs font-semibold text-slate-800">{t.disease.treatmentStepsTitle}</h4>
+                  <ol className="list-decimal pl-5 space-y-2 text-sm text-slate-800" lang={language}>
+                  {diagnosis.localizedGuidanceVerified ? diagnosis.localizedTreatmentSteps.map((step, index) => <li key={`treatment-${index}`}>{step}</li>) : <li>{t.disease.guidanceUnavailableMessage}</li>}
+                  </ol>
+                  {diagnosis.localizedGuidanceVerified && diagnosis.localizedPreventionSteps.length > 0 && (
+                    <div className="space-y-2">
+                      <h4 className="text-xs font-semibold text-slate-800">{t.disease.preventionStepsTitle}</h4>
+                      <ol className="list-decimal pl-5 space-y-1.5 text-sm text-slate-800" lang={language}>
+                        {diagnosis.localizedPreventionSteps.map((step, index) => <li key={`prevention-${index}`}>{step}</li>)}
+                      </ol>
+                    </div>
+                  )}
+                  {diagnosis.localizedGuidanceVerified && diagnosis.localizedGuidanceSourceUrl && (
+                    <a className="inline-block text-xs font-medium text-emerald-800 underline" href={diagnosis.localizedGuidanceSourceUrl} target="_blank" rel="noreferrer">
+                      {t.disease.verifiedSourceLink}
+                    </a>
+                  )}
+                  {diagnosis.localizedGuidanceVerified && <p className="text-xs text-slate-600" lang={language}>{diagnosis.localizedOfficerContactAdvice}</p>}
+                </section>
 
                 {!diagnosis.farmerConfirmed ? <div className="p-4 rounded-lg bg-blue-50 border border-blue-200 space-y-3">
                   <p className="text-sm font-medium text-slate-800">{t.disease.confirmQuestion}</p>
@@ -394,50 +450,12 @@ export default function DiseaseDetectionPage() {
                   {diagnosis.uncertain && <p className="text-xs text-slate-600">{t.disease.adviceAfterConfirm}</p>}
                 </div> : <div className="p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-sm font-medium">{t.disease.confirmed}</div>}
 
-                <div className="p-4 rounded-lg bg-slate-50 border border-slate-200/80 space-y-2">
-                  <h3 className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-emerald-600" aria-hidden="true" />
-                      <span>{t.disease.treatments}</span>
-                  </h3>
-                  {diagnosis.farmerConfirmed && diagnosis.verifiedTreatments.length > 0 ? (
-                    <ul className="space-y-1.5 text-xs text-slate-700">
-                      {diagnosis.verifiedTreatments.map((tr, i) => (
-                        <li key={i} className="pl-2.5 border-l-2 border-emerald-500">
-                          {tr}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : !diagnosis.farmerConfirmed ? (
-                    <p className="text-xs text-slate-600">{t.disease.adviceAfterConfirm}</p>
-                  ) : (
-                    <p className="text-xs text-slate-600">
-                      {translatePageCopy(language, "No verified treatment shown. Visit your Agrarian Service Centre before applying chemicals.")}
-                    </p>
-                  )}
-                </div>
-
-                {diagnosis.farmerConfirmed && diagnosis.preventionMethods.length > 0 && <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
-                  <h3 className="text-xs font-semibold text-slate-900">{t.disease.prevention}</h3>
-                  <ul className="list-disc pl-5 space-y-1 text-xs text-slate-700">{diagnosis.preventionMethods.map((step, index) => <li key={index}>{step}</li>)}</ul>
-                </div>}
-
                 {diagnosis.farmerConfirmed && diagnosis.knowledgeEntryId && <div className="p-4 rounded-lg border border-slate-200 space-y-3">
                   <h3 className="font-semibold text-sm">{t.disease.askDisease}</h3>
                   <div className="flex gap-2"><Textarea rows={2} value={chatQuestion} onChange={(e) => setChatQuestion(e.target.value)} placeholder={t.disease.askDisease} /><Button loading={chatBusy} onClick={askQuestion}>{t.disease.sendQuestion}</Button></div>
-                  {chatAnswer && <div className="rounded-lg bg-slate-50 p-3 text-sm"><p>{chatAnswer}</p>{chatEvidence.length > 0 && <ul className="mt-2 list-disc pl-5 text-xs space-y-1">{chatEvidence.map((fact, i) => <li key={i}>{fact}</li>)}</ul>}<p className="mt-2 text-2xs text-slate-500">{diagnosis.kbSource}</p></div>}
+                  {chatAnswer && <div className="rounded-lg bg-slate-50 p-3 text-sm" lang={language}><p>{chatAnswer}</p></div>}
                 </div>}
 
-                <div className="p-3.5 rounded-lg bg-amber-50/70 border border-amber-200 text-xs text-amber-900 space-y-1.5">
-                  <div className="flex items-center gap-1.5 font-medium">
-                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
-                    <span>Advisory</span>
-                  </div>
-                  <p>{diagnosis.uncertaintyWarning}</p>
-                  <div className="flex items-center gap-1.5 text-emerald-900 font-medium pt-1">
-                    <PhoneCall className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    <span>{diagnosis.officerContactAdvice}</span>
-                  </div>
-                </div>
               </div>
             ) : (
               <div className="h-full min-h-[260px] flex flex-col items-center justify-center p-6 text-center rounded-lg border border-dashed border-slate-200 bg-slate-50/50">
@@ -528,7 +546,7 @@ export default function DiseaseDetectionPage() {
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <StatusPill status={h.source === "ai" ? "AI" : "KB"} tone={h.source === "ai" ? "info" : "warning"} />
-                  <span className="text-slate-500">{h.confidence}%</span>
+                  <span className="text-slate-500">{t.disease.screeningScoreLabel}: {h.screeningScore}%</span>
                 </div>
               </div>
             ))}

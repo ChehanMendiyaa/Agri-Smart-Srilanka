@@ -120,7 +120,7 @@ describe("Phase 5 marketplace offer -> order -> contracted loop", () => {
         headers: { "content-type": "application/json", "x-test-role": "buyer" },
         body: JSON.stringify({ action: "accept" }),
       }),
-      { params: { id: String(offerId) } }
+      { params: Promise.resolve({ id: String(offerId) }) }
     );
     expect(res.status).toBe(403);
   });
@@ -132,7 +132,7 @@ describe("Phase 5 marketplace offer -> order -> contracted loop", () => {
         headers: { "content-type": "application/json", "x-test-role": "farmer" },
         body: JSON.stringify({ action: "accept" }),
       }),
-      { params: { id: String(offerId) } }
+      { params: Promise.resolve({ id: String(offerId) }) }
     );
     expect(res.status).toBe(200);
     expect(state.offer.status).toBe("accepted");

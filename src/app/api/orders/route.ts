@@ -45,7 +45,7 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     console.error("GET /api/orders error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to load orders." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to load orders.", error: "Unable to load orders." },
       { status: 500 }
     );
   }

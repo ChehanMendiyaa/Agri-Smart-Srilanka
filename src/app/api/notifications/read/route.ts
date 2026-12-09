@@ -21,7 +21,7 @@ export async function PATCH(req: NextRequest) {
     const parsed = patchSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "Invalid notification action." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Invalid notification action.", error: "Invalid notification action." },
         { status: 400 }
       );
     }
@@ -37,7 +37,7 @@ export async function PATCH(req: NextRequest) {
 
     if (!parsed.data.id) {
       return NextResponse.json(
-        { success: false, error: "Notification id or all=true is required." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Notification id or all=true is required.", error: "Notification id or all=true is required." },
         { status: 400 }
       );
     }
@@ -46,7 +46,7 @@ export async function PATCH(req: NextRequest) {
       const ok = await intelligenceRepo.softDeleteNotification(auth.user.id, parsed.data.id);
       if (!ok) {
         return NextResponse.json(
-          { success: false, error: "Notification not found." },
+          { success: false, code: "ERR_NOT_FOUND", message: "Notification not found.", error: "Notification not found." },
           { status: 404 }
         );
       }
@@ -60,7 +60,7 @@ export async function PATCH(req: NextRequest) {
     );
     if (!ok) {
       return NextResponse.json(
-        { success: false, error: "Notification not found." },
+        { success: false, code: "ERR_NOT_FOUND", message: "Notification not found.", error: "Notification not found." },
         { status: 404 }
       );
     }
@@ -72,7 +72,7 @@ export async function PATCH(req: NextRequest) {
   } catch (err) {
     console.error("PATCH /api/notifications/read error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to update notification status." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to update notification status.", error: "Unable to update notification status." },
       { status: 500 }
     );
   }

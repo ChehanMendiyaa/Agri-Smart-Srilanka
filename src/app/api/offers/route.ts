@@ -59,7 +59,7 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     console.error("GET /api/offers error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to load offers." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to load offers.", error: "Unable to load offers." },
       { status: 500 }
     );
   }
@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
     const parsed = createOfferSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: parsed.error.issues[0]?.message || "Invalid offer details." },
+        { success: false, code: "ERR_INVALID_INPUT", message: parsed.error.issues[0]?.message || "Invalid offer details.", error: parsed.error.issues[0]?.message || "Invalid offer details." },
         { status: 400 }
       );
     }
@@ -84,21 +84,21 @@ export async function POST(req: NextRequest) {
     if (listingId) {
       if (auth.user.role !== "buyer") {
         return NextResponse.json(
-          { success: false, error: "Only buyers can place offers on harvest listings." },
+          { success: false, code: "ERR_FORBIDDEN", message: "Only buyers can place offers on harvest listings.", error: "Only buyers can place offers on harvest listings." },
           { status: 403 }
         );
       }
       const listing = await marketplaceRepo.getHarvestListingById(listingId);
       if (!listing || listing.status === "Withdrawn" || listing.status === "Sold Out") {
         return NextResponse.json(
-          { success: false, error: "Harvest listing is no longer available." },
+          { success: false, code: "ERR_NOT_FOUND", message: "Harvest listing is no longer available.", error: "Harvest listing is no longer available." },
           { status: 404 }
         );
       }
       if (quantityKg > listing.remainingKg + 0.01) {
         return NextResponse.json(
           {
-            success: false,
+            success: false, code: "ERR_INVALID_INPUT", message: `Offer quantity exceeds available ${listing.remainingKg} kg remaining.`,
             error: `Offer quantity exceeds available ${listing.remainingKg} kg remaining.`,
           },
           { status: 400 }
@@ -136,14 +136,14 @@ export async function POST(req: NextRequest) {
     if (requirementId) {
       if (auth.user.role !== "farmer") {
         return NextResponse.json(
-          { success: false, error: "Only farmers can submit offers on buyer requirements." },
+          { success: false, code: "ERR_FORBIDDEN", message: "Only farmers can submit offers on buyer requirements.", error: "Only farmers can submit offers on buyer requirements." },
           { status: 403 }
         );
       }
       const requirement = await marketplaceRepo.getBuyerRequirementById(requirementId);
       if (!requirement || requirement.status === "Closed") {
         return NextResponse.json(
-          { success: false, error: "Buyer requirement is closed or unavailable." },
+          { success: false, code: "ERR_NOT_FOUND", message: "Buyer requirement is closed or unavailable.", error: "Buyer requirement is closed or unavailable." },
           { status: 404 }
         );
       }
@@ -172,11 +172,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, data: { offer } }, { status: 201 });
     }
 
-    return NextResponse.json({ success: false, error: "Invalid offer target." }, { status: 400 });
+    return NextResponse.json({ success: false, code: "ERR_INVALID_INPUT", message: "Invalid offer target.", error: "Invalid offer target." }, { status: 400 });
   } catch (err) {
     console.error("POST /api/offers error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to submit offer." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to submit offer.", error: "Unable to submit offer." },
       { status: 500 }
     );
   }

@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
         pathogenType: string;
         count: number;
         latestReportAt: Date;
-        avgConfidence: number;
+        avgScreeningScore: number;
       }
     >();
 
@@ -54,11 +54,11 @@ export async function GET(req: NextRequest) {
           pathogenType: r.pathogenType,
           count: 1,
           latestReportAt: r.createdAt,
-          avgConfidence: r.confidence,
+          avgScreeningScore: r.screeningScore ?? r.confidence ?? 0,
         });
       } else {
-        existing.avgConfidence = Math.round(
-          (existing.avgConfidence * existing.count + r.confidence) / (existing.count + 1)
+        existing.avgScreeningScore = Math.round(
+          (existing.avgScreeningScore * existing.count + (r.screeningScore ?? r.confidence ?? 0)) / (existing.count + 1)
         );
         existing.count += 1;
         if (r.createdAt > existing.latestReportAt) {
@@ -106,7 +106,9 @@ export async function GET(req: NextRequest) {
           cropName: cropMap.get(r.cropId)?.name ?? r.cropId,
           diseaseName: r.diseaseName,
           pathogenType: r.pathogenType,
-          confidence: r.confidence,
+          screeningScore: r.screeningScore ?? r.confidence ?? 0,
+          /** @deprecated Use screeningScore. */
+          confidence: r.screeningScore ?? r.confidence ?? 0,
           source: r.source,
           createdAt: r.createdAt,
         })),
@@ -115,7 +117,7 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     console.error("GET /api/disease-reports error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to aggregate disease reports." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to aggregate disease reports.", error: "Unable to aggregate disease reports." },
       { status: 500 }
     );
   }
@@ -130,7 +132,7 @@ export async function POST(req: NextRequest) {
     const parsed = diseaseReportInputSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "Invalid disease report payload." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Invalid disease report payload.", error: "Invalid disease report payload." },
         { status: 400 }
       );
     }
@@ -145,7 +147,8 @@ export async function POST(req: NextRequest) {
       cropId: parsed.data.cropId.toLowerCase().trim(),
       diseaseName: parsed.data.diseaseName,
       pathogenType: parsed.data.pathogenType,
-      confidence: parsed.data.confidence,
+      screeningScore: parsed.data.screeningScore ?? parsed.data.confidence,
+      confidence: parsed.data.screeningScore ?? parsed.data.confidence,
       source: parsed.data.source,
       farmerConfirmed: false,
     });
@@ -157,7 +160,7 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error("POST /api/disease-reports error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to save disease report." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to save disease report.", error: "Unable to save disease report." },
       { status: 500 }
     );
   }

@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
     const ipLimit = checkRateLimit(`login:ip:${ip}`, 25, 15 * 60 * 1000);
     if (!ipLimit.allowed) {
       return NextResponse.json(
-        { success: false, error: "Too many login attempts. Please try again later." },
+        { success: false, code: "ERR_RATE_LIMITED", message: "Too many login attempts. Please try again later.", error: "Too many login attempts. Please try again later." },
         {
           status: 429,
           headers: { "Retry-After": String(ipLimit.retryAfterSeconds) },
@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
     const validation = loginSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { success: false, error: INVALID_CREDENTIALS_MSG },
+        { success: false, code: "ERR_INVALID_INPUT", message: INVALID_CREDENTIALS_MSG, error: INVALID_CREDENTIALS_MSG },
         { status: 400 }
       );
     }
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
     const emailLimit = checkRateLimit(`login:email:${email}`, 10, 15 * 60 * 1000);
     if (!emailLimit.allowed) {
       return NextResponse.json(
-        { success: false, error: "Too many login attempts. Please try again later." },
+        { success: false, code: "ERR_RATE_LIMITED", message: "Too many login attempts. Please try again later.", error: "Too many login attempts. Please try again later." },
         {
           status: 429,
           headers: { "Retry-After": String(emailLimit.retryAfterSeconds) },
@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
 
     if (!user || !user.active || !passwordMatches) {
       return NextResponse.json(
-        { success: false, error: INVALID_CREDENTIALS_MSG },
+        { success: false, code: "ERR_UNAUTHORIZED", message: INVALID_CREDENTIALS_MSG, error: INVALID_CREDENTIALS_MSG },
         { status: 401 }
       );
     }
@@ -103,7 +103,9 @@ export async function POST(req: NextRequest) {
     const isJwtConfigError = err instanceof Error && err.message.includes("JWT_SECRET");
     return NextResponse.json(
       {
-        success: false,
+        success: false, code: "ERR_SERVER_ERROR", message: isJwtConfigError
+          ? "Authentication is unavailable. Check server configuration."
+          : "Unable to complete sign in.",
         error: isJwtConfigError
           ? "Authentication is unavailable. Check server configuration."
           : "Unable to complete sign in.",

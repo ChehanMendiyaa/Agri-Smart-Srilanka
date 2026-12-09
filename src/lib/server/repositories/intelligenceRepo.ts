@@ -43,6 +43,16 @@ export const intelligenceRepo = {
     );
   },
 
+  async verifyDiseaseReport(reportId: string, userId: string, outcome: "confirmed" | "rejected" | "inconclusive"): Promise<IDiseaseReportDoc | null> {
+    await connectDB();
+    if (!Types.ObjectId.isValid(reportId) || !Types.ObjectId.isValid(userId)) return null;
+    return DiseaseReport.findOneAndUpdate(
+      { _id: new Types.ObjectId(reportId), expertVerifiedAt: { $exists: false } },
+      { $set: { expertOutcome: outcome, expertVerifiedBy: new Types.ObjectId(userId), expertVerifiedAt: new Date() } },
+      { new: true, runValidators: true }
+    );
+  },
+
   async findConfirmedDiseaseReportForUser(
     reportId: string,
     userId: string
@@ -59,6 +69,25 @@ export const intelligenceRepo = {
   async listDiseaseKnowledge(): Promise<IDiseaseKnowledgeDoc[]> {
     await connectDB();
     return DiseaseKnowledge.find().sort({ id: 1 });
+  },
+
+  async createDiseaseKnowledge(
+    data: Omit<Partial<IDiseaseKnowledgeDoc>, "id"> & { id: string }
+  ): Promise<IDiseaseKnowledgeDoc> {
+    await connectDB();
+    return DiseaseKnowledge.create(data);
+  },
+
+  async updateDiseaseKnowledge(
+    id: string,
+    data: Partial<IDiseaseKnowledgeDoc>
+  ): Promise<IDiseaseKnowledgeDoc | null> {
+    await connectDB();
+    return DiseaseKnowledge.findOneAndUpdate(
+      { id },
+      { $set: data },
+      { new: true, runValidators: true }
+    );
   },
 
   async findDiseaseKnowledge(queryOrCropId: string): Promise<IDiseaseKnowledgeDoc | null> {

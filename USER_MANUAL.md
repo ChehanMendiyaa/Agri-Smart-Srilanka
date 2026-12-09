@@ -27,7 +27,7 @@ All map views render **OpenStreetMap** via Leaflet (`ssr: false` dynamic import)
 - **Crop Recommendations (`/farmer/crop-recommendations`)**: Evaluates suitability across soil, agro-zone, elevation, season (`Maha` / `Yala`), water source, and national oversupply risk (`POST /api/crop-recommendation`), with one-click **Start cultivation**.
 - **My Cultivations (`/farmer/cultivations`)**: Create, edit, and delete planted plots. Cultivated acreage automatically feeds national supply projections in the Government portal.
 - **Climate & Weather (`/farmer/weather`)**: Fetches Open-Meteo forecasts cached in MongoDB (`WeatherCache`, 30-minute TTL). Clearly labels live vs offline estimates; outputs are advisory only and not an official Department of Meteorology warning.
-- **Disease Detection (`/farmer/disease-detection`)**: Upload a JPG/PNG/WebP leaf image (client-resized to max 1280px). Uses server-side `@google/genai` with `GEMINI_MODEL` and validates treatment guidance against database `DiseaseKnowledge`. Low-confidence or offline responses flag uncertainty and advise contacting an Agrarian Service Centre.
+- **Disease Detection (`/farmer/disease-detection`)**: Upload a JPG/PNG/WebP leaf image (client-resized to max 1280px). Uses server-side `@google/genai` with `GEMINI_MODEL` and validates treatment guidance against database `DiseaseKnowledge`. Preliminary screening — not a diagnosis. Requires expert verification. The screening score is provisional and is not an accuracy estimate.
 - **Market Prices & Transport (`/farmer/market-prices`)**: Displays sourced `MarketPrice` records with explicit `source`, `sourceUrl`, and `asOfDate` provenance (not unverified "live HARTI" scraping), plus Haversine transport cost estimation (`/api/transport-estimate`).
 - **Harvest Management (`/farmer/harvest`) & Commercial Buyers (`/farmer/buyers`)**: Publish upcoming harvest quantities, browse buyer procurement postings, receive/respond to offers, and track confirmed orders.
 - **Notifications (`/farmer/notifications`)**: Receive weather advisories, oversupply alerts, buyer offers, and DOA directives with read/unread management.
@@ -60,6 +60,6 @@ All map views render **OpenStreetMap** via Leaflet (`ssr: false` dynamic import)
 
 ## 6. Deployment & Operations
 
-- Set `MONGODB_URI`, `JWT_SECRET` (32+ chars), `GEMINI_API_KEY`, `GEMINI_MODEL`, `N8N_WEBHOOK_SECRET`, `NEXT_PUBLIC_APP_URL`, and `NEXT_PUBLIC_DEMO_MODE=false`.
+- Set `MONGODB_URI`, `JWT_SECRET` (32+ chars), `GEMINI_API_KEY`, `GEMINI_MODEL`, `NEXT_PUBLIC_APP_URL`, and `NEXT_PUBLIC_DEMO_MODE=false`.
 - Seed reference tables once via `npm run seed` (never run `seed:demo` in production).
 - Bootstrap the first administrator via `npm run create-admin -- --email <admin> --password <strong-12+-chars> --name "<Name>"`.

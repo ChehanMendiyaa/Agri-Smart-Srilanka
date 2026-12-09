@@ -12,10 +12,12 @@
     "check:i18n": "vitest run tests/i18n.test.ts",
     "test:e2e": "node scripts/test-e2e.mjs",
     "seed": "tsx --conditions react-server scripts/seed.ts",
+    "seed:sheath-blight": "tsx --conditions react-server scripts/seed-sheath-blight-knowledge.ts",
     "seed:demo": "node -e \"process.env.SEED_DEMO='true'; const { execSync } = require('child_process'); execSync('npx tsx --conditions react-server scripts/seed.ts', { stdio: 'inherit' });\"",
     "create-admin": "tsx --conditions react-server scripts/create-admin.ts"
   },
   "dependencies": {
+    "@fontsource/abhaya-libre": "^5.3.0",
     "@fontsource/inter": "^5.3.0",
     "@fontsource/noto-sans-sinhala": "^5.3.0",
     "@fontsource/noto-sans-tamil": "^5.3.0",

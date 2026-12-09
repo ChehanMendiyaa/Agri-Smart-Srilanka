@@ -16,17 +16,16 @@ function verifySecret(provided: string | null, expected: string): boolean {
 }
 
 /**
- * Scheduled pipeline trigger (called by GitHub Actions / n8n on daily cadence).
+ * Scheduled pipeline trigger (called by a protected external scheduler).
  * Refreshes Open-Meteo WeatherCache for active districts and logs a Pipeline IngestRun.
  */
 export async function POST(req: NextRequest) {
-  const expected = process.env.CRON_SECRET || process.env.N8N_WEBHOOK_SECRET || "";
-  const headerSecret =
-    req.headers.get("x-cron-secret") || req.headers.get("x-n8n-secret") || null;
+  const expected = process.env.CRON_SECRET || "";
+  const headerSecret = req.headers.get("x-cron-secret");
 
   if (!verifySecret(headerSecret, expected)) {
     return NextResponse.json(
-      { success: false, error: "Invalid or missing cron secret." },
+      { success: false, code: "ERR_UNAUTHORIZED", message: "Invalid or missing cron secret.", error: "Invalid or missing cron secret." },
       { status: 401 }
     );
   }
@@ -78,7 +77,7 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error("POST /api/cron/pipeline error:", err);
     return NextResponse.json(
-      { success: false, error: "Scheduled pipeline trigger failed." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Scheduled pipeline trigger failed.", error: "Scheduled pipeline trigger failed." },
       { status: 500 }
     );
   }

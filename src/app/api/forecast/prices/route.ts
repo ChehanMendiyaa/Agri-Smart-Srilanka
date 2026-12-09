@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "Invalid forecast query parameters." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Invalid forecast query parameters.", error: "Invalid forecast query parameters." },
         { status: 400 }
       );
     }
@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     console.error("GET /api/forecast/prices error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to load price forecasts from database." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to load price forecasts from database.", error: "Unable to load price forecasts from database." },
       { status: 500 }
     );
   }

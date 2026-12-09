@@ -7,10 +7,25 @@ export interface IDiseaseReportDoc extends Document {
   farmId?: Types.ObjectId;
   districtId: string;
   cropId: string;
+  predictedCrop?: string;
   diseaseName: string;
   pathogenType: string;
-  confidence: number;
+  screeningScore?: number;
+  /** @deprecated Use screeningScore. Retained for existing records and clients. */
+  confidence?: number;
   source: "ai" | "kb";
+  modelName?: string;
+  predictedClass?: string;
+  healthStatus?: "healthy" | "diseased" | "uncertain";
+  screeningScoreType?: "provisional_operational_score";
+  /** @deprecated Use screeningScoreType. */
+  confidenceType?: "uncalibrated_model_score";
+  topPredictions?: Array<{ className: string; screeningScore?: number; /** @deprecated */ confidence?: number }>;
+  modelVersion?: string;
+  expertOutcome?: "confirmed" | "rejected" | "inconclusive";
+  expertVerifiedBy?: Types.ObjectId;
+  expertVerifiedAt?: Date;
+  knowledgeEntryId?: string;
   farmerConfirmed: boolean;
   imageRef?: string;
   createdAt: Date;
@@ -24,10 +39,26 @@ const DiseaseReportSchema = new Schema<IDiseaseReportDoc>(
     farmId: { type: Schema.Types.ObjectId, ref: "Farm" },
     districtId: { type: String, required: true },
     cropId: { type: String, required: true },
+    predictedCrop: { type: String },
     diseaseName: { type: String, required: true },
     pathogenType: { type: String, required: true },
-    confidence: { type: Number, required: true },
+    screeningScore: { type: Number, min: 0, max: 100 },
+    confidence: { type: Number, min: 0, max: 100 },
     source: { type: String, enum: ["ai", "kb"], required: true },
+    modelName: { type: String },
+    predictedClass: { type: String },
+    healthStatus: { type: String, enum: ["healthy", "diseased", "uncertain"] },
+    screeningScoreType: { type: String, enum: ["provisional_operational_score"] },
+    confidenceType: { type: String, enum: ["uncalibrated_model_score"] },
+    topPredictions: {
+      type: [{ className: { type: String, required: true }, screeningScore: { type: Number }, confidence: { type: Number } }],
+      default: undefined,
+    },
+    modelVersion: { type: String },
+    expertOutcome: { type: String, enum: ["confirmed", "rejected", "inconclusive"] },
+    expertVerifiedBy: { type: Schema.Types.ObjectId, ref: "User" },
+    expertVerifiedAt: { type: Date },
+    knowledgeEntryId: { type: String },
     farmerConfirmed: { type: Boolean, default: false, index: true },
     imageRef: { type: String },
   },
@@ -44,21 +75,32 @@ export interface IDiseaseKnowledgeDoc extends Document {
   id: string;
   cropId: string;
   cropName: string;
+  cropNameTamil?: string;
   diseaseName: string;
   sinhalaName: string;
-  tamilName: string;
+  tamilName: string | null;
   pathogenType: string;
-  confidenceScore: number;
+  confidenceScore: number | null;
   symptoms: string[];
   symptomsSinhala: string[];
   symptomsTamil: string[];
   causesAndFavoredConditions: string;
   preventionMethods: string[];
   verifiedTreatments: string[];
-  urgencyLevel: string;
+  preventionMethodsSinhala?: string[];
+  preventionMethodsTamil?: string[];
+  verifiedTreatmentsSinhala?: string[];
+  verifiedTreatmentsTamil?: string[];
+  urgencyLevel: string | null;
   officerContactAdvice: string;
   sampleImage?: string;
-  source: string;
+  source: string | null;
+  sourceUrl: string;
+  retrievedAt: Date;
+  asOfDate: Date;
+  verified: boolean;
+  verifiedBy?: Types.ObjectId;
+  verifiedAt?: Date;
 }
 
 const DiseaseKnowledgeSchema = new Schema<IDiseaseKnowledgeDoc>(
@@ -66,21 +108,32 @@ const DiseaseKnowledgeSchema = new Schema<IDiseaseKnowledgeDoc>(
     id: { type: String, required: true, unique: true },
     cropId: { type: String, required: true, index: true },
     cropName: { type: String, required: true },
+    cropNameTamil: { type: String },
     diseaseName: { type: String, required: true },
     sinhalaName: { type: String, required: true },
-    tamilName: { type: String, required: true },
+    tamilName: { type: String, default: null },
     pathogenType: { type: String, required: true },
-    confidenceScore: { type: Number, required: true },
+    confidenceScore: { type: Number, default: null },
     symptoms: { type: [String], default: [] },
     symptomsSinhala: { type: [String], default: [] },
     symptomsTamil: { type: [String], default: [] },
     causesAndFavoredConditions: { type: String, default: "" },
     preventionMethods: { type: [String], default: [] },
     verifiedTreatments: { type: [String], default: [] },
-    urgencyLevel: { type: String, default: "Moderate" },
+    preventionMethodsSinhala: { type: [String], default: [] },
+    preventionMethodsTamil: { type: [String], default: [] },
+    verifiedTreatmentsSinhala: { type: [String], default: [] },
+    verifiedTreatmentsTamil: { type: [String], default: [] },
+    urgencyLevel: { type: String, default: null },
     officerContactAdvice: { type: String, default: "" },
     sampleImage: { type: String },
-    source: { type: String, default: "demo" },
+    source: { type: String, default: null },
+    sourceUrl: { type: String, required: true },
+    retrievedAt: { type: Date, required: true },
+    asOfDate: { type: Date, required: true },
+    verified: { type: Boolean, default: false, required: true },
+    verifiedBy: { type: Schema.Types.ObjectId, ref: "User" },
+    verifiedAt: { type: Date },
   },
   { timestamps: true }
 );

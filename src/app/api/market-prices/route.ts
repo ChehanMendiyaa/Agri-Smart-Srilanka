@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: "Invalid market price query parameters." },
+        { success: false, code: "ERR_INVALID_INPUT", message: "Invalid market price query parameters.", error: "Invalid market price query parameters." },
         { status: 400 }
       );
     }
@@ -73,7 +73,7 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     console.error("Market prices GET failed:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to load market prices from the database." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to load market prices from the database.", error: "Unable to load market prices from the database." },
       { status: 500 }
     );
   }

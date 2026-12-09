@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
   const limit = checkRateLimit(`public:overview:${ip}`, 60, 60 * 1000);
   if (!limit.allowed) {
     return NextResponse.json(
-      { success: false, error: "Rate limit exceeded. Please wait before retrying." },
+      { success: false, code: "ERR_RATE_LIMITED", message: "Rate limit exceeded. Please wait before retrying.", error: "Rate limit exceeded. Please wait before retrying." },
       { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
     );
   }
@@ -29,7 +29,10 @@ export async function GET(req: NextRequest) {
         dataCoverage: forecast.dataCoverage,
         summary: forecast.summary,
         cropForecasts: forecast.cropForecasts.slice(0, 8),
-        diseases: diseases.slice(0, 6).map((d) => ({
+        diseases: diseases
+          .filter((d) => d.verified === true && d.source && d.sourceUrl && d.retrievedAt && d.asOfDate)
+          .slice(0, 6)
+          .map((d) => ({
           id: d.id,
           cropId: d.cropId,
           cropName: d.cropName,
@@ -40,14 +43,17 @@ export async function GET(req: NextRequest) {
           sampleImage: d.sampleImage ?? null,
           symptoms: d.symptoms,
           source: d.source,
-          asOfDate: null,
-        })),
+          sourceUrl: d.sourceUrl,
+          retrievedAt: d.retrievedAt,
+          asOfDate: d.asOfDate,
+          verified: d.verified === true,
+          })),
       },
     });
   } catch (err) {
     console.error("GET /api/public/overview error:", err);
     return NextResponse.json(
-      { success: false, error: "Unable to load public agricultural overview." },
+      { success: false, code: "ERR_SERVER_ERROR", message: "Unable to load public agricultural overview.", error: "Unable to load public agricultural overview." },
       { status: 500 }
     );
   }
