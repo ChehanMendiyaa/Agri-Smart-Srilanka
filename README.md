@@ -279,5 +279,4 @@ docs/                  Architecture, API, data, and project documentation
 - [Data pipeline documentation](docs/DATA_PIPELINE.md)
 - [Data sources and known gaps](docs/data-sources.md) · [Known gaps](docs/known-gaps.md)
 - [Internationalization notes](docs/INTERNATIONALIZATION.md)
-- [Reviewed DevFest submission answers](docs/AgriSmart-Sri-Lanka-Submission-Answers-REVIEWED.md)
 - [Architecture diagram PNG](docs/AgriSmart-Architecture.png)
