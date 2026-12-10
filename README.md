@@ -1,86 +1,281 @@
 # AgriSmart Sri Lanka
 
-**National Agricultural Intelligence, Crop Planning, and Marketplace Platform.**
+AgriSmart is a trilingual agricultural platform for Sri Lankan farmers, buyers, government agriculture officers, and administrators. It brings crop planning, cultivation records, preliminary disease screening, weather information, marketplace workflows, and district-level reporting into one web application.
 
-AgriSmart is a full-stack Next.js 14 App Router application backed by MongoDB Atlas (Mongoose) for Sri Lankan farmers, government agricultural officers, commercial buyers, and system administrators.
+**One-line pitch:** AgriSmart helps Sri Lankan farmers plan crops, screen plant symptoms, and connect with buyers—in Sinhala, Tamil, and English.
 
-## Platform Architecture & Current Status
+## Contributors
 
-- **Persistence**: Core reference datasets (25 districts, crop rules, economic centres, disease knowledge) and all operational entities (`User`, `RegistrationInvite`, `Farm`, `Cultivation`, `HarvestListing`, `BuyerRequirement`, `Offer`, `Order`, `DiseaseReport`, `Notification`, `Directive`, `MarketPrice`, `WeatherCache`, `AuditLog`) are stored in MongoDB via Mongoose.
-- **Authentication & Authorization**: Email + bcryptjs password login issues signed, `HttpOnly` JWT session cookies (`jose`). Protected routes are guarded in both `src/middleware.ts` and server route handlers/layouts (`requireApiRole`, `requirePageRole`). Farmers and buyers may self-register; government and administrator self-registration requires an email-bound, single-use administrator invitation. Sessions are invalidated on logout and sensitive account changes.
-- **Crop Suitability & Demand Forecasting**: Multi-factor crop suitability evaluates agro-ecological zone, soil, pH, elevation, rainfall/water source, season, and national supply balance from database baselines plus registered `Cultivation` acreage.
-- **Market Prices**: Prices stored in `MarketPrice` carry explicit provenance (`source`, `sourceUrl`, `retrievedAt`, `asOfDate`). The platform does **not** claim live automated HARTI scraping where access is unverified; datasets are loaded via sourced pipelines or administrator CSV/data imports.
-- **Weather Advisory**: District forecasts fetch from Open-Meteo with a 30-minute MongoDB `WeatherCache` and fall back honestly to offline/unavailable states when unreachable. Outputs are advisory and not an official Department of Meteorology warning channel.
-- **AI Crop Disease Screening**: Uses the `@google/genai` SDK on the server reading `GEMINI_MODEL` from environment variables (never exposed to client bundles). Model scores are uncalibrated and do not use a numeric cutoff. Disease-specific guidance is only attached to knowledge records marked verified with a source, source URL, retrieval date, and as-of date. Unverified seed entries are reported as unverified and do not provide treatment guidance.
-- **Trilingual UI**: Full `en` (English), `si` (Sinhala), and `ta` (Tamil) dictionaries verified for key parity in `tests/i18n.test.ts`, paired with `Intl` formatting (`en-LK`, `si-LK`, `ta-LK`).
+- [ChehanMendiyaaa](https://github.com/ChehanMendiyaaa)
+- [nawothrasara](https://github.com/nawothrasara)
+- [kivithkaranavaka-bit](https://github.com/kivithkaranavaka-bit)
 
-## Local Setup
+![AgriSmart architecture diagram](docs/AgriSmart-Architecture.png)
 
-Requirements: Node.js 20+ and npm, plus a MongoDB Atlas URI or local MongoDB instance.
+## Contents
 
-```bash
-npm install
-```
+- [Features](#features)
+- [Architecture](#architecture)
+- [Technology](#technology)
+- [Run locally](#run-locally)
+- [Environment variables](#environment-variables)
+- [Seed data and administrator setup](#seed-data-and-administrator-setup)
+- [Tests and checks](#tests-and-checks)
+- [Data pipeline](#data-pipeline)
+- [Separate ML inference service](#separate-ml-inference-service)
+- [Deployment](#deployment)
+- [Limitations and safeguards](#limitations-and-safeguards)
+- [Project layout and documentation](#project-layout-and-documentation)
 
-Copy `.env.example` to `.env.local` and set:
+## Features
 
-- `MONGODB_URI`: MongoDB connection string
-- `JWT_SECRET`: random string of at least 32 characters
-- `ADMIN_BOOTSTRAP_SECRET`: random 32+ character secret, required only when using the one-time initial-admin setup screen/API (remove after setup)
-- `GEMINI_API_KEY` and `GEMINI_MODEL` (e.g. `gemini-3.8-flash`)
-- `CRON_SECRET` (optional; only for scheduled retry/refresh endpoints)
-- `NEXT_PUBLIC_APP_URL` and `NEXT_PUBLIC_DEMO_MODE` (`false` in production)
+### Farmer portal
 
-Seed reference datasets (without demo users):
+- Register farms and manage cultivation records.
+- Review data-driven crop suitability recommendations using farm and crop reference information, season, and registered supply indicators.
+- View district weather forecasts and advisory disease-risk information.
+- Review sourced market prices and estimate transport costs.
+- Submit a crop image for preliminary AI disease screening and consult verified knowledge-base guidance when a suitable verified record is available.
+- List harvests, browse buyer requirements, respond to offers, and follow orders.
+- Receive in-app notifications and government directives.
 
-```bash
-npm run seed
-```
+### Buyer portal
 
-Or seed reference data plus development demo accounts (`NEXT_PUBLIC_DEMO_MODE=true` environments only):
+- Publish crop procurement requirements.
+- Browse farmer harvest listings, make offers, and manage orders.
 
-```bash
-npm run seed:demo
-```
+### Government portal
 
-Create an initial production administrator cleanly via CLI (never use default demo passwords):
+- Review district and national cultivation, supply, demand, weather, and disease-report summaries.
+- Review and verify submitted disease reports.
+- Issue directives for farmers through the platform.
 
-```bash
-npm run create-admin -- --email admin@yourdomain.lk --password "StrongUniquePassword123!" --name "System Admin"
-```
+### Administrator portal
 
-Alternatively, set `ADMIN_BOOTSTRAP_SECRET` before deployment and use **Initial admin setup** on the login screen. The endpoint is disabled after any administrator exists; remove the bootstrap secret from the deployment environment after setup.
+- Manage users, invitations, and reference data.
+- Review dataset and audit information and inspect service health.
 
-Start development server:
+The interface supports **English, Sinhala, and Tamil**.
 
-```bash
+## Architecture
+
+- **Web application:** Next.js App Router 14.2.35, React, and TypeScript. The lockfile resolves Next.js to 14.2.35; keep this project on Next.js 14.
+- **API and application logic:** Next.js Route Handlers validate request data with Zod. Middleware and handlers both enforce authentication and role authorization.
+- **Authentication:** bcrypt password hashing and signed HttpOnly JWT session cookies.
+- **Database:** MongoDB accessed through Mongoose. Application records include accounts, farms, cultivations, listings, offers, orders, reports, notifications, directives, reference datasets, and weather caches.
+- **Crop recommendations:** Data-driven suitability scoring from crop and farm reference data and registered cultivation supply. These recommendations are not generated by Gemini.
+- **Disease screening:** Server-side Gemini API calls use the @google/genai SDK. A configured Groq provider can serve as a fallback. Results are preliminary screenings, not diagnoses.
+- **Weather:** Open-Meteo forecasts with a 30-minute MongoDB cache and an offline-cache fallback when available.
+- **Data pipeline:** A separate Python package ingests, validates, and processes sourced datasets. A GitHub Actions workflow can schedule pipeline tasks.
+- **Standalone ML service:** ml-service/ contains a separate FastAPI/EfficientNet inference service. It is **not currently connected to the Next.js disease-screening request path**.
+
+There is no n8n dependency or workflow in the current project. In-app notifications are stored in MongoDB. The protected scheduled-pipeline API uses CRON_SECRET; the included GitHub Actions workflow can call it when configured.
+
+## Technology
+
+| Area | Technology |
+| --- | --- |
+| Web | Next.js 14.2.35, React, TypeScript |
+| Styling and charts | Tailwind CSS, Recharts |
+| Database | MongoDB Atlas or local MongoDB, Mongoose |
+| Validation | Zod |
+| Authentication | bcryptjs, jose, HttpOnly cookies |
+| Disease screening | Google Gemini API (@google/genai), optional Groq fallback |
+| Weather | Open-Meteo |
+| Maps | Leaflet and OpenStreetMap |
+| Tests | Vitest, Python pytest/unittest, Playwright |
+| Hosting | Vercel for the web application; Python services deploy separately |
+
+## Run locally
+
+### Requirements
+
+- Node.js 20 or later and npm.
+- A MongoDB Atlas connection string or local MongoDB instance.
+- Python 3.11 or later only if you plan to run the data pipeline or standalone ML service.
+
+### Install the web application
+
+From the repository root:
+
+~~~bash
+npm ci
+~~~
+
+Create a local environment file:
+
+**Windows PowerShell**
+
+~~~powershell
+Copy-Item .env.example .env.local
+~~~
+
+**macOS / Linux**
+
+~~~bash
+cp .env.example .env.local
+~~~
+
+Set at least MONGODB_URI and a strong JWT_SECRET in .env.local. Add provider credentials if you want to use AI disease screening. See [Environment variables](#environment-variables).
+
+Start the development server:
+
+~~~bash
 npm run dev
-```
+~~~
 
-## Verification & Tests
+Open [http://localhost:3000](http://localhost:3000).
 
-```bash
+## Environment variables
+
+The root [.env.example](.env.example) is the source of the current variable names. Do not commit .env.local, production secrets, or credentials. Never expose a server secret through a NEXT_PUBLIC_* variable.
+
+| Variable | Purpose |
+| --- | --- |
+| MONGODB_URI | MongoDB connection string. Required for persisted application flows. |
+| JWT_SECRET | Signs session tokens. Use a random secret of at least 32 characters. |
+| NEXT_PUBLIC_APP_URL | Public base URL for the application; use the local URL during development and the deployed URL in production. |
+| GEMINI_API_KEY | Server-side key for Gemini disease screening and related explanations. |
+| GEMINI_MODEL | Gemini model name used by the server. Choose a currently supported model and do not use Gemini 1.5 model names. |
+| GEMINI_FALLBACK_MODEL | Optional alternate Gemini model for supported fallback flows. |
+| GROQ_API_KEY | Optional server-side Groq provider fallback. |
+| GROQ_MODEL | Groq model name used when the fallback provider is configured. |
+| ADMIN_BOOTSTRAP_SECRET | Optional one-time secret for the initial-administrator setup flow. Remove it after initial setup. |
+| CRON_SECRET | Secret required by the protected scheduled-pipeline endpoint. |
+| SEED_DEMO | Used by the seed script to include development demo records. Keep false for production. |
+
+Weather uses Open-Meteo and does not require an API key in the current application configuration.
+
+## Seed data and administrator setup
+
+Seed reference data into the configured database:
+
+~~~bash
+npm run seed
+~~~
+
+For a **development database only**, seed demo records:
+
+~~~bash
+npm run seed:demo
+~~~
+
+Do not use demo seeding in production. The demo records are not production users or production data.
+
+Create the first administrator with a unique, strong password (at least 12 characters):
+
+~~~bash
+npm run create-admin -- --email admin@example.lk --password "REPLACE_WITH_A_STRONG_PASSWORD" --name "System Administrator"
+~~~
+
+Run this command only against the database where the administrator should be created. Alternatively, use the one-time bootstrap flow with ADMIN_BOOTSTRAP_SECRET, then remove that secret from the environment.
+
+## Tests and checks
+
+Run the web checks from the repository root:
+
+~~~bash
 npm run typecheck
 npm run lint
 npm test
+npm run check:i18n
 npm run build
-npm run test:e2e
-```
+~~~
 
-## Deployment (Vercel / Node + MongoDB Atlas)
+Python data-pipeline tests (install data-pipeline/requirements.txt first):
 
-1. Provision MongoDB Atlas and configure required production variables (`MONGODB_URI`, `JWT_SECRET`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_DEMO_MODE=false`). Configure `GEMINI_API_KEY`/`GEMINI_MODEL` when enabling diagnosis. Configure `CRON_SECRET` and an external scheduler only if scheduled pipeline refreshes are needed.
-2. Run `npm run seed` once against the production database (do **not** set `SEED_DEMO=true` in production).
-3. Run `npm run create-admin` once to create the first administrator user.
-4. Build and deploy with `npm run build && npm start` or via Vercel. Security headers (`Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`) are configured in `next.config.mjs`.
+~~~bash
+python -m pytest data-pipeline/tests -q
+~~~
 
-## Key Project Paths
+Standalone ML-service tests (install ml-service/requirements.txt first):
 
-- `src/app/` — App Router pages, portal layouts, and API Route Handlers
-- `src/components/ui/` — Shared UI primitives (`SourceBadge`, `ChartCard`, `DataTable`, `Modal`, `Toast`, `ErrorState`, etc.)
-- `src/lib/server/` — Server-only database models, repositories, services, and auth helpers
-- `src/middleware.ts` — Edge JWT verification and portal RBAC guard
-- `ml-service/` — Separate FastAPI/EfficientNet inference service; it is not wired into the Next.js disease-screening request path, which currently uses Gemini/Groq.
-- `scripts/` — `seed.ts` and `create-admin.ts` CLI utilities
-- `tests/` — Vitest unit and integration test suites
-- `e2e/` — Playwright acceptance tests
+~~~powershell
+cd ml-service
+python -m unittest discover -s tests -v
+~~~
+
+Playwright E2E tests require a dedicated isolated test database and an appropriately configured test environment. Do not point E2E tests at production or a database containing real user data.
+
+## Data pipeline
+
+The Python pipeline lives in [data-pipeline/](data-pipeline/). Its detailed setup, commands, scheduler behavior, and tests are documented in the [data-pipeline README](data-pipeline/README.md).
+
+Quick setup:
+
+~~~powershell
+cd data-pipeline
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+~~~
+
+Set MONGODB_URI securely in the environment before running a pipeline command. The repository includes [a GitHub Actions workflow](.github/workflows/data-pipeline.yml) for scheduled and manually dispatched pipeline tasks; configure its required GitHub secrets before enabling it.
+
+## Separate ML inference service
+
+The [ml-service](ml-service/) directory contains a FastAPI/EfficientNet-B0 inference service with its own setup and model notes:
+
+- [ML service setup and API](ml-service/README.md)
+- [Model and label details](ml-service/README_MODEL.md)
+
+The service requires its private model checkpoint and an ML_SERVICE_API_KEY. The checkpoint is not included in the public source tree. The current Next.js disease-screening route uses Gemini/Groq and does not call this service; deploying it separately does not automatically connect it to the web application.
+
+## Deployment
+
+### Web application on Vercel
+
+1. Provision MongoDB and allow the Vercel deployment to connect to it.
+2. Import the repository into Vercel and use the standard Next.js build settings.
+3. Add production environment variables in Vercel. At minimum, configure MONGODB_URI, JWT_SECRET, and NEXT_PUBLIC_APP_URL. Add Gemini/Groq keys to enable the corresponding AI flows. Add CRON_SECRET if the scheduled-pipeline endpoint will be called.
+4. Seed reference data and create the first administrator using a trusted terminal connected to the production database.
+5. Deploy and verify the public homepage, login, and required server-side integrations.
+
+Do not seed demo users in production. Keep JWT_SECRET, provider API keys, bootstrap secrets, and cron secrets server-side only.
+
+### Scheduled data work
+
+Pipeline tasks run in Python through the data-pipeline package and can be scheduled using the included GitHub Actions workflow or another controlled scheduler. The Next.js cron endpoint is protected by CRON_SECRET. No n8n service is required.
+
+### Python services
+
+Deploy the data pipeline as scheduled jobs and the standalone ML service on a suitable Python host if needed. Neither should be assumed to be a Vercel server process. See the service-specific READMEs for setup and deployment details.
+
+## Limitations and safeguards
+
+- Disease-screening results are preliminary and are not diagnoses. The provisional uncertain-result threshold is 65; it is not validated and must not be interpreted as a probability or accuracy estimate.
+- Expert verification is required. Treatment guidance is shown only when it can be matched to verified disease knowledge with provenance.
+- Disease screening does not generate chemical names or doses as treatment advice.
+- Crop recommendations are data-driven suitability calculations, not Gemini-generated advice.
+- Market prices use sourced imports and administrative data workflows; the app does not claim verified live market-price scraping.
+- Some reference data may be incomplete or unverified. Consult source and freshness information shown by the application.
+- Weather and disease-risk outputs are advisory and are not official weather warnings or a substitute for an Agricultural Instructor.
+- The EfficientNet service exists separately and is not integrated into the current Next.js screening flow.
+
+## Project layout and documentation
+
+~~~text
+src/
+  app/                 Next.js pages, layouts, and API route handlers
+  components/          Shared UI and role-portal components
+  lib/
+    i18n/              English, Sinhala, and Tamil translations
+    server/            Server-only models, repositories, services, and auth
+    shared/            Shared types and Zod schemas
+data-pipeline/         Python data ingestion, validation, and forecasting package
+ml-service/            Separate FastAPI/EfficientNet inference service
+scripts/               Database seed and administrator CLI scripts
+tests/                 Vitest tests
+e2e/                   Playwright tests
+docs/                  Architecture, API, data, and project documentation
+~~~
+
+- [User manual](USER_MANUAL.md)
+- [Architecture details](docs/ARCHITECTURE.md)
+- [API specification](docs/API_SPECIFICATION.md)
+- [Database schema](docs/DATABASE_SCHEMA.md)
+- [Data pipeline documentation](docs/DATA_PIPELINE.md)
+- [Data sources and known gaps](docs/data-sources.md) · [Known gaps](docs/known-gaps.md)
+- [Internationalization notes](docs/INTERNATIONALIZATION.md)
+- [Reviewed DevFest submission answers](docs/AgriSmart-Sri-Lanka-Submission-Answers-REVIEWED.md)
+- [Architecture diagram PNG](docs/AgriSmart-Architecture.png)
