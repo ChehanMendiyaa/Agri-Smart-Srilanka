@@ -1,0 +1,22 @@
+# Vercel builds the Next.js app from source; do not upload local build/test artifacts.
+node_modules
+.next
+.next-e2e
+.vercel
+.git
+coverage
+test-results
+playwright-report
+.pytest_cache
+**/.venv
+
+# Separate services and local data are not part of the Next.js web deployment.
+ml-service
+data-pipeline
+data/raw
+
+# Development-only materials.
+docs
+tests
+e2e
+scripts
