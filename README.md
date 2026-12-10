@@ -8,9 +8,9 @@ AgriSmart is a trilingual agricultural platform for Sri Lankan farmers, buyers, 
 
 ## Contributors
 
-- [ChehanMendiyaaa](https://github.com/ChehanMendiyaaa)
+- [ChehanMendiyaaa](https://github.com/ChehanMendiyaa)
 - [nawothrasara](https://github.com/nawothrasara)
-- [kivithkaranavaka-bit](https://github.com/kivithkaranavaka-bit)
+- [kivithkaranavaka-bit](https://github.com/kivithkaranayaka-bit)
 
 ![AgriSmart architecture diagram](docs/AgriSmart-Architecture.png)
 
