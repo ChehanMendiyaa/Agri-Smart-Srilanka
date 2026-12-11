@@ -4,6 +4,8 @@ AgriSmart is a trilingual agricultural platform for Sri Lankan farmers, buyers, 
 
 **One-line pitch:** AgriSmart helps Sri Lankan farmers plan crops, screen plant symptoms, and connect with buyers—in Sinhala, Tamil, and English.
 
+**Built for:** The AI Kasthiram challenge at DevFest Sri Lanka 2026.
+
 **Live product:** [AgriSmart Sri Lanka](https://agri-smart-srilanka.vercel.app/)
 
 ## Contributors
